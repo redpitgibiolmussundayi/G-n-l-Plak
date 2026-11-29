@@ -1,0 +1,2 @@
+#!/bin/sh
+LD_LIBRARY_PATH=/home/claude/bpyenv/lib/python3.11/site-packages/oidn/lib.linux.x64 exec /home/claude/bpyenv/bin/python "$@"
