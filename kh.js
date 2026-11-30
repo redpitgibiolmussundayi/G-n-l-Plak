@@ -10,6 +10,7 @@ import { RenderPass } from './kh-x-RenderPass.js';
 import { UnrealBloomPass } from './kh-x-UnrealBloomPass.js';
 import { OutputPass } from './kh-x-OutputPass.js';
 import { loadWorld, loadEnv, U as LMU } from './kh-world.js';
+import { loadAvatars, createAvatar } from './kh-av.js';
 
 const T = s => (window.gpT ? window.gpT(s) : s);
 const $ = id => document.getElementById(id);
@@ -268,7 +269,7 @@ function floorPlane(x0, z0, x1, z1, y, mat, rep, ceil) {
   m.rotation.x = ceil ? Math.PI / 2 : -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; m.castShadow = !!ceil; scene.add(m); return m;
 }
 /* ============================================================ manzara: gerçek fotoğraf (mevsim/saat) ya da piksel resim, silindir panorama */
-const PR = 40;
+const PR = 75;
 const panoCanvas = document.createElement('canvas'); panoCanvas.width = 4096; panoCanvas.height = 820;
 const panoTex = new THREE.CanvasTexture(panoCanvas); panoTex.colorSpace = THREE.SRGBColorSpace; panoTex.minFilter = THREE.LinearFilter; panoTex.generateMipmaps = false;
 panoTex.wrapS = THREE.RepeatWrapping; panoTex.repeat.x = -1; panoTex.offset.x = 1;
@@ -369,7 +370,7 @@ chairMats.forEach((m, i) => chairIM.setMatrixAt(i, m)); scene.add(dyn(chairIM));
 /* ============================================================ lamba parıltıları + ortam ışığı (yansımalar) */
 const lampPos = TABLES.map(([x, z]) => [x, z]).concat([[-1.6, 0.9], [3.0, 1.0], [-6.6, 5.5]]);
 const lights = [], glows = [];
-lampPos.forEach(([x, z], i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffc070, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 })); sp.scale.set(0.75, 0.75, 1); sp.position.set(x, (i < 14 ? 2.02 : 2.42) + 0.03, z); scene.add(dyn(sp)); glows.push(sp); });
+lampPos.forEach(([x, z], i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffc070, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 })); sp.scale.setScalar(i < 14 ? 0.75 : 0.5); sp.position.set(x, (i < 14 ? 2.02 : 2.42) + 0.03, z); scene.add(dyn(sp)); glows.push(sp); });
 const ENV = { night: null, day: null };
 for (const k of ['night', 'day']) if (WORLD.W.env && WORLD.W.env[k]) loadEnv(renderer, WORLD.W.env[k]).then(t => { ENV[k] = t; applyEnv(); }).catch(() => {});
 
@@ -511,80 +512,15 @@ setLoad(0.6, T('Kıraathane kuruluyor…'));
 const matCache = new Map();
 const pm = c => { let m = matCache.get(c); if (!m) { m = std({ color: c, roughness: 0.82 }); matCache.set(c, m); } return m; };
 const BG = { torso: new THREE.BoxGeometry(0.4, 0.56, 0.22), vest: new THREE.BoxGeometry(0.42, 0.42, 0.24), thigh: new THREE.BoxGeometry(0.15, 0.46, 0.17), shin: new THREE.BoxGeometry(0.13, 0.42, 0.14), foot: new THREE.BoxGeometry(0.12, 0.06, 0.24), arm1: new THREE.BoxGeometry(0.1, 0.3, 0.11), arm2: new THREE.BoxGeometry(0.09, 0.27, 0.1), hand: new THREE.BoxGeometry(0.08, 0.09, 0.09), neck: new THREE.CylinderGeometry(0.05, 0.055, 0.08, 10), head: new THREE.SphereGeometry(0.12, 18, 14), hair: new THREE.SphereGeometry(0.126, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), hairLong: new THREE.SphereGeometry(0.13, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.7), eye: new THREE.SphereGeometry(0.014, 8, 6), must: new THREE.BoxGeometry(0.1, 0.025, 0.03), beard: new THREE.SphereGeometry(0.11, 14, 8, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), cap: new THREE.CylinderGeometry(0.125, 0.13, 0.07, 18), visor: new THREE.BoxGeometry(0.2, 0.012, 0.09), lens: new THREE.TorusGeometry(0.026, 0.005, 6, 16), curl: new THREE.SphereGeometry(0.04, 8, 6) };
+setLoad(0.78, T('Müdavimler geliyor…'));
+await loadAvatars();
 function makePerson(o) {
   o = Object.assign({}, DEF_AV, o);
-  const g = new THREE.Group(), skin = pm(o.skin);
-  const hip = new THREE.Group(); hip.position.y = 0.92; g.add(hip);
-  const torso = new THREE.Mesh(BG.torso, pm(o.shirt)); torso.position.y = 0.3; torso.castShadow = true; hip.add(torso);
-  if (o.vest) { const v = new THREE.Mesh(BG.vest, pm(o.vest)); v.position.y = 0.33; hip.add(v); }
-  const legs = [], arms = [];
-  for (const s of [-1, 1]) {
-    const th = new THREE.Group(); th.position.set(s * 0.1, 0, 0); hip.add(th);
-    const t1 = new THREE.Mesh(BG.thigh, pm(o.pants)); t1.position.y = -0.23; t1.castShadow = true; th.add(t1);
-    const kn = new THREE.Group(); kn.position.y = -0.46; th.add(kn);
-    const s1 = new THREE.Mesh(BG.shin, pm(o.pants)); s1.position.y = -0.21; kn.add(s1);
-    const ft = new THREE.Mesh(BG.foot, pm(0x15100c)); ft.position.set(0, -0.43, 0.05); kn.add(ft);
-    legs.push({ th, kn });
-    const sh = new THREE.Group(); sh.position.set(s * 0.26, 0.54, 0); hip.add(sh);
-    const a1 = new THREE.Mesh(BG.arm1, pm(o.shirt)); a1.position.y = -0.15; sh.add(a1);
-    const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
-    const a2 = new THREE.Mesh(BG.arm2, pm(o.shirt)); a2.position.y = -0.13; el.add(a2);
-    const hd = new THREE.Mesh(BG.hand, skin); hd.position.y = -0.3; el.add(hd);
-    arms.push({ sh, el, hand: hd });
-  }
-  const head = new THREE.Group(); head.position.y = 0.6; hip.add(head);
-  const nk = new THREE.Mesh(BG.neck, skin); nk.position.y = 0.03; head.add(nk);
-  const hh = new THREE.Mesh(BG.head, skin); hh.scale.set(0.95, 1.12, 1); hh.position.y = 0.17; hh.castShadow = true; head.add(hh);
-  if (o.hairStyle !== 1) {
-    const hair = new THREE.Mesh(o.hairStyle === 2 ? BG.hairLong : BG.hair, pm(o.hair)); hair.scale.set(0.95, 1.12, 1.02); hair.position.set(0, o.hairStyle === 2 ? 0.16 : 0.18, -0.008); hair.rotation.x = o.hairStyle === 2 ? -0.35 : 0; head.add(hair);
-    if (o.hairStyle === 3) for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(BG.curl, pm(o.hair)); const a = i / 9 * Math.PI * 2; c.position.set(Math.cos(a) * 0.1, 0.26 + Math.sin(i * 1.7) * 0.02, Math.sin(a) * 0.1 - 0.01); head.add(c); }
-  }
-  if (o.cap) { const c = new THREE.Mesh(BG.cap, pm(o.cap)); c.position.y = 0.29; head.add(c); const v = new THREE.Mesh(BG.visor, pm(o.cap)); v.position.set(0, 0.26, 0.13); head.add(v); }
-  if (o.mustache) { const mu = new THREE.Mesh(BG.must, pm(o.hair === 0x9a9a9a || o.hair === 0xb0b0b0 ? o.hair : 0x1a120c)); mu.position.set(0, 0.12, 0.115); head.add(mu); }
-  if (o.beard) { const b = new THREE.Mesh(BG.beard, pm(o.hair)); b.scale.set(0.98, 1.05, 1.05); b.position.set(0, 0.17, 0.008); head.add(b); }
-  for (const s of [-1, 1]) { const e = new THREE.Mesh(BG.eye, pm(0x120c08)); e.position.set(s * 0.04, 0.19, 0.11); head.add(e); if (o.glasses) { const l = new THREE.Mesh(BG.lens, pm(0x111111)); l.position.set(s * 0.042, 0.19, 0.118); head.add(l); } }
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: texBlob, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.005; g.add(shadow);
-  // eldeki çay bardağı
-  const cup = teaGlass(arms[1].hand, 0, -0.03, 0.05); cup.rotation.x = Math.PI / 2; cup.scale.setScalar(0.9); cup.visible = false;
-  g.userData = { hip, legs, arms, head, shadow, cup, av: o, act: null, actT: 0 };
-  // hafif animasyon kontrolü (yürüme / oturma / yudum / baş çevirme)
-  let mode = 'idle', speed = 0, sitH = 0.5, ph = Math.random() * 6, act = null, actT = 0, actDur = 1400, yaw = 0;
-  const u = g.userData;
-  function apply(dt) {
-    if (mode === 'sit') {
-      u.hip.position.y = sitH; u.legs.forEach(l => { l.th.rotation.x = -Math.PI / 2 + 0.05; l.kn.rotation.x = Math.PI / 2 - 0.1; });
-      u.arms.forEach(a => { a.sh.rotation.x = -0.55; a.sh.rotation.z = 0; a.el.rotation.x = -0.9; }); u.shadow.visible = false;
-    } else {
-      const amt = mode === 'walk' ? Math.min(1.3, speed / 1.45) : 0; if (amt) ph += dt * speed * 4.6;
-      u.hip.position.y = 0.92 + Math.abs(Math.sin(ph)) * 0.025 * amt; u.shadow.visible = true;
-      u.legs.forEach((l, i) => { const s = Math.sin(ph + i * Math.PI); l.th.rotation.x = s * 0.5 * amt; l.kn.rotation.x = Math.max(0, -Math.sin(ph + i * Math.PI + 1.2)) * 0.7 * amt; });
-      u.arms.forEach((a, i) => { a.sh.rotation.x = -Math.sin(ph + i * Math.PI) * 0.4 * amt; a.sh.rotation.z = 0; a.el.rotation.x = -0.15 - 0.2 * amt; });
-      if (u.cup.visible) { u.arms[1].sh.rotation.x = -0.35; u.arms[1].el.rotation.x = -1.2; }
-      if (u.tray && u.tray.visible) { u.arms[1].sh.rotation.x = -0.5; u.arms[1].el.rotation.x = -1.3; }
-    }
-    u.head.rotation.y = yaw; u.head.rotation.x = 0;
-    if (act) {
-      const k = (performance.now() - actT) / actDur;
-      if (k >= 1) act = null;
-      else {
-        const e = Math.sin(Math.min(1, k) * Math.PI);
-        if (act === 'wave') { u.arms[1].sh.rotation.z = e * 2.4; u.arms[1].el.rotation.z = Math.sin(k * 22) * 0.35 * e; }
-        else if (act === 'nod') u.head.rotation.x = Math.sin(k * Math.PI * 4) * 0.18 * e;
-        else { u.arms[1].sh.rotation.x = -0.6 - e * 1.1; u.arms[1].el.rotation.x = -1.0 - e * 0.9; u.arms[1].sh.rotation.z = e * 0.25; u.head.rotation.x = act === 'sip' ? -e * 0.25 : -e * 0.1; }
-      }
-    }
-  }
-  const a = {
-    cup: u.cup, look: o,
-    get mode() { return mode; }, set headYaw(v) { yaw = v; }, get acting() { return !!act; },
-    setMode(m, sp = 0, h = 0.5) { mode = m; speed = sp; sitH = h; apply(0); },
-    act(name, dur) { act = name; actT = performance.now(); actDur = dur || (name === 'pull' ? 1800 : name === 'nod' ? 1200 : name === 'wave' ? 1600 : 1400); },
-    update: apply, dispose() {}
-  };
-  u.a = a; u.look = o; apply(0);
+  const a = createAvatar(o, { blob: texBlob }), g = a.root;
+  g.userData = { a, cup: a.cup, look: o, av: o };
   dyn(g); scene.add(g); AVS.add(g); return g;
 }
-function disposePerson(p) { scene.remove(p); AVS.delete(p); p.traverse(o => { if (o.material && o.material.map && o.material.map !== texBlob) o.material.map.dispose(); }); }
+function disposePerson(p) { scene.remove(p); AVS.delete(p); if (p.userData.a) p.userData.a.dispose(); }
 function pose(p, mode, t = 0, amt = 0, sitH = 0.5) {
   const a = p.userData.a; if (!a) return;
   if (mode === 'sit') { if (a.mode !== 'sit') a.setMode('sit', 0, sitH); }
@@ -601,7 +537,7 @@ function bubble(p, text) {
   const c = cvs(640, 150, x => { x.font = '600 46px -apple-system,Segoe UI,Roboto,sans-serif'; const w = Math.min(620, x.measureText(text).width + 60); x.fillStyle = '#fff'; x.beginPath(); x.roundRect((640 - w) / 2, 10, w, 100, 34); x.fill(); x.beginPath(); x.moveTo(300, 108); x.lineTo(320, 140); x.lineTo(340, 108); x.fill(); x.fillStyle = '#2a1810'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 320, 62); });
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: mkTex(c), transparent: true, depthWrite: false, depthTest: false })); sp.scale.set(1.2, 0.28, 1); sp.position.y = 2.35; sp.renderOrder = 11; p.add(sp); u.bub = sp; u.bubT = performance.now() + 4500;
 }
-function sitAt(p, seat) { p.position.set(seat.x, 0, seat.z); p.rotation.y = seat.yaw; pose(p, 'sit', 0, 0, seat.h || 0.5); }
+function sitAt(p, seat) { const b = seat.sedir ? 0 : 0.05; p.position.set(seat.x - Math.sin(seat.yaw) * b, 0, seat.z - Math.cos(seat.yaw) * b); p.rotation.y = seat.yaw; pose(p, 'sit', 0, 0, seat.sedir ? 0.42 : 0.44); }
 // müdavimler
 const NPCS = [];
 function npc(o, seatIdx, extra) { const s = seats[seatIdx]; s.npc = true; const p = makePerson(o); sitAt(p, s); p.userData.npc = { ph: rnd() * 6, next: 4000 + rnd() * 9000 }; NPCS.push(p); if (extra) extra(p, s); return p; }
@@ -615,7 +551,7 @@ npc({ shirt: 0x2a3a5a, pants: 0x222226, mustache: 1, hair: 0x2a1a10 }, seatOf(1,
   c.fillStyle = '#7a7266'; c.fillRect(12, 68, 110, 64); c.fillStyle = '#4a443a';
   for (let y = 70; y < 178; y += 6) { if (y < 134) c.fillRect(130, y, 114, 2); else { c.fillRect(12, y, 110, 2); c.fillRect(130, y, 114, 2); } }
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
-  const np = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.32), std({ map: tx, roughness: 0.92, side: THREE.DoubleSide })); np.position.set(0, 1.0, 0.36); np.rotation.set(-0.35, 0, 0); p.add(np);
+  const np = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.36).translate(0, 0.0, 0), std({ map: tx, roughness: 0.92, side: THREE.DoubleSide })); p.userData.a.setHold('paper', np);
   teaGlass(tableGroups[1], 0.15, TT, -0.25);
 });
 npc({ shirt: 0x6a2020, vest: 0x1a1a1a, pants: 0x2a2a30, mustache: 1, hair: 0x6a6a6a }, seatOf(10, 2), p => { p.userData.cup.visible = true; });
@@ -625,7 +561,7 @@ const CAYCI_HOME = { x: -8.05, z: 5.4 };
 const cayci = makePerson({ shirt: 0xf2efe8, vest: 0x2a1a12, pants: 0x1a1a1e, mustache: 1, hair: 0x1a120c });
 cayci.position.set(CAYCI_HOME.x, 0, CAYCI_HOME.z); cayci.rotation.y = Math.PI / 2; pose(cayci, 'walk', 0, 0);
 const cayTray = new THREE.Group(); { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.01, 20), M.steel); cayTray.add(t); const gl = teaGlass(cayTray, 0, 0.005, 0); gl.scale.setScalar(1.2); }
-cayTray.position.set(0, -0.32, 0.18); cayci.userData.arms[1].el.add(cayTray); cayci.userData.tray = cayTray; cayTray.visible = false;
+cayTray.position.set(-0.17, 1.02, 0.36); cayci.userData.a.setHold('tray', cayTray); cayci.userData.tray = cayTray; cayTray.visible = false;
 const orders = []; let cayJob = null;
 
 /* ============================================================ yürünebilir alan + yol bulma */
@@ -699,13 +635,14 @@ const okey = createOkey({
 
 /* ============================================================ ortam: saat + hava → ışık */
 const LAMP_TINT = 0xffffff;
-const LK = { lamp: 1.0, sky: 3.2, sun: 2.6, exp: 1.0 };
+const LK = { lamp: 1.0, sky: 10, sun: 8, street: 1.0, shop: 0.4, exp: 1.0 };
+const ST_COL = new THREE.Color(0xffd29a);
 const PH = {
-  gece: { lamp: 1.0, sky: [0x5a6a9a, 0.0], sun: [0xffffff, 0], env: 'night', envI: 1.0, exp: 1.0 },
-  aksam: { lamp: 1.0, sky: [0x6a7ab8, 0.1], sun: [0xffffff, 0], env: 'night', envI: 1.0, exp: 1.0 },
-  gunbatimi: { lamp: 0.95, sky: [0xffb48a, 0.4], sun: [0xff9a55, 0.6], env: 'day', envI: 0.75, exp: 1.0 },
-  sabah: { lamp: 0.85, sky: [0xdfe6ff, 0.75], sun: [0xffe2b8, 0.6], env: 'day', envI: 0.9, exp: 1.0 },
-  gunduz: { lamp: 0.75, sky: [0xf2f5ff, 1.0], sun: [0xfff3e0, 1.0], env: 'day', envI: 1.0, exp: 1.0 }
+  gece: { st: 1.0, lamp: 1.0, sky: [0x5a6a9a, 0.0], sun: [0xffffff, 0], env: 'night', envI: 1.0, exp: 1.0 },
+  aksam: { st: 1.0, lamp: 1.0, sky: [0x6a7ab8, 0.1], sun: [0xffffff, 0], env: 'night', envI: 1.0, exp: 1.0 },
+  gunbatimi: { st: 0.55, lamp: 0.95, sky: [0xffb48a, 0.4], sun: [0xff9a55, 0.6], env: 'day', envI: 0.75, exp: 0.85 },
+  sabah: { st: 0.12, lamp: 0.85, sky: [0xdfe6ff, 0.75], sun: [0xffe2b8, 0.6], env: 'day', envI: 0.9, exp: 0.75 },
+  gunduz: { st: 0.0, lamp: 0.75, sky: [0xf2f5ff, 1.0], sun: [0xfff3e0, 1.0], env: 'day', envI: 1.0, exp: 0.68 }
 };
 let curPh = '';
 const _c = new THREE.Color();
@@ -715,6 +652,8 @@ function applyEnv() {
   _c.set(LAMP_TINT).multiplyScalar(o.lamp * LK.lamp); LMU.kA.value.set(_c.r, _c.g, _c.b);
   _c.set(o.sky[0]).multiplyScalar(o.sky[1] * LK.sky * (oc ? (snowing() ? 0.8 : 0.6) : 1)); LMU.kSky.value.set(_c.r, _c.g, _c.b);
   _c.set(o.sun[0]).multiplyScalar(o.sun[1] * LK.sun * (oc ? 0 : 1)); LMU.kSun.value.set(_c.r, _c.g, _c.b);
+  _c.copy(ST_COL).multiplyScalar(o.st * LK.street); LMU.kSt.value.set(_c.r, _c.g, _c.b);
+  for (const m of WORLD.night) { if (m.isMeshBasicMaterial && m.userData.base) m.color.copy(m.userData.base).multiplyScalar(0.15 + 0.85 * o.st); else m.emissiveIntensity = (m.userData.emapI || 1) * o.st * LK.shop; }
   const env = ENV[o.env] || ENV.night || ENV.day; if (env) scene.environment = env;
   scene.environmentIntensity = o.envI * (oc ? 0.85 : 1);
   renderer.toneMappingExposure = o.exp * LK.exp;

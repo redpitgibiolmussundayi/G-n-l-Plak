@@ -12,11 +12,13 @@ export const U = {
   kA: { value: new THREE.Vector3(1, 1, 1) },      // lamba ışığı rengi × şiddet
   kSky: { value: new THREE.Vector3(0, 0, 0) },    // gök ışığı rengi × şiddet
   kSun: { value: new THREE.Vector3(0, 0, 0) },    // güneş rengi × şiddet
+  lmSt: { value: 0 },                             // sokak ışığı ölçeği
+  kSt: { value: new THREE.Vector3(0, 0, 0) },     // sokak lambaları + dükkân ışıkları
   specK: { value: 2.5 }                           // yansıma örtmesi (karanlıkta yansıma azalır)
 };
 
 const FRAG_DECL = `
-uniform sampler2D lmB; uniform vec3 lmS; uniform vec3 kA; uniform vec3 kSky; uniform vec3 kSun; uniform float specK;
+uniform sampler2D lmB; uniform vec3 lmS; uniform vec3 kA; uniform vec3 kSky; uniform vec3 kSun; uniform float specK; uniform float lmSt; uniform vec3 kSt;
 `;
 const FRAG_LM = `
 vec3 lmIrr = vec3( 0.0 );
@@ -24,7 +26,7 @@ vec3 lmIrr = vec3( 0.0 );
   {
     vec3 la = texture2D( lightMap, vLightMapUv ).rgb; la = la * la * la * lmS.x;
     vec3 lb = texture2D( lmB, vLightMapUv ).rgb; lb = lb * lb * lb;
-    lmIrr = la * kA + lb.r * lmS.y * kSky + lb.g * lmS.z * kSun;
+    lmIrr = la * kA + lb.r * lmS.y * kSky + lb.g * lmS.z * kSun + lb.b * lmSt * kSt;
     iblIrradiance += lmIrr * PI;
   }
 #endif
@@ -42,7 +44,7 @@ export function patchLM(m) {
       .replace('#include <common>', '#include <common>\n' + FRAG_DECL)
       .replace('#include <lights_fragment_maps>', FRAG_LM);
   };
-  m.customProgramCacheKey = () => 'khlm1';
+  m.customProgramCacheKey = () => 'khlm2';
   return m;
 }
 
@@ -70,8 +72,9 @@ export async function loadWorld(renderer, onProg = () => {}, base = './') {
   else { lmBt = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); lmBt.needsUpdate = true; }
   U.lmB.value = lmBt;
   U.lmS.value.set(W.lm.A.scale, W.lm.B ? W.lm.B.sky : 0, W.lm.B ? W.lm.B.sun : 0);
+  U.lmSt.value = W.lm.B && W.lm.B.street ? W.lm.B.street : 0;
 
-  const mats = {};
+  const mats = {}, night = [];
   for (const [name, s] of Object.entries(W.mats)) {
     let m;
     if (s.emit) {
@@ -89,8 +92,10 @@ export async function loadWorld(renderer, onProg = () => {}, base = './') {
       m.envMapIntensity = s.metal > 0.5 ? 1.0 : 0.7;
       if (s.alphaTest) { m.alphaTest = s.alphaTest; m.side = THREE.DoubleSide; }
       if (s.alpha != null && s.alpha < 1) { m.transparent = true; m.opacity = s.alpha; m.depthWrite = false; }
+      if (s.emap) { m.emissiveMap = tex(s.emap, true); m.emissive.set(0xffffff); m.emissiveIntensity = 0; m.userData.emapI = s.emapI || 1; }
       if (s.lm) { m.lightMap = lmA; patchLM(m); }
     }
+    if (s.night) { m.userData.base = m.color ? m.color.clone() : null; night.push(m); }
     m.name = name;
     mats[name] = m;
   }
@@ -104,7 +109,7 @@ export async function loadWorld(renderer, onProg = () => {}, base = './') {
     if (o.material.transparent) o.renderOrder = 2;
   });
   root.updateMatrixWorld(true);
-  return { root, W, mats, lmA, lmB: lmBt, tex };
+  return { root, W, mats, night, lmA, lmB: lmBt, tex };
 }
 
 // Cycles'ta pişirilmiş 360° ortam görüntüsü (küp kök kodlu JPEG) → PMREM

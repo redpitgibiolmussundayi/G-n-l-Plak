@@ -11,7 +11,13 @@ export async function loadAvatars() {
   const L = new GLTFLoader();
   const [g, j] = await Promise.all([L.loadAsync('kh-av.glb'), fetch('kh-anim.json').then(r => r.json())]);
   BASE = g.scene;
-  BASE.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; } });
+  BASE.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = false; o.receiveShadow = false;
+    if (o.name === 'Wolf3D_Teeth') { o.visible = false; return; }
+    // kıyafet dokusunu griye çevir: renk sonradan çarpılır (pembe takım yerine istenen renk)
+    if (/Outfit|Headwear/.test(o.name) && o.material.map) o.material.map = grey(o.material.map);
+  });
   CLIPS = {};
   for (const [name, c] of Object.entries(j)) {
     if (name === '_rest') continue;
@@ -21,6 +27,16 @@ export async function loadAvatars() {
   return true;
 }
 export const ready = () => !!BASE;
+function grey(t) {
+  const im = t.image, w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h), a = d.data;
+  let sum = 0; for (let i = 0; i < a.length; i += 4) sum += a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
+  const k = 0.78 * 255 / Math.max(1, sum / (a.length / 4));
+  for (let i = 0; i < a.length; i += 4) { const v = Math.min(255, (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) * k); a[i] = a[i + 1] = a[i + 2] = v; }
+  x.putImageData(d, 0, 0);
+  const n = new THREE.CanvasTexture(c); n.flipY = t.flipY; n.colorSpace = t.colorSpace; n.channel = t.channel; n.wrapS = t.wrapS; n.wrapT = t.wrapT; n.anisotropy = 4;
+  return n;
+}
 
 const DEF = { skin: 0xc99a78, hair: 0x17100b, hairStyle: 0, mustache: 1, beard: 0, shirt: 0x2a5a8a, vest: 0, pants: 0x23232a, cap: 0, glasses: 0 };
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3();
@@ -37,7 +53,8 @@ export function createAvatar(look, opts = {}) {
   const mats = {};
   model.traverse(n => {
     if (!n.isMesh) return;
-    n.material = n.material.clone(); mats[n.name] = n.material;
+    n.material = n.material.clone(); mats[n.name] = n.material; n.material.envMapIntensity = 1.7;
+    n.frustumCulled = true; n.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0.1), 1.25);
     if (n.name === 'Wolf3D_Headwear') n.visible = true;
   });
   let applyLook = function (l) {
@@ -96,7 +113,9 @@ export function createAvatar(look, opts = {}) {
     bone.quaternion.copy(pw.invert().multiply(w));
     bone.updateMatrixWorld(true);
   };
-  let speed = 0, sitH = 0.5, sitK = 0, look_ = 0;
+  let speed = 0, sitH = 0.5, sitK = 0, look_ = 0, hold = null, holdObj = null;
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+  function setHold(name, obj) { if (holdObj && holdObj.parent === root) root.remove(holdObj); hold = name; holdObj = obj || null; if (holdObj) root.add(holdObj); }
   function update(dt) {
     mixer.update(dt);
     // oturma: kalça aşağı, uyluklar öne, dizler aşağı
@@ -108,8 +127,13 @@ export function createAvatar(look, opts = {}) {
       rotW(B.LeftLeg, X, 1.45 * k); rotW(B.RightLeg, X, 1.45 * k);
       rotW(B.LeftFoot, X, 0.1 * k); rotW(B.RightFoot, X, 0.1 * k);
       rotW(B.Spine, X, 0.06 * k);
-      // kollar masada
-      if (!act) { rotW(B.LeftArm, Z, -0.55 * k); rotW(B.RightArm, Z, 0.55 * k); rotW(B.LeftArm, X, -0.55 * k); rotW(B.RightArm, X, -0.55 * k); rotW(B.LeftForeArm, X, -0.9 * k); rotW(B.RightForeArm, X, -0.9 * k); }
+      // kollar masada (gazete okuyanın kolları gazeteyi tutar)
+      if (hold === 'paper') {
+        rotW(B.LeftArm, Z, -0.42 * k); rotW(B.RightArm, Z, 0.42 * k); rotW(B.LeftArm, X, -0.62 * k); rotW(B.RightArm, X, -0.62 * k);
+        rotW(B.LeftForeArm, X, -1.55 * k); rotW(B.RightForeArm, X, -1.55 * k); rotW(B.LeftForeArm, Y, -0.35 * k); rotW(B.RightForeArm, Y, 0.35 * k);
+        rotW(B.LeftHand, X, 0.4 * k); rotW(B.RightHand, X, 0.4 * k);
+        rotW(B.Neck, X, 0.12 * k); rotW(B.Head, X, 0.2 * k);
+      } else if (!act) { rotW(B.LeftArm, Z, -0.55 * k); rotW(B.RightArm, Z, 0.55 * k); rotW(B.LeftArm, X, -0.55 * k); rotW(B.RightArm, X, -0.55 * k); rotW(B.LeftForeArm, X, -0.9 * k); rotW(B.RightForeArm, X, -0.9 * k); }
     } else B.Hips.position.y = hip0.y;
     // eylemler: yudum / nargile çekme / el sallama
     if (act) {
@@ -126,6 +150,14 @@ export function createAvatar(look, opts = {}) {
       }
     }
     if (cup.visible && !act && mode !== 'sit') { rotW(B.RightArm, X, -0.35); rotW(B.RightForeArm, X, -1.1); }
+    if (hold === 'tray' && holdObj && holdObj.visible && mode !== 'sit') { rotW(B.RightArm, Z, 0.25); rotW(B.RightArm, X, -0.45); rotW(B.RightForeArm, X, -1.35); }
+    if (hold === 'paper' && holdObj) {
+      // gazete iki elin arasında: elleri izler
+      B.LeftHand.getWorldPosition(_a); B.RightHand.getWorldPosition(_b); root.worldToLocal(_a); root.worldToLocal(_b);
+      holdObj.position.copy(_a).add(_b).multiplyScalar(0.5); holdObj.position.y += 0.17; holdObj.position.z += 0.02;
+      const w = Math.max(0.36, Math.abs(_a.x - _b.x) + 0.12); holdObj.scale.set(w / 0.5, w / 0.5, 1);
+      holdObj.rotation.set(-0.18, 0, 0);
+    }
     if (look_) rotW(B.Head, Y, look_);
     if (root.userData.shadow) root.userData.shadow.visible = sitK < 0.5;
   }
@@ -136,5 +168,5 @@ export function createAvatar(look, opts = {}) {
     else play('idle', 0.3);
   }
   function doAct(name, dur) { act = name; actP = 0; actDur = dur || (name === 'sip' ? 1500 : name === 'pull' ? 1900 : 1600); if (name === 'nod') { acts.agree && acts.agree.reset().setLoop(THREE.LoopOnce, 1).fadeIn(0.2).play(); act = null; } }
-  return { root, model, bones: B, cup, update, setMode, act: doAct, look: applyLook, get mode() { return mode; }, set headYaw(v) { look_ = v; }, get acting() { return !!act; }, dispose() { mixer.stopAllAction(); model.traverse(n => { if (n.isMesh) n.material.dispose(); }); } };
+  return { root, model, bones: B, cup, update, setMode, setHold, act: doAct, look: applyLook, get mode() { return mode; }, set headYaw(v) { look_ = v; }, get acting() { return !!act; }, dispose() { mixer.stopAllAction(); model.traverse(n => { if (n.isMesh) n.material.dispose(); }); } };
 }
