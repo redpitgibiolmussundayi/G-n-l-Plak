@@ -576,6 +576,12 @@ function pushOut(p, r = R_ME) {
     else { const [x0, z0, x1, z1] = c.b, cx = Math.max(x0, Math.min(x1, p.x)), cz = Math.max(z0, Math.min(z1, p.z)), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz); if (d < r) { if (d > 1e-4) { p.x = cx + dx / d * r; p.z = cz + dz / d * r; } else { p.x = x1 + r; } } }
   }
 }
+function clampIn(p) {   // ne olursa olsun bina içinde kal (pencereden sokağa çıkılmasın)
+  if (inside(p.x, p.z, 0.2)) return null;
+  let best = null, bd = 1e9;
+  for (const [x0, z0, x1, z1] of AREAS) { const r = 0.29, x = Math.max(x0 + r, Math.min(x1 - r, p.x)), z = Math.max(z0 + r, Math.min(z1 - r, p.z)), d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; best = { x, z }; } }
+  return best;
+}
 function moveWith(from, to) {   // duvardan kayarak hareket
   const p = { x: to.x, z: to.z }; pushOut(p);
   if (inside(p.x, p.z)) return p;
@@ -792,6 +798,7 @@ function placeCamera(by) {
   if (!tp) {
     camera.userData.tpOn = 0;
     camera.position.set(me.x, me.eye + by, me.z); camera.rotation.set(me.pitch, me.yaw, 0);
+    { const c = me.seat < 0 ? clampIn(camera.position) : null; if (c) { camera.position.x = c.x; camera.position.z = c.z; } }
     handTea.visible = me.tea === 1;
   }
   if (meAv) {
@@ -1527,6 +1534,7 @@ function tick(now) {
     } else bob = Math.max(0, bob - dt * 4);
     if (meAv && meAv.visible && me.seat < 0) pose(meAv, 'walk', walkPh, bob);
   }
+  if (me.seat < 0 && !anim.on) { const c = clampIn(me); if (c) { me.x = c.x; me.z = c.z; me.auto = null; me.path = null; } }
   const by = freeWalk() && !anim.on && !third() ? Math.sin(walkPh) * 0.025 * bob : 0;
   placeCamera(by);
   if (sipAnim) { const k = (now - sipAnim) / 900; handTea.position.set(handTea.userData.x - Math.sin(Math.min(1, k) * Math.PI) * 0.17, -0.27 + Math.sin(Math.min(1, k) * Math.PI) * 0.15, -0.5); handTea.rotation.z = Math.sin(Math.min(1, k) * Math.PI) * 0.6; if (k >= 1) sipAnim = 0; }
@@ -1588,6 +1596,6 @@ function boot() {
     if (ss.code) setTimeout(() => (ss.host ? netHost(ss.code) : netJoin(ss.code, true)), 600);
     if (ss.tv) setTimeout(() => setVideo(ss.tv, false), 900);
   }
-  window.__kh = { LMU, LK, applyEnv, ENV, tvSt: () => ({ tvId, tvOwner }), netHost, netJoin, rs: () => roomSong, sa: () => shareAudio, cache: songCache, me, seats, okey, sitDown: i => sitDown(seats[i]), standUp, setVideo, enterWatch, exitWatch, takeTea, sip, orderTea, startNarg, setTime: t => { P.time = t; applyEnv(); }, setSnow: v => { P.snow = v; applyEnv(); }, setSeason: v => { P.season = v; applyEnv(); }, setCam: v => { P.cam = v; }, tp: (x, z, yaw, pitch = -0.06) => { me.x = x; me.z = z; me.yaw = yaw; me.pitch = pitch; }, renderer, scene, camera, net: () => NET, others, tapAt, openAvatar, openTvPick, openPlak, NARG, puff, gp: msg => window.postMessage(msg, '*'), tick: (n = 1, ms = 33) => { for (let i = 0; i < n; i++) { lastInput = performance.now(); const t = Math.max(last + ms, performance.now()); tick(t); } } };
+  window.__kh = { inside, moveWith, AREAS, LMU, LK, applyEnv, ENV, tvSt: () => ({ tvId, tvOwner }), netHost, netJoin, rs: () => roomSong, sa: () => shareAudio, cache: songCache, me, seats, okey, sitDown: i => sitDown(seats[i]), standUp, setVideo, enterWatch, exitWatch, takeTea, sip, orderTea, startNarg, setTime: t => { P.time = t; applyEnv(); }, setSnow: v => { P.snow = v; applyEnv(); }, setSeason: v => { P.season = v; applyEnv(); }, setCam: v => { P.cam = v; }, tp: (x, z, yaw, pitch = -0.06) => { me.x = x; me.z = z; me.yaw = yaw; me.pitch = pitch; }, renderer, scene, camera, net: () => NET, others, tapAt, openAvatar, openTvPick, openPlak, NARG, puff, gp: msg => window.postMessage(msg, '*'), tick: (n = 1, ms = 33) => { for (let i = 0; i < n; i++) { lastInput = performance.now(); const t = Math.max(last + ms, performance.now()); tick(t); } } };
 }
 boot();

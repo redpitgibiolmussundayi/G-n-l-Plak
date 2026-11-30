@@ -89,7 +89,7 @@ export async function loadWorld(renderer, onProg = () => {}, base = './') {
       if (s.map) m.map = tex(s.map, true);
       if (s.nrm) { m.normalMap = tex(s.nrm, false); const k = s.nrmS ?? 1; m.normalScale.set(k, -k); }
       if (s.orm) m.roughnessMap = tex(s.orm, false);
-      m.envMapIntensity = s.metal > 0.5 ? 1.0 : 0.7;
+      m.envMapIntensity = s.metal > 0.5 ? 1.0 : name === 'floor' ? 0.4 : 0.6;
       if (s.alphaTest) { m.alphaTest = s.alphaTest; m.side = THREE.DoubleSide; }
       if (s.alpha != null && s.alpha < 1) { m.transparent = true; m.opacity = s.alpha; m.depthWrite = false; }
       if (s.emap) { m.emissiveMap = tex(s.emap, true); m.emissive.set(0xffffff); m.emissiveIntensity = 0; m.userData.emapI = s.emapI || 1; }
@@ -121,7 +121,7 @@ export async function loadEnv(renderer, e, base = './') {
   for (let yy = 0; yy < h; yy++) {
     const sr = (h - 1 - yy) * w * 4, dr = yy * w * 4;
     for (let i = 0; i < w * 4; i += 4) {
-      for (let k = 0; k < 3; k++) { const v = d[sr + i + k] / 255; out[dr + i + k] = THREE.DataUtils.toHalfFloat(v * v * v * S); }
+      for (let k = 0; k < 3; k++) { const v = d[sr + i + k] / 255; out[dr + i + k] = THREE.DataUtils.toHalfFloat(Math.min(5, v * v * v * S)); }
       out[dr + i + 3] = H1;
     }
   }
