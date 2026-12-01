@@ -54,7 +54,7 @@ export function createAvatar(look, opts = {}) {
   model.traverse(n => {
     if (!n.isMesh) return;
     n.material = n.material.clone(); mats[n.name] = n.material; n.material.envMapIntensity = 1.7;
-    n.frustumCulled = true; n.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0.1), 1.25);
+    n.frustumCulled = false;
     if (n.name === 'Wolf3D_Headwear') n.visible = true;
   });
   let applyLook = function (l) {
@@ -133,14 +133,24 @@ export function createAvatar(look, opts = {}) {
         rotW(B.LeftForeArm, X, -1.55 * k); rotW(B.RightForeArm, X, -1.55 * k); rotW(B.LeftForeArm, Y, -0.35 * k); rotW(B.RightForeArm, Y, 0.35 * k);
         rotW(B.LeftHand, X, 0.4 * k); rotW(B.RightHand, X, 0.4 * k);
         rotW(B.Neck, X, 0.12 * k); rotW(B.Head, X, 0.2 * k);
-      } else if (!act) { rotW(B.LeftArm, Z, -0.55 * k); rotW(B.RightArm, Z, 0.55 * k); rotW(B.LeftArm, X, -0.55 * k); rotW(B.RightArm, X, -0.55 * k); rotW(B.LeftForeArm, X, -0.9 * k); rotW(B.RightForeArm, X, -0.9 * k); }
+      } else {
+        const e = act && (act === 'sip' || act === 'pull') ? Math.sin(Math.min(1, actP) * Math.PI) : 0, q = 1 - e;
+        rotW(B.LeftArm, Z, -0.55 * k); rotW(B.LeftArm, X, -0.55 * k); rotW(B.LeftForeArm, X, -0.9 * k);
+        rotW(B.RightArm, Z, (0.55 * q + 0.6 * e) * k); rotW(B.RightArm, X, (-0.55 * q - 1.0 * e) * k);
+        rotW(B.RightForeArm, X, (-0.9 * q - 1.75 * e) * k); rotW(B.RightForeArm, Y, 0.3 * e * k);
+        if (act === 'sip') rotW(B.Head, X, -0.15 * e * k);
+      }
     } else B.Hips.position.y = hip0.y;
     // eylemler: yudum / nargile çekme / el sallama
     if (act) {
       actP += dt * 1000 / actDur; const t = actP; if (t >= 1) { act = null; }
       else {
         const e = Math.sin(Math.min(1, t) * Math.PI);
-        if (act === 'sip' || act === 'pull') {
+        if (act === 'nod') {
+          rotW(B.Head, X, Math.sin(t * Math.PI * 4) * 0.12 * e);
+        } else if ((act === 'sip' || act === 'pull') && sitK > 0.5) {
+          // oturan: kol hareketi oturma bloğunda
+        } else if (act === 'sip' || act === 'pull') {
           rotW(B.RightArm, Z, 0.75 * (1 - e * 0.2)); rotW(B.RightArm, X, -0.75 - e * 0.55);
           rotW(B.RightForeArm, X, -1.2 - e * 0.9); rotW(B.RightForeArm, Y, 0.35 * e);
           rotW(B.Head, X, act === 'sip' ? -0.22 * e : -0.06 * e);
@@ -167,6 +177,6 @@ export function createAvatar(look, opts = {}) {
     else if (m === 'walk') { play(sp > 2.4 ? 'run' : 'walk', 0.25); if (cur) cur.timeScale = sp > 2.4 ? sp / 3.4 : Math.max(0.6, sp / 1.45); }
     else play('idle', 0.3);
   }
-  function doAct(name, dur) { act = name; actP = 0; actDur = dur || (name === 'sip' ? 1500 : name === 'pull' ? 1900 : 1600); if (name === 'nod') { acts.agree && acts.agree.reset().setLoop(THREE.LoopOnce, 1).fadeIn(0.2).play(); act = null; } }
+  function doAct(name, dur) { act = name; actP = 0; actDur = dur || (name === 'sip' ? 1500 : name === 'pull' ? 1900 : 1600); if (name === 'nod') actDur = dur || 1400; }
   return { root, model, bones: B, cup, update, setMode, setHold, act: doAct, look: applyLook, get mode() { return mode; }, set headYaw(v) { look_ = v; }, get acting() { return !!act; }, dispose() { mixer.stopAllAction(); model.traverse(n => { if (n.isMesh) n.material.dispose(); }); } };
 }
