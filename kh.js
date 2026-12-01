@@ -340,6 +340,7 @@ function loadPano(ph) {
 setLoad(0.3, T('Kıraathane kuruluyor…'));
 const WORLD = await loadWorld(renderer, p => setLoad(0.3 + p * 0.45));
 WORLD.root.userData.dyn = 1; scene.add(WORLD.root);
+WORLD.root.traverse(o => { if (o.isMesh && (o.material.name === 'litfass' || o.material.name === 'curb')) o.visible = false; }); // manzarayı kapatmasın
 const TABLES = WORLD.W.tables.map(t => [t.x, t.z]);
 const OKEY_T = 13;
 const colliders = [];
