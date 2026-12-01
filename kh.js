@@ -269,7 +269,7 @@ function floorPlane(x0, z0, x1, z1, y, mat, rep, ceil) {
   m.rotation.x = ceil ? Math.PI / 2 : -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; m.castShadow = !!ceil; scene.add(m); return m;
 }
 /* ============================================================ manzara: gerçek fotoğraf (mevsim/saat) ya da piksel resim, silindir panorama */
-const PR = 75;
+const PR = 40;
 const panoCanvas = document.createElement('canvas'); panoCanvas.width = 4096; panoCanvas.height = 820;
 const panoTex = new THREE.CanvasTexture(panoCanvas); panoTex.colorSpace = THREE.SRGBColorSpace; panoTex.minFilter = THREE.LinearFilter; panoTex.generateMipmaps = false;
 panoTex.wrapS = THREE.RepeatWrapping; panoTex.repeat.x = -1; panoTex.offset.x = 1;
@@ -557,8 +557,8 @@ npc({ shirt: 0x2a3a5a, pants: 0x222226, mustache: 1, hair: 0x2a1a10 }, seatOf(1,
 npc({ shirt: 0x6a2020, vest: 0x1a1a1a, pants: 0x2a2a30, mustache: 1, hair: 0x6a6a6a }, seatOf(10, 2), p => { p.userData.cup.visible = true; });
 npc({ shirt: 0x3a5a3a, pants: 0x30302a, hair: 0x1a120c, beard: 1 }, seatOf(8, 0), p => { p.userData.cup.visible = true; });
 // çaycı
-const CAYCI_HOME = { x: -8.05, z: 5.4 };
-const cayci = makePerson({ shirt: 0xf2efe8, vest: 0x2a1a12, pants: 0x1a1a1e, mustache: 1, hair: 0x1a120c });
+const CAYCI_HOME = { x: -8.05, z: 5.4 }, CAYCI_GATE = { x: -8.0, z: 2.85 };
+const cayci = makePerson({ shirt: 0x34343a, vest: 0x2a1a12, pants: 0x1a1a1e, mustache: 1, hair: 0x1a120c });
 cayci.position.set(CAYCI_HOME.x, 0, CAYCI_HOME.z); cayci.rotation.y = Math.PI / 2; pose(cayci, 'walk', 0, 0);
 const cayTray = new THREE.Group(); { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.01, 20), M.steel); cayTray.add(t); const gl = teaGlass(cayTray, 0, 0.005, 0); gl.scale.setScalar(1.2); }
 cayTray.position.set(-0.17, 1.02, 0.36); cayci.userData.a.setHold('tray', cayTray); cayci.userData.tray = cayTray; cayTray.visible = false;
@@ -860,13 +860,14 @@ function orderTea(seatId = me.seat, broadcast = true) {
 function cayciUpdate(now, dt) {
   if (!cayJob && orders.length) {
     const s = seats[orders.shift()]; if (!s) return;
-    const tx = s.x - Math.sin(s.yaw + 0.9) * 0.55, tz = s.z - Math.cos(s.yaw + 0.9) * 0.55;
-    cayJob = { s, path: findPath(cayci.position.x, cayci.position.z, tx, tz), phase: 'go', ph: 0 }; cayTray.visible = true;
+    const tx = s.x - Math.sin(s.yaw + 1.15) * 0.8, tz = s.z - Math.cos(s.yaw + 1.15) * 0.8;
+    // tezgâhın arkasından ucuna yürü (tezgâhın içinden geçme), sonra masaya
+    cayJob = { s, path: [{ x: CAYCI_GATE.x, z: CAYCI_GATE.z }].concat(findPath(CAYCI_GATE.x, CAYCI_GATE.z, tx, tz)), phase: 'go', ph: 0 }; cayTray.visible = true;
   }
   if (!cayJob) { cayci.userData.a.headYaw = Math.sin(now / 2600) * 0.4; return; }
   const j = cayJob, wp = j.path[0];
   if (j.phase === 'serve') {
-    if (now > j.until) { j.phase = 'back'; j.path = findPath(cayci.position.x, cayci.position.z, CAYCI_HOME.x, CAYCI_HOME.z); cayTray.visible = false; }
+    if (now > j.until) { j.phase = 'back'; j.path = findPath(cayci.position.x, cayci.position.z, CAYCI_GATE.x, CAYCI_GATE.z).concat([{ x: CAYCI_GATE.x, z: CAYCI_GATE.z }, { x: CAYCI_HOME.x, z: CAYCI_HOME.z }]); cayTray.visible = false; }
     return;
   }
   if (!wp) {
