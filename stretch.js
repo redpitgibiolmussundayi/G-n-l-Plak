@@ -313,16 +313,15 @@ function registerWorkletProcessor(Module, audioNodeKey) {
 					let bufferEnd = audioSamples + audioBuffer[0].length;
 					// how many samples to copy: min(how many left in the buffer, how many more we need)
 					let count = Math.min(audioBuffer[0].length - startIndex, inputSamplesEnd - inputSamples);
-					if (count > 0) {
+					if (count > 0 && startIndex >= 0) {
 						buffers.forEach((buffer, c) => {
 							let channelBuffer = audioBuffer[c%audioBuffer.length];
 							buffer.subarray(blockSamples).set(channelBuffer.subarray(startIndex, startIndex + count));
 						});
-						audioSamples += count;
+						inputSamples += count; // çok parçalı tampon düzeltmesi
 						blockSamples += count;
-					} else { // we're already past this buffer - skip it
-						audioSamples += audioBuffer[0].length;
 					}
+					audioSamples += audioBuffer[0].length;
 					++audioBufferIndex;
 				}
 				if (blockSamples < this.bufferLength) {

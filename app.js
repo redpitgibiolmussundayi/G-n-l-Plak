@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 83;
+const VERSION = 84;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -506,6 +506,7 @@ const Engine = (() => {
       stretch.connect(graph.input);
       stretch.setUpdateInterval(0.08, t => {
         if (mode !== 'live') return;
+        if (S) { if (S.seeking) return; streamTick(t); t += S.base; }
         pos = t; L.time(t); fadeTick();
         if (playing && duration && t >= duration - 0.04) { playing = false; stretch.schedule({ active: false }); L.end(); }
       });
@@ -609,6 +610,113 @@ const Engine = (() => {
   }
 
   /* ---- genel API ---- */
+
+  /* ---- akışlı çözme: uzun MP3/WAV şarkılar parça parça çözülür, efektler (hız, ton, yankı…) aynen çalışır,
+     hafızada sadece ~1 dakikalık ses tutulur (50 dk'lık şarkı iPhone'u çökertmesin) ---- */
+  const STREAM_MIN = 24 * 1024 * 1024, IDX = new WeakMap();
+  let S = null;
+  async function mp3Index(blob) {
+    let p = 0;
+    const h = new Uint8Array(await blob.slice(0, 10).arrayBuffer());
+    if (h[0] === 0x49 && h[1] === 0x44 && h[2] === 0x33) p = 10 + ((h[6] & 127) << 21 | (h[7] & 127) << 14 | (h[8] & 127) << 7 | (h[9] & 127)) + (h[5] & 0x10 ? 10 : 0);
+    const BR1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+    const SRT = [[11025, 12000, 8000], null, [22050, 24000, 16000], [44100, 48000, 32000]];
+    const CH = 1 << 20; let buf = null, b0 = 0, fsr = 0, spf = 0, n = 0, offs = new Uint32Array(1 << 16), miss = 0;
+    while (p + 4 <= blob.size) {
+      if (!buf || p + 4 > b0 + buf.length) { b0 = p; buf = new Uint8Array(await blob.slice(p, Math.min(blob.size, p + CH)).arrayBuffer()); if (buf.length < 4) break; }
+      const i = p - b0, x1 = buf[i + 1], x2 = buf[i + 2]; let len = 0;
+      if (buf[i] === 0xFF && (x1 & 0xE0) === 0xE0) {
+        const ver = (x1 >> 3) & 3, lay = (x1 >> 1) & 3, bri = x2 >> 4, sri = (x2 >> 2) & 3;
+        if (ver !== 1 && lay === 1 && bri > 0 && bri < 15 && sri < 3) {
+          const sr = SRT[ver][sri];
+          if (!fsr || sr === fsr) { len = ((ver === 3 ? 144 : 72) * (ver === 3 ? BR1 : BR2)[bri] * 1000 / sr | 0) + ((x2 >> 1) & 1); if (!fsr) { fsr = sr; spf = ver === 3 ? 1152 : 576; } }
+        }
+      }
+      if (len > 4) { if (n + 1 >= offs.length) { const o2 = new Uint32Array(offs.length * 2); o2.set(offs); offs = o2; } offs[n++] = p; p += len; miss = 0; }
+      else { p++; if (n && ++miss > 1e6) break; }
+    }
+    if (n < 200) return null;
+    offs[n] = Math.min(p, blob.size);
+    return { kind: 'mp3', blob, offs, n, spu: spf / fsr, cu: Math.ceil(15 * fsr / spf),
+      slice: (a, b) => blob.slice(offs[a], offs[b]).arrayBuffer() };
+  }
+  async function wavIndex(blob) {
+    const v = new DataView(await blob.slice(0, Math.min(blob.size, 1 << 16)).arrayBuffer());
+    if (v.byteLength < 44 || v.getUint32(0) !== 0x52494646 || v.getUint32(8) !== 0x57415645) return null;
+    let o = 12, ch = 0, sr = 0, bits = 0, fmt = 0, dataOff = 0, dataLen = 0;
+    while (o + 8 <= v.byteLength) {
+      const id = v.getUint32(o), len = v.getUint32(o + 4, true);
+      if (id === 0x666d7420) { fmt = v.getUint16(o + 8, true); ch = v.getUint16(o + 10, true); sr = v.getUint32(o + 12, true); bits = v.getUint16(o + 22, true); }
+      if (id === 0x64617461) { dataOff = o + 8; dataLen = Math.min(len, blob.size - dataOff); break; }
+      o += 8 + len + (len & 1);
+    }
+    if (!dataOff || !sr || !ch) return null;
+    const ba = ch * bits / 8, n = Math.floor(dataLen / ba);
+    const head = new Uint8Array(blob.size >= dataOff ? dataOff : 44); head.set(new Uint8Array(v.buffer, 0, dataOff));
+    return { kind: 'wav', blob, n, spu: 1 / sr, cu: 15 * sr,
+      slice: async (a, b) => {
+        const body = new Uint8Array(await blob.slice(dataOff + a * ba, dataOff + b * ba).arrayBuffer());
+        const out = new Uint8Array(dataOff + body.length); out.set(head); out.set(body, dataOff);
+        const dv = new DataView(out.buffer); dv.setUint32(4, out.length - 8, true); dv.setUint32(dataOff - 4, body.length, true);
+        return out.buffer;
+      } };
+  }
+  async function streamOpen(blob) {
+    if (IDX.has(blob)) return Object.assign({}, IDX.get(blob));
+    L.busy('Uzun şarkı hazırlanıyor…');
+    let st = null;
+    try { st = (await wavIndex(blob)) || (await mp3Index(blob)); } catch (e) { log('akış dizini: ' + e.message); }
+    L.busy(null);
+    if (st) IDX.set(blob, st);
+    return st ? Object.assign({}, st) : null;
+  }
+  function alignAt(tail, Lc, Rc, exp) {
+    const T = tail.length; let te = 0; for (let i = 0; i < T; i++) te += tail[i] * tail[i];
+    if (te < 1e-4) return Math.max(0, Math.min(Lc.length, exp));
+    const lo = Math.max(T, exp - 3000), hi = Math.min(Lc.length - 1, exp + 3000); if (lo > hi) return Math.max(0, Math.min(Lc.length, exp));
+    const sc = o => { let a = 0, e = 0; for (let i = 0; i < T; i += 2) { const k = o - T + i, m = (Lc[k] + Rc[k]) * 0.5; a += m * tail[i]; e += m * m; } return a / Math.sqrt(e + 1e-9); };
+    let best = exp, bv = -Infinity;
+    for (let o = lo; o <= hi; o += 3) { const q = sc(o); if (q > bv) { bv = q; best = o; } }
+    for (let o = Math.max(lo, best - 3); o <= Math.min(hi, best + 3); o++) { const q = sc(o); if (q > bv) { bv = q; best = o; } }
+    return best;
+  }
+  async function streamChunk() {
+    const s = S; if (!s || s.busy || s.next >= s.n) return; s.busy = true;
+    const gen = s.gen, a = s.next, b = Math.min(s.n, a + s.cu), a0 = s.kind === 'mp3' ? Math.max(0, a - 12) : a;
+    try {
+      const ab = await s.slice(a0, b);
+      const buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+      if (s !== S || gen !== s.gen) return;
+      const Lc = buf.getChannelData(0), Rc = buf.numberOfChannels > 1 ? buf.getChannelData(1) : Lc;
+      const exp = Math.round((a - a0) * s.spu * buf.sampleRate);
+      const o = s.tail && a0 < a ? alignAt(s.tail, Lc, Rc, exp) : Math.min(exp, Lc.length);
+      const l2 = Lc.slice(o), r2 = Rc === Lc ? l2.slice() : Rc.slice(o);
+      if (l2.length) {
+        const T = 2048, tl = new Float32Array(T);
+        for (let i = 0; i < T; i++) { const k = l2.length - T + i; tl[i] = k >= 0 ? (l2[k] + r2[k]) * 0.5 : 0; }
+        s.tail = tl;
+        if (!s.norm) { s.norm = true; fx._norm = loudness(l2, r2); try { graph.apply(fx, true); } catch (e) {} }
+        const end = await stretch.addBuffers([l2, r2], [l2.buffer, r2.buffer]);
+        if (s === S && gen === s.gen) s.endT = end;
+      }
+      s.next = b;
+    } catch (e) { log('akış parçası: ' + e.message); if (gen === s.gen) { s.next = b; s.tail = null; } }
+    finally { s.busy = false; }
+  }
+  async function streamStart(t) {
+    const s = S; if (!s) return;
+    s.gen = (s.gen || 0) + 1;
+    while (s.busy) await sleep(15);
+    const u = Math.max(0, Math.min(s.n - 1, Math.floor(t / s.spu)));
+    s.next = u; s.tail = null; s.base = u * s.spu; s.startT = 0; s.endT = 0; s.dropT = 0;
+    await stretch.dropBuffers();
+    await streamChunk(); await streamChunk();
+  }
+  function streamTick(t) {
+    const s = S; if (!s || s.seeking) return;
+    if (!s.busy && s.next < s.n && s.endT - t < 40 * Math.max(1, fx.rate || 1)) streamChunk();
+    if (t - s.dropT > 25) { s.dropT = t; Promise.resolve(stretch.dropBuffers(Math.max(0, t - 12))).then(r => { if (r && s === S) s.startT = r.start || 0; }).catch(() => {}); }
+  }
   /* ---- uzun şarkılar (≈20 dk+): tamamını çözmek iPhone hafızasını patlatır → düz oynatıcı ---- */
   let pl = null, plain = false, plUrl = null;
   async function loadPlain(id, blob) {
@@ -627,7 +735,9 @@ const Engine = (() => {
   }
   async function load(id, blob, cancelled) {
     if (plain) { try { pl.pause(); } catch (e) {} plain = false; }
-    if (blob && blob.size > 30 * 1024 * 1024) { curBlob = blob; playing = false; clearTimeout(watchdog); return loadPlain(id, blob); }
+    S = null;
+    const big = !!(blob && blob.size > STREAM_MIN);
+    if (big && mode === 'render') { mode = 'live'; try { L.mode(); } catch (e) {} }
     curBlob = blob; playing = false; loadedId = null; duration = 0; pos = 0; clearTimeout(watchdog);
     if (mode === 'render') {
       if (el && !el.paused) { swapping = true; el.pause(); swapping = false; }
@@ -637,6 +747,15 @@ const Engine = (() => {
     try { await initLive(); }
     catch (e) { freshCtx(); try { await initLive(); } catch (e2) { log('Canlı motor açılamadı: ' + e2.message); throw new Error('motor'); } }
     stretch.schedule({ active: false }); await stretch.dropBuffers();
+    if (big) {
+      const st = await streamOpen(blob); if (cancelled()) return false;
+      if (!st) return loadPlain(id, blob);
+      S = st; duration = S.n * S.spu; pos = 0;
+      await streamStart(0); if (cancelled() || !S) return false;
+      stretch.schedule({ input: 0, output: ctx.currentTime, active: false });
+      loadedId = id; log('Şarkı hazır (' + Math.round(duration) + ' sn, canlı, parça parça)');
+      return true;
+    }
     let ab = await blob.arrayBuffer(); if (cancelled()) return false;
     let buf;
     try { buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); }); }
@@ -739,7 +858,7 @@ const Engine = (() => {
       if (!playing || Math.abs(pos - p0) >= 0.3) { tries = 0; return; }
       log('Canlı motor ilerlemiyor (ses ' + (ctx && ctx.state) + '), deneme ' + (tries + 1));
       tries++;
-      if (tries <= 2 && (await ctxRunning(600))) { if (stretch) stretch.schedule(Object.assign({ input: pos, output: ctx.currentTime + 0.05, active: true }, params())); bridgePlay(); arm(); }
+      if (tries <= 2 && (await ctxRunning(600))) { if (stretch) stretch.schedule(Object.assign({ input: pos - (S ? S.base : 0), output: ctx.currentTime + 0.05, active: true }, params())); bridgePlay(); arm(); }
       else { tries = 0; recover(); }
     }, 2400);
   }
@@ -770,6 +889,14 @@ const Engine = (() => {
     if (mode === 'render') {
       if (seg && (seg.full || (t >= seg.inStart && t < seg.end - 0.5))) { try { el.currentTime = (t - seg.inStart) / seg.rate; } catch (e) {} }
       else if (loadedId) prepare(t, playing);
+      return;
+    }
+    if (S && stretch) {
+      const tau = t - S.base;
+      if (tau >= (S.startT || 0) && tau < S.endT - 1.5) { stretch.schedule(Object.assign({ input: tau, output: ctx.currentTime, active: playing }, params())); return; }
+      const s0 = S; s0.seeking = true; stretch.schedule({ active: false, output: ctx.currentTime });
+      streamStart(t).then(() => { if (S !== s0) return; s0.seeking = false; stretch.schedule(Object.assign({ input: t - s0.base, output: ctx.currentTime + 0.03, active: playing }, params())); })
+        .catch(e => { s0.seeking = false; log('sarma: ' + e.message); });
       return;
     }
     if (stretch) stretch.schedule(Object.assign({ input: t, output: ctx.currentTime, active: playing }, params()));
