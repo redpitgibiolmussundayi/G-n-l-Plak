@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 82;
+const VERSION = 83;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -574,7 +574,7 @@ const Engine = (() => {
       L.busy(null);
     } catch (e) { if (!stale()) { log('Hazırlama hatası: ' + e.message); L.busy(null); } }
   }
-  const curPos = () => seg ? seg.inStart + (el.currentTime || 0) * seg.rate : pos;
+  const curPos = () => plain ? (pl.currentTime || 0) : seg ? seg.inStart + (el.currentTime || 0) * seg.rate : pos;
 
   async function loadRender(id, blob, cancelled) {
     makeEl();
@@ -609,7 +609,25 @@ const Engine = (() => {
   }
 
   /* ---- genel API ---- */
+  /* ---- uzun şarkılar (≈20 dk+): tamamını çözmek iPhone hafızasını patlatır → düz oynatıcı ---- */
+  let pl = null, plain = false, plUrl = null;
+  async function loadPlain(id, blob) {
+    if (!pl) {
+      pl = new Audio(); pl.setAttribute('playsinline', ''); pl.preload = 'metadata';
+      pl.addEventListener('timeupdate', () => { if (!plain) return; pos = pl.currentTime || 0; L.time(pos); });
+      pl.addEventListener('ended', () => { if (!plain) return; playing = false; L.end(); });
+    }
+    try { if (el && !el.paused) el.pause(); } catch (e) {}
+    try { if (stretch && ctx) stretch.schedule({ active: false, output: ctx.currentTime }); } catch (e) {}
+    if (plUrl) URL.revokeObjectURL(plUrl); plUrl = URL.createObjectURL(blob); pl.src = plUrl;
+    await new Promise(r => { const d = () => r(); pl.addEventListener('loadedmetadata', d, { once: true }); pl.addEventListener('error', d, { once: true }); setTimeout(d, 6000); });
+    duration = isFinite(pl.duration) ? pl.duration : 0; pos = 0; plain = true; loadedId = id;
+    log('Şarkı hazır (' + Math.round(duration) + ' sn, uzun şarkı: düz oynatıcı, efektsiz)');
+    return true;
+  }
   async function load(id, blob, cancelled) {
+    if (plain) { try { pl.pause(); } catch (e) {} plain = false; }
+    if (blob && blob.size > 30 * 1024 * 1024) { curBlob = blob; playing = false; clearTimeout(watchdog); return loadPlain(id, blob); }
     curBlob = blob; playing = false; loadedId = null; duration = 0; pos = 0; clearTimeout(watchdog);
     if (mode === 'render') {
       if (el && !el.paused) { swapping = true; el.pause(); swapping = false; }
@@ -637,6 +655,7 @@ const Engine = (() => {
   }
   function play() {
     if (!loadedId) return;
+    if (plain) { playing = true; pl.play().then(() => L.state()).catch(e => { log('oynatma: ' + e.message); playing = false; L.state(); }); return; }
     if (mode === 'render') {
       playing = true;
       if (!seg) { prepare(pos >= duration - 0.2 ? 0 : pos, true); return; }
@@ -740,12 +759,14 @@ const Engine = (() => {
   }
   function pause() {
     clearTimeout(watchdog); playing = false; waitFull = false; wantPlay = false; interrupted = null;
+    if (plain) { pl.pause(); return; }
     if (mode === 'render') { if (el) el.pause(); L.busy(null); return; }
     if (stretch) stretch.schedule({ active: false, output: ctx.currentTime });
     if (bridge && el && el.srcObject) el.pause();
   }
   function seek(t) {
     t = Math.max(0, Math.min(duration, t)); pos = t;
+    if (plain) { try { pl.currentTime = t; } catch (e) {} return; }
     if (mode === 'render') {
       if (seg && (seg.full || (t >= seg.inStart && t < seg.end - 0.5))) { try { el.currentTime = (t - seg.inStart) / seg.rate; } catch (e) {} }
       else if (loadedId) prepare(t, playing);
