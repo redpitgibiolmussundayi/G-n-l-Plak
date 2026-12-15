@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 84;
+const VERSION = 85;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -613,7 +613,16 @@ const Engine = (() => {
 
   /* ---- akışlı çözme: uzun MP3/WAV şarkılar parça parça çözülür, efektler (hız, ton, yankı…) aynen çalışır,
      hafızada sadece ~1 dakikalık ses tutulur (50 dk'lık şarkı iPhone'u çökertmesin) ---- */
-  const STREAM_MIN = 24 * 1024 * 1024, IDX = new WeakMap();
+  const STREAM_MIN = 24 * 1024 * 1024, LONG_SEC = 18 * 60, IDX = new WeakMap();
+  // dosyanın süresi (her biçim): ses öğesinin üst bilgisi
+  function probeDur(blob) {
+    return new Promise(res => {
+      const a = new Audio(), u = URL.createObjectURL(blob); let done = false;
+      const fin = d => { if (done) return; done = true; try { a.removeAttribute('src'); a.load(); } catch (e) {} URL.revokeObjectURL(u); res(d); };
+      a.preload = 'metadata'; a.onloadedmetadata = () => fin(isFinite(a.duration) ? a.duration : 0); a.onerror = () => fin(0);
+      setTimeout(() => fin(0), 5000); a.src = u;
+    });
+  }
   let S = null;
   async function mp3Index(blob) {
     let p = 0;
@@ -696,12 +705,26 @@ const Engine = (() => {
         for (let i = 0; i < T; i++) { const k = l2.length - T + i; tl[i] = k >= 0 ? (l2[k] + r2[k]) * 0.5 : 0; }
         s.tail = tl;
         if (!s.norm) { s.norm = true; fx._norm = loudness(l2, r2); try { graph.apply(fx, true); } catch (e) {} }
+        waveFeed(s, l2, r2, buf.sampleRate, (s.base + (s.endT || 0)));
         const end = await stretch.addBuffers([l2, r2], [l2.buffer, r2.buffer]);
         if (s === S && gen === s.gen) s.endT = end;
       }
       s.next = b;
     } catch (e) { log('akış parçası: ' + e.message); if (gen === s.gen) { s.next = b; s.tail = null; } }
     finally { s.busy = false; }
+  }
+  // uzun şarkıda ses dalgası: her parçadan 400 Hz'lik tepe zarfı, çaldıkça dolar
+  function waveFeed(s, l, r, sr, t0) {
+    try {
+      const W = 400; if (!s.wA) { const n = Math.ceil(s.n * s.spu * W) + W; s.wA = new Float32Array(n); s.wB = new Float32Array(n); }
+      const st = sr / W, i0 = Math.round(t0 * W), m = Math.floor(l.length / st);
+      for (let i = 0; i < m && i0 + i < s.wA.length; i++) {
+        const j0 = Math.floor(i * st), j1 = Math.floor((i + 1) * st); let pa = 0, pb = 0, sa = 0;
+        for (let j = j0; j < j1; j += 2) { const x = l[j], y = r[j]; if (Math.abs(x) > Math.abs(pa)) pa = x; if (Math.abs(y) > Math.abs(pb)) pb = y; sa += x; }
+        s.wA[i0 + i] = (i & 1) ? -Math.abs(pa) : Math.abs(pa); s.wB[i0 + i] = (i & 1) ? -Math.abs(pb) : Math.abs(pb);
+      }
+      const now = Date.now(); if (!s.wT || now - s.wT > 4000) { s.wT = now; L.decoded(loadedId || s.id, s.wA, s.wB, W); }
+    } catch (e) {}
   }
   async function streamStart(t) {
     const s = S; if (!s) return;
@@ -736,7 +759,8 @@ const Engine = (() => {
   async function load(id, blob, cancelled) {
     if (plain) { try { pl.pause(); } catch (e) {} plain = false; }
     S = null;
-    const big = !!(blob && blob.size > STREAM_MIN);
+    let big = false;
+    if (blob && blob.size > STREAM_MIN) { const d = await probeDur(blob); big = d > 0 ? d > LONG_SEC : blob.size > 120 * 1024 * 1024; if (cancelled()) return false; }
     if (big && mode === 'render') { mode = 'live'; try { L.mode(); } catch (e) {} }
     curBlob = blob; playing = false; loadedId = null; duration = 0; pos = 0; clearTimeout(watchdog);
     if (mode === 'render') {
@@ -750,7 +774,7 @@ const Engine = (() => {
     if (big) {
       const st = await streamOpen(blob); if (cancelled()) return false;
       if (!st) return loadPlain(id, blob);
-      S = st; duration = S.n * S.spu; pos = 0;
+      S = st; S.id = id; duration = S.n * S.spu; pos = 0;
       await streamStart(0); if (cancelled() || !S) return false;
       stretch.schedule({ input: 0, output: ctx.currentTime, active: false });
       loadedId = id; log('Şarkı hazır (' + Math.round(duration) + ' sn, canlı, parça parça)');
