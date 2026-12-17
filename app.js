@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 86;
+const VERSION = 87;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -400,7 +400,7 @@ async function processRange(dsp, src, fx, from, to, opts = {}) {
   const sr = src.sampleRate;
   let L, R;
   if (fxNeedsStretch(fx)) {
-    const r = await dsp.call({ type: 'stretch', from, to, rate: fx.rate, semi: fx.semi, formant: fx.formant }, [], opts.prog);
+    const r = await dsp.call({ type: 'stretch', from, to, rate: fx.rate, semi: fx.semi, formant: fx.formant && !fx.autoPitch }, [], opts.prog);
     if (r.type !== 'stretched') return null;
     L = r.L; R = r.R;
   } else {
@@ -534,7 +534,7 @@ const Engine = (() => {
     if (fx.xfade > 0 && duration && playing) { const rem = (duration - pos) / (fx.rate || 1); if (rem < fx.xfade) f *= Math.max(0, rem / fx.xfade); const st = pos / (fx.rate || 1); if (st < 0.8) f *= 0.3 + st / 0.8 * 0.7; }
     graph.setFade(f);
   }
-  const params = () => ({ rate: fx.rate, semitones: fx.semi, formantCompensation: fx.formant, formantBaseHz: 0 });
+  const params = () => ({ rate: fx.rate, semitones: fx.semi, formantCompensation: fx.formant && !fx.autoPitch, formantBaseHz: 0 });  // Auto Pitch: plak gibi bütün ses (vokal rengi dahil) kayar
   /* ---- hazırlamalı motor ---- */
   let dsp = null, src = null, seg = null, job = 0, waitFull = false, swapping = false, origUrl = null, dirtyT = 0, applyBusy = false;
   const urls = new Set();
@@ -2621,7 +2621,7 @@ function dialUI(d) {
     custom(d.set(Math.max(d.min, Math.min(d.max, d.get() + st * (d.semi ? 0.5 : d.step))))); renderFx();
   });
 })();
-$('formant').onclick = () => { custom({ formant: !fx.formant }); renderFx(); };
+$('formant').onclick = () => { if (fx.autoPitch) { toast('Auto Pitch açıkken ses plak gibi bütünüyle kayar. Doğal vokal için Auto Pitch\'i kapat.'); return; } custom({ formant: !fx.formant }); renderFx(); };
 
 /* ================= Dinleme geçmişi ve uyku zamanlayıcısı ================= */
 const Hist = (() => {
@@ -2973,7 +2973,9 @@ $('npExport').onclick = () => { if (App.curId) openExport(App.curId); else toast
 
 function renderFx() {
   DIALS.forEach(dialUI); Wave.ui();
-  $('formant').setAttribute('aria-checked', fx.formant);
+  $('formant').setAttribute('aria-checked', !!(fx.formant && !fx.autoPitch));
+  $('formant').closest('.deskrow').classList.toggle('locked', !!fx.autoPitch);
+  $('formantSub').textContent = fx.autoPitch ? 'Auto Pitch açık: plak gibi bütün ses kayıyor' : 'Ton değişince ses karakteri korunur';
   { const ap = $('autoPitch'); if (ap) { ap.setAttribute('aria-checked', !!fx.autoPitch); ap.querySelector('b').textContent = fx.autoPitch ? 'ON' : 'OFF'; } }
   FXCARDS.forEach(c => {
     const on = !!fx[c.on], card = $('fx-' + c.id);

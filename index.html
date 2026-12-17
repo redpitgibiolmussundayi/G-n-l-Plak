@@ -279,6 +279,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .apbtn b{min-width:40px;height:26px;padding:0 6px;border-radius:13px;display:grid;place-items:center;background:#3a2830;color:var(--dim);font-size:.68rem;letter-spacing:.08em;transition:background .2s,color .2s}
 .apbtn[aria-checked=true]{border-color:var(--neon);box-shadow:0 0 14px var(--glow)}
 .apbtn[aria-checked=true] b{background:var(--neon);color:#fff}
+.deskrow.locked .sw{opacity:.4}
 .dial.auto .dl::after{content:"AUTO";display:block;width:max-content;margin-top:4px;padding:1px 6px;border-radius:5px;background:var(--neon);color:#fff;font-size:.56rem;letter-spacing:.1em}
 .dsteps button{width:36px;height:32px;border-radius:9px;background:var(--card2);color:var(--cream);font-size:1.05rem;line-height:1}
 .dscale{position:relative;height:52px;border-radius:10px;cursor:ew-resize;touch-action:pan-y;overflow:hidden;
@@ -800,7 +801,7 @@ html.game-alive:not(.pool-on) .gback{display:flex}
     <div class="sechead"><h2>Ses masası</h2><span class="kicker" id="engineTag"></span></div>
     <div class="desk">
       <div class="dials" id="knobs"></div>
-      <div class="deskrow"><div class="tl"><span>Doğal vokal</span><span class="sub">Ton değişince ses karakteri korunur</span></div><button class="sw" id="formant" role="switch" aria-checked="true" aria-label="Doğal vokal"></button></div>
+      <div class="deskrow"><div class="tl"><span>Doğal vokal</span><span class="sub" id="formantSub">Ton değişince ses karakteri korunur</span></div><button class="sw" id="formant" role="switch" aria-checked="true" aria-label="Doğal vokal"></button></div>
     </div>
 
     </div>
