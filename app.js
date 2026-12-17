@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 85;
+const VERSION = 86;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -221,7 +221,7 @@ const Img = {
 /* ================= Efekt zinciri (canlı ve hazırlamalı motorda aynı) ================= */
 const FREQS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 const FX_DEFAULT = {
-  rate: 1, semi: 0, formant: true,
+  rate: 1, semi: 0, formant: true, autoPitch: false,
   preOn: false, pre: 0, eqOn: true, eq: FREQS.map(() => 0), eqPreset: 'flat',
   rvbOn: false, rvbType: 'gazino', rvbMix: 0.3,
   echoOn: false, echoTime: 0.32, echoFb: 0.3, echoMix: 0.25,
@@ -929,7 +929,17 @@ const Engine = (() => {
   window.addEventListener('pageshow', () => setTimeout(comeBack, 250));
   window.addEventListener('focus', () => setTimeout(comeBack, 250));
 
+  // Auto Pitch: açıkken ton hıza bağlı (plak gibi). Elle ton ayarlanırsa kendiliğinden kapanır.
+  function pitchLink(p) {
+    const was = !!fx.autoPitch, on = 'autoPitch' in p ? !!p.autoPitch : was;
+    if (on) {
+      if ('semi' in p && !('rate' in p) && !('autoPitch' in p)) { p.autoPitch = false; try { toast('Auto Pitch kapandı, ton artık elle'); } catch (e) {} }
+      else if ('rate' in p || 'semi' in p || !was) p.semi = Math.round(1200 * Math.log2(Math.max(0.25, 'rate' in p ? p.rate : fx.rate))) / 100;
+    } else if (was && !('semi' in p)) p.semi = 0;
+    return p;
+  }
   function setFx(patch, quiet) {
+    patch = pitchLink(Object.assign({}, patch));
     Object.assign(fx, patch); LS.set('gp-fx2', fx);
     if (!quiet) try { L.fxset(); } catch (e) {}
     if (mode === 'live') {
@@ -2545,7 +2555,7 @@ function buildKnobs() {
       <span class="dfill" id="df-${d.id}"></span>
       ${d.marks.map((m, i) => `<span class="dmark${i === 0 ? ' l' : i === d.marks.length - 1 ? ' r' : ''}" style="left:${(m - d.min) / (d.max - d.min) * 100}%"><i></i>${d.mk(m)}</span>`).join('')}
       <span class="dneedle" id="dn-${d.id}"></span>
-    </div></div>`).join('');
+    </div></div>` + (d.id === 'rate' ? `<div class="aprow"><span class="apt">Hız değişince ton da plak gibi birlikte kalkıp iner</span><button class="apbtn" id="autoPitch" role="switch" aria-checked="false" aria-label="Auto Pitch"><span>AUTO PITCH</span><b>OFF</b></button></div>` : '')).join('');
 }
 function dialUI(d) {
   const v = d.get(), f = (v - d.min) / (d.max - d.min), f0 = (d.def - d.min) / (d.max - d.min);
@@ -2553,13 +2563,14 @@ function dialUI(d) {
   const fl = $('df-' + d.id); fl.style.left = (Math.min(f, f0) * 100) + '%'; fl.style.width = (Math.abs(f - f0) * 100) + '%';
   $('dv-' + d.id).textContent = d.fmt(v);
   $('dv-' + d.id).classList.toggle('off', Math.abs(v - d.def) < 0.001);
+  if (d.semi) $('dv-' + d.id).closest('.dial').classList.toggle('auto', !!fx.autoPitch);
 }
 (() => {
   const clampSnap = (d, v) => { v = Math.max(d.min, Math.min(d.max, v)); const r = Math.round(v); if (d.snap && Math.abs(v - r) < d.snap) v = r; return v; };
   const at = (d, x, el) => { const r = el.getBoundingClientRect(); return d.min + Math.max(0, Math.min(1, (x - r.left) / r.width)) * (d.max - d.min); };
   let act = null, pend = null;
   // sürükleme sırasında sadece o kadranı çiz, motoru kare başına bir kez güncelle
-  const flush = raf(() => { if (!pend) return; const { d, v } = pend; pend = null; Engine.setFx(Object.assign(d.set(v), { preset: 'custom' })); dialUI(d); });
+  const flush = raf(() => { if (!pend) return; const { d, v } = pend; pend = null; Engine.setFx(Object.assign(d.set(v), { preset: 'custom' })); dialUI(d); if (d.id === 'rate' && fx.autoPitch) dialUI(DIALS[1]); });
   const live = (d, v) => { pend = { d, v }; dialUI(Object.assign({}, d, { get: () => v })); flush(); };
   const finish = () => { renderFx(); };
   const start = (el, x, y) => { const d = DIALS.find(k => k.id === el.dataset.dial); act = { d, el, x, y, v: d.get(), moved: false, dir: null }; };
@@ -2590,6 +2601,12 @@ function dialUI(d) {
     K.addEventListener('pointerup', e => end(e.clientX)); K.addEventListener('pointercancel', () => { act = null; finish(); });
   }
   K.addEventListener('click', e => {
+    if (e.target.closest('#autoPitch')) {
+      const on = !fx.autoPitch, ch = on ? Math.abs(fx.rate - 1) > 0.001 : Math.abs(fx.semi) > 0.001;
+      Engine.setFx(ch ? { autoPitch: on, preset: 'custom' } : { autoPitch: on }); renderFx(); UI.now();
+      toast(on ? 'Auto Pitch açık: hız artınca ton da kalkar' : 'Auto Pitch kapalı: ton hızdan bağımsız');
+      return;
+    }
     const r = e.target.closest('[data-dreset]'); if (r) { const d = DIALS.find(x => x.id === r.dataset.dreset); custom(d.set(d.def)); renderFx(); return; }
     const b = e.target.closest('[data-dstep]'); if (!b) return;
     const d = DIALS.find(x => x.id === b.dataset.dstep), sg = +b.dataset.d;
@@ -2707,6 +2724,7 @@ ${arc || 'boş'}`;
     { name: 'set_sound', description: 'Ses ayarlarını değiştirir. Sadece verilen alanlar değişir.', input_schema: { type: 'object', properties: {
       tempo_percent: { type: 'number', minimum: 50, maximum: 150 }, semitones: { type: 'number', minimum: -12, maximum: 12 },
       reverb_percent: { type: 'number', minimum: 0, maximum: 100 }, reverb_room: { type: 'string', enum: Object.keys(RVB_TYPES) },
+      auto_pitch: { type: 'boolean', description: 'Açıkken ton tempoya bağlı, plak gibi birlikte kalkıp iner' },
       echo_percent: { type: 'number', minimum: 0, maximum: 100 }, tape: { type: 'boolean' }, vinyl: { type: 'boolean' }, radio: { type: 'boolean' }, eight_d: { type: 'boolean' },
       eq_preset: { type: 'string', enum: Object.keys(EQ_PRESETS) } } } },
     { name: 'sleep_timer', description: 'Belirtilen dakika sonra çalmayı durdurur. 0 iptal eder.', input_schema: { type: 'object', properties: { minutes: { type: 'integer', minimum: 0, maximum: 240 } }, required: ['minutes'] } },
@@ -2738,6 +2756,7 @@ ${arc || 'boş'}`;
         const p = {};
         if (x.tempo_percent != null) p.rate = Math.round(Math.max(50, Math.min(150, x.tempo_percent))) / 100;
         if (x.semitones != null) p.semi = Math.round(Math.max(-12, Math.min(12, x.semitones)) * 20) / 20;
+        if (x.auto_pitch != null) p.autoPitch = !!x.auto_pitch;
         if (x.reverb_percent != null) { p.rvbMix = Math.max(0, Math.min(100, x.reverb_percent)) / 100; p.rvbOn = p.rvbMix > 0.005; }
         if (x.reverb_room) { p.rvbType = x.reverb_room; if (p.rvbOn == null) p.rvbOn = true; }
         if (x.echo_percent != null) { p.echoMix = Math.max(0, Math.min(100, x.echo_percent)) / 100; p.echoOn = p.echoMix > 0.005; }
@@ -2955,6 +2974,7 @@ $('npExport').onclick = () => { if (App.curId) openExport(App.curId); else toast
 function renderFx() {
   DIALS.forEach(dialUI); Wave.ui();
   $('formant').setAttribute('aria-checked', fx.formant);
+  { const ap = $('autoPitch'); if (ap) { ap.setAttribute('aria-checked', !!fx.autoPitch); ap.querySelector('b').textContent = fx.autoPitch ? 'ON' : 'OFF'; } }
   FXCARDS.forEach(c => {
     const on = !!fx[c.on], card = $('fx-' + c.id);
     card.classList.toggle('on', on); card.querySelector('[data-fxon]').setAttribute('aria-checked', on);
