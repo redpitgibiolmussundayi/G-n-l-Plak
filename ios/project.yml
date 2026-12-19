@@ -1,0 +1,52 @@
+name: GonulPlak
+options:
+  bundleIdPrefix: com.erenguler
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  GonulPlak:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Resources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: "Gönül Plak"
+        CFBundleName: "Gönül Plak"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBg
+        UIBackgroundModes: [audio]
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: true
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        WKAppBoundDomains:
+          - redpitgibiolmussundayi.github.io
+          - accounts.spotify.com
+          - challenge.spotify.com
+        NSCameraUsageDescription: "Kapak fotoğrafı çekmek için kamerayı kullanır."
+        NSMicrophoneUsageDescription: "Ses kaydı ve Gönül Dostu ile sesli konuşmak için mikrofonu kullanır."
+        NSPhotoLibraryUsageDescription: "Kapak resmi seçmek için fotoğraflarına erişir."
+        NSPhotoLibraryAddUsageDescription: "Paylaştığın resimleri fotoğraflarına kaydeder."
+        NSLocationWhenInUseUsageDescription: "Yakındaki S-Bahn duraklarını ve kayıtlı yerlerini göstermek için konumunu kullanır."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.erenguler.gonulplak
+        PRODUCT_NAME: GonulPlak
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        DEVELOPMENT_TEAM: ""
+        ENABLE_BITCODE: NO

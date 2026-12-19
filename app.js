@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 91;
+const VERSION = 92;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -897,8 +897,8 @@ const Engine = (() => {
     };
     ['touchend', 'pointerup', 'click'].forEach(e => document.addEventListener(e, go, true));
   }
-  function comeBack() {
-    if (document.hidden || mode !== 'live') return;
+  function comeBack(force) {
+    if ((document.hidden && !force) || mode !== 'live') return;
     if (playing) {
       if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if (el && bridge && el.srcObject === bridge.stream && el.paused) bridgePlay(true); arm();
       const p0 = pos, e0 = el && el.srcObject ? el.currentTime : -1;
@@ -919,7 +919,7 @@ const Engine = (() => {
     // dokunuş beklemeden ses oturumunu geri iste: daha önce dokunuşla çalmış <audio> öğeleri iOS'ta tekrar çalabilir
     autoBackT = Date.now(); unlock(true); wantPlay = true; play();
     // iPhone sesi hemen vermezse birkaç kez daha dene (Instagram sesi bırakması bir an sürebilir)
-    let n = 0; const again = () => { if (playing || !wantPlay || document.hidden || ++n > 4) return; log('Kendiliğinden devam: tekrar deneniyor (' + n + ')'); unlock(true); if (!reviving) play(); setTimeout(again, 1500); };
+    let n = 0; const again = () => { if (playing || !wantPlay || (document.hidden && !force) || ++n > 4) return; log('Kendiliğinden devam: tekrar deneniyor (' + n + ')'); unlock(true); if (!reviving) play(); setTimeout(again, 1500); };
     setTimeout(again, 1500);
   }
   // Bekçi: ses ilerlemiyorsa önce sesi uyandır, olmazsa canlı motoru yeniden kur (hazırlamalıya ASLA geçme)
@@ -1023,6 +1023,8 @@ const Engine = (() => {
       session: navigator.audioSession ? navigator.audioSession.type : 'yok', ua: navigator.userAgent.replace(/^Mozilla\/5\.0 /, ''), events: diag.slice() };
   }
   return {
+    // iPhone uygulaması (yerel kabuk) "ses geri geldi" dediğinde: kesintiden önce çalıyorsa kaldığı yerden devam
+    nativeBack(force) { log('iPhone uygulaması: geri dönüş' + (force ? ' (kesinti bitti)' : '')); comeBack(!!force); },
     fx, unlock, load, play, pause, seek, setFx, setMode, info, log, setDuck, aux, get ctx() { return ctx; }, get duck() { return duck; }, refresh, levels, get bridge() { return !!bridge; }, get bridgeActive() { return !!(bridge && mode === 'live' && el && el.srcObject); }, setBridge(v) { LS.set('gp-bridge', v); location.reload(); },
     on(ev, fn) { L[ev] = fn; },
     get mode() { return mode; }, get duration() { return duration; }, get pos() { return mode === 'render' && seg ? curPos() : pos; },

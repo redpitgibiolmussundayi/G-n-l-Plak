@@ -1,0 +1,54 @@
+name: iPhone uygulaması (IPA)
+
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: XcodeGen
+        run: brew install xcodegen
+
+      - name: Proje oluştur
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Derle (imzasız)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project GonulPlak.xcodeproj -target GonulPlak -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} build | tail -n 80
+
+      - name: IPA paketle
+        working-directory: ios
+        run: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/Release-iphoneos/GonulPlak.app Payload/
+          zip -qry GonulPlak.ipa Payload
+          ls -la GonulPlak.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GonulPlak-ipa
+          path: ios/GonulPlak.ipa
+
+      - name: İndirme sayfasına koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ios-latest -y --cleanup-tag || true
+          gh release create ios-latest ios/GonulPlak.ipa \
+            --title "Gönül Plak iPhone uygulaması (derleme ${{ github.run_number }})" \
+            --notes "Sideloadly ile yükle: GonulPlak.ipa dosyasını indir, Sideloadly'ye sürükle, Apple ID'nle Start'a bas." \
+            --latest
