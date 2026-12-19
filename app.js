@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 90;
+const VERSION = 91;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -427,7 +427,7 @@ const Engine = (() => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   let autoBackT = 0, interrupted = null, wantPlay = false, reviving = false, tapArmed = false, interruptedOnce = false;
   const diag = [];
-  function log(m) { diag.push(new Date().toTimeString().slice(0, 8) + ' ' + m); if (diag.length > 40) diag.shift(); }
+  function log(m) { diag.push(new Date().toTimeString().slice(0, 8) + ' ' + m); if (diag.length > 90) diag.shift(); }
   window.addEventListener('error', e => log('JS hata: ' + (e.message || '')));
   window.addEventListener('unhandledrejection', e => log('Hata: ' + ((e.reason && e.reason.message) || e.reason)));
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
@@ -479,7 +479,7 @@ const Engine = (() => {
     // başka uygulama sesi aldıktan sonra iOS'ta akış "donuk" kalır (öğe çalıyor görünür ama ses yok): akışı yeniden tak
     if (el.srcObject === bridge.stream && (el.paused || force)) { elQuiet = Date.now(); el.srcObject = null; }
     if (el.srcObject !== bridge.stream) { el.removeAttribute('src'); el.srcObject = bridge.stream; }
-    el.play().catch(e => bridgeFail(e.message));
+    el.play().catch(e => { if (e && e.name === 'AbortError') return; bridgeFail(e.message); }); // kendi pause'umuzun kestiği play hata sayılmaz
   }
   const newCtx = () => new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
   function kick(c) { try { c.resume().catch(() => {}); const b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {} } // klasik iOS kilidi
@@ -507,7 +507,9 @@ const Engine = (() => {
     }
     kick(ctx);
   }
-  function unlock() {
+  let gestureT = 0;
+  function unlock(auto) {
+    if (!auto) gestureT = Date.now();
     try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
     makeEl();
     if (!primed) { primed = true; silent = silent || silentUrl(); if (!el.src) { el.src = silent; el.play().then(() => { if (el.src === silent) el.pause(); }).catch(() => { primed = false; }); } }
@@ -824,6 +826,7 @@ const Engine = (() => {
   }
   function play() {
     if (!loadedId) return;
+    log('Oynat: ses ' + (ctx ? ctx.state : 'yok') + ', köprü ' + (bridge ? (el && el.srcObject === bridge.stream ? (el.paused ? 'durmuş' : 'çalıyor') : 'takılı değil') : 'kapalı') + (reviving ? ', ses açılıyor' : '') + (S ? ', parça parça' : ''));
     if (plain) { playing = true; pl.play().then(() => L.state()).catch(e => { log('oynatma: ' + e.message); playing = false; L.state(); }); return; }
     if (mode === 'render') {
       playing = true;
@@ -831,6 +834,9 @@ const Engine = (() => {
       if (seg.full && curPos() >= duration - 0.2) { prepare(0, true); return; }
       el.play().catch(e => { log('oynatma: ' + e.message); playing = false; L.state(); });
       return;
+    }
+    if (interruptedOnce && ctx && !reviving && Date.now() - gestureT < 1500) {
+      log('Kesinti sonrası dokunuş: yepyeni ses motoru kuruluyor'); interruptedOnce = false; freshCtx();
     }
     if (!stretch || !ctx || ctx.state !== 'running') {
       if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -893,16 +899,27 @@ const Engine = (() => {
   }
   function comeBack() {
     if (document.hidden || mode !== 'live') return;
-    if (playing) { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if (el && bridge && el.srcObject === bridge.stream && el.paused) bridgePlay(true); arm(); return; }
+    if (playing) {
+      if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if (el && bridge && el.srcObject === bridge.stream && el.paused) bridgePlay(true); arm();
+      const p0 = pos, e0 = el && el.srcObject ? el.currentTime : -1;
+      setTimeout(() => {
+        if (!playing || document.hidden) return;
+        const deadPos = Math.abs(pos - p0) < 0.4, deadEl = e0 >= 0 && el && el.srcObject && Math.abs(el.currentTime - e0) < 0.4 && !noStall;
+        if (!deadPos && !deadEl) return;
+        log('Geri dönünce ses akmıyor (' + (deadPos ? 'motor' : 'köprü') + ' duruk), yeniden başlatılıyor');
+        clearTimeout(watchdog); tries = 0; recover();
+      }, 1300);
+      return;
+    }
     if (!interrupted || !loadedId) return;
     const it = interrupted; interrupted = null;
     if (Date.now() - it.t > 30 * 60 * 1000) return;
     log('Geri dönüldü, şarkı kaldığı yerden kendiliğinden devam ediyor');
     pos = it.at; try { if (stretch) seek(it.at); } catch (e) {}
     // dokunuş beklemeden ses oturumunu geri iste: daha önce dokunuşla çalmış <audio> öğeleri iOS'ta tekrar çalabilir
-    autoBackT = Date.now(); unlock(); wantPlay = true; play();
+    autoBackT = Date.now(); unlock(true); wantPlay = true; play();
     // iPhone sesi hemen vermezse birkaç kez daha dene (Instagram sesi bırakması bir an sürebilir)
-    let n = 0; const again = () => { if (playing || !wantPlay || document.hidden || ++n > 4) return; log('Kendiliğinden devam: tekrar deneniyor (' + n + ')'); unlock(); if (!reviving) play(); setTimeout(again, 1500); };
+    let n = 0; const again = () => { if (playing || !wantPlay || document.hidden || ++n > 4) return; log('Kendiliğinden devam: tekrar deneniyor (' + n + ')'); unlock(true); if (!reviving) play(); setTimeout(again, 1500); };
     setTimeout(again, 1500);
   }
   // Bekçi: ses ilerlemiyorsa önce sesi uyandır, olmazsa canlı motoru yeniden kur (hazırlamalıya ASLA geçme)
@@ -928,8 +945,8 @@ const Engine = (() => {
     const at = pos, id = loadedId, was = playing, blob = curBlob;
     L.busy('Motor tazeleniyor');
     try {
-      if (!(await ctxRunning(700))) freshCtx();
-      else { try { if (stretch) stretch.disconnect(); } catch (e) {} stretch = null; initP = null; }
+      // iOS kesintiden sonra AudioContext'i "running" gösterip sessiz bırakabiliyor: her zaman yepyeni motor kur
+      freshCtx();
       if (!(await ctxRunning(900))) { playing = false; wantPlay = was; L.busy(null); recovering = false; L.state(); if (was) needTap(); return; }
       const ok = await load(id, blob, () => false);
       if (ok) { seek(at); if (was) play(); }
@@ -961,7 +978,7 @@ const Engine = (() => {
     }
     if (stretch) stretch.schedule(Object.assign({ input: t, output: ctx.currentTime, active: playing }, params()));
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing && ctx && ctx.state !== 'running') markInterrupted('arka plan'); } else setTimeout(comeBack, 250); });
+  document.addEventListener('visibilitychange', () => { log('Uygulama ' + (document.hidden ? 'arka planda' : 'önde') + ': ses ' + (ctx ? ctx.state : 'yok') + ', ' + (playing ? 'çalıyor' : 'durmuş') + (interrupted ? ', kesinti var' : '') + (el && el.srcObject ? (el.paused ? ', köprü durmuş' : ', köprü çalıyor') : '')); if (document.hidden) { if (playing && ctx && ctx.state !== 'running') markInterrupted('arka plan'); } else setTimeout(comeBack, 250); });
   window.addEventListener('pageshow', () => setTimeout(comeBack, 250));
   window.addEventListener('focus', () => setTimeout(comeBack, 250));
 
