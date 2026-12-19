@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 89;
+const VERSION = 90;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -425,7 +425,7 @@ const Engine = (() => {
   let duration = 0, pos = 0, playing = false, loadedId = null, curBlob = null;
   const L = { time() {}, end() {}, mode() {}, state() {}, busy() {}, decoded() {}, fxset() {}, hint() {} };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  let interrupted = null, wantPlay = false, reviving = false, tapArmed = false, interruptedOnce = false;
+  let autoBackT = 0, interrupted = null, wantPlay = false, reviving = false, tapArmed = false, interruptedOnce = false;
   const diag = [];
   function log(m) { diag.push(new Date().toTimeString().slice(0, 8) + ' ' + m); if (diag.length > 40) diag.shift(); }
   window.addEventListener('error', e => log('JS hata: ' + (e.message || '')));
@@ -872,7 +872,8 @@ const Engine = (() => {
   }
   async function revive() {
     const id = loadedId, blob = curBlob, at = pos;
-    if (!(await ctxRunning(spare ? 450 : 700))) { freshCtx(); if (!(await ctxRunning(900))) return false; }
+    // kendiliğinden dönüşte eski oturuma daha uzun şans ver: dokunuşsuz kurulan yeni motor iOS'ta sessiz kalabilir
+    if (!(await ctxRunning(Date.now() - autoBackT < 8000 ? 2200 : spare ? 450 : 700))) { freshCtx(); if (!(await ctxRunning(900))) return false; }
     if (!stretch && id && blob) {
       try { const ok = await load(id, blob, () => false); if (!ok) return false; } catch (e) { return false; }
       seek(at);
@@ -896,9 +897,13 @@ const Engine = (() => {
     if (!interrupted || !loadedId) return;
     const it = interrupted; interrupted = null;
     if (Date.now() - it.t > 30 * 60 * 1000) return;
-    log('Geri dönüldü, şarkı kaldığı yerden devam ediyor');
+    log('Geri dönüldü, şarkı kaldığı yerden kendiliğinden devam ediyor');
     pos = it.at; try { if (stretch) seek(it.at); } catch (e) {}
-    wantPlay = true; play();
+    // dokunuş beklemeden ses oturumunu geri iste: daha önce dokunuşla çalmış <audio> öğeleri iOS'ta tekrar çalabilir
+    autoBackT = Date.now(); unlock(); wantPlay = true; play();
+    // iPhone sesi hemen vermezse birkaç kez daha dene (Instagram sesi bırakması bir an sürebilir)
+    let n = 0; const again = () => { if (playing || !wantPlay || document.hidden || ++n > 4) return; log('Kendiliğinden devam: tekrar deneniyor (' + n + ')'); unlock(); if (!reviving) play(); setTimeout(again, 1500); };
+    setTimeout(again, 1500);
   }
   // Bekçi: ses ilerlemiyorsa önce sesi uyandır, olmazsa canlı motoru yeniden kur (hazırlamalıya ASLA geçme)
   let tries = 0, stalls = [], noStall = false;
