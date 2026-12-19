@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 88;
+const VERSION = 89;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -425,7 +425,7 @@ const Engine = (() => {
   let duration = 0, pos = 0, playing = false, loadedId = null, curBlob = null;
   const L = { time() {}, end() {}, mode() {}, state() {}, busy() {}, decoded() {}, fxset() {}, hint() {} };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  let interrupted = null, wantPlay = false, reviving = false, tapArmed = false;
+  let interrupted = null, wantPlay = false, reviving = false, tapArmed = false, interruptedOnce = false;
   const diag = [];
   function log(m) { diag.push(new Date().toTimeString().slice(0, 8) + ' ' + m); if (diag.length > 40) diag.shift(); }
   window.addEventListener('error', e => log('JS hata: ' + (e.message || '')));
@@ -473,11 +473,11 @@ const Engine = (() => {
     try { graph.output.disconnect(bridge); } catch (e) {} try { graph.output.connect(ctx.destination); } catch (e) {}
     bridge = null; elQuiet = Date.now(); if (el && el.srcObject) { el.srcObject = null; }
   }
-  function bridgePlay() {
+  function bridgePlay(force) {
     if (!bridge || mode !== 'live') return;
     makeEl();
-    // başka uygulama sesi aldıktan sonra iOS'ta akış "donuk" kalır: öğe durmuşsa akışı yeniden tak
-    if (el.srcObject === bridge.stream && el.paused) { elQuiet = Date.now(); el.srcObject = null; }
+    // başka uygulama sesi aldıktan sonra iOS'ta akış "donuk" kalır (öğe çalıyor görünür ama ses yok): akışı yeniden tak
+    if (el.srcObject === bridge.stream && (el.paused || force)) { elQuiet = Date.now(); el.srcObject = null; }
     if (el.srcObject !== bridge.stream) { el.removeAttribute('src'); el.srcObject = bridge.stream; }
     el.play().catch(e => bridgeFail(e.message));
   }
@@ -511,8 +511,14 @@ const Engine = (() => {
     try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
     makeEl();
     if (!primed) { primed = true; silent = silent || silentUrl(); if (!el.src) { el.src = silent; el.play().then(() => { if (el.src === silent) el.pause(); }).catch(() => { primed = false; }); } }
-    if (mode === 'live') { unlockCtx(); if (bridge && el && el.paused && el.srcObject !== bridge.stream) { el.srcObject = bridge.stream; el.play().then(() => { if (!playing) el.pause(); }).catch(() => {}); } }
+    if (mode === 'live') {
+      // Instagram/X sesi aldıktan sonra iOS ses oturumunu ancak dokunuş anında çalan gerçek bir <audio> ile geri verir
+      try { if (!wk) { wk = new Audio(silent || (silent = silentUrl())); wk.setAttribute('playsinline', ''); } wk.currentTime = 0; wk.play().catch(() => {}); } catch (e) {}
+      unlockCtx();
+      if (bridge && el && (el.paused || el.srcObject !== bridge.stream)) { elQuiet = Date.now(); el.srcObject = null; el.removeAttribute('src'); el.srcObject = bridge.stream; el.play().then(() => { if (!playing) { elQuiet = Date.now(); el.pause(); } }).catch(() => {}); }
+    }
   }
+  let wk = null;
   function initLive() {
     if (initP) return initP;
     initP = (async () => {
@@ -838,14 +844,14 @@ const Engine = (() => {
     wantPlay = false; interrupted = null;
     if (pos >= duration - 0.1) seek(0);
     stretch.schedule(Object.assign({ active: true, output: ctx.currentTime + 0.03 }, params()));
-    playing = true; bridgePlay(); L.state();
+    playing = true; bridgePlay(!!interruptedOnce); interruptedOnce = false; L.state();
     arm();
   }
   /* ---- kesinti (Instagram, arama, başka uygulama sesi) ve geri dönüş ---- */
   function markInterrupted(why) {
     if (!playing || mode !== 'live') return;
     log('Kesinti: ' + why);
-    interrupted = { at: pos, t: Date.now() };
+    interrupted = { at: pos, t: Date.now() }; interruptedOnce = true;
     clearTimeout(watchdog); playing = false;
     try { if (stretch) stretch.schedule({ active: false, output: ctx.currentTime }); } catch (e) {}
     L.state();
@@ -886,7 +892,7 @@ const Engine = (() => {
   }
   function comeBack() {
     if (document.hidden || mode !== 'live') return;
-    if (playing) { if (ctx && ctx.state !== 'running') { ctx.resume().catch(() => {}); arm(); } return; }
+    if (playing) { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if (el && bridge && el.srcObject === bridge.stream && el.paused) bridgePlay(true); arm(); return; }
     if (!interrupted || !loadedId) return;
     const it = interrupted; interrupted = null;
     if (Date.now() - it.t > 30 * 60 * 1000) return;
@@ -895,10 +901,14 @@ const Engine = (() => {
     wantPlay = true; play();
   }
   // Bekçi: ses ilerlemiyorsa önce sesi uyandır, olmazsa canlı motoru yeniden kur (hazırlamalıya ASLA geçme)
-  let tries = 0;
+  let tries = 0, stalls = [], noStall = false;
   function arm() {
-    const p0 = pos; clearTimeout(watchdog);
+    const p0 = pos, e0 = el && el.srcObject ? el.currentTime : -1; clearTimeout(watchdog);
     watchdog = setTimeout(async () => {
+      if (playing && !document.hidden && !noStall && Math.abs(pos - p0) >= 0.3 && e0 >= 0 && el && bridge && el.srcObject === bridge.stream && Math.abs(el.currentTime - e0) < 0.3) {
+        const now = Date.now(); stalls = stalls.filter(t => now - t < 30000); stalls.push(now);
+        if (stalls.length > 2) { noStall = true; log('Köprü saati ilerlemiyor gibi görünüyor, bu kontrol kapatıldı'); }
+        else { log('Ses köprüsü donmuş (motor çalışıyor, ses çıkmıyor), yeniden takılıyor'); bridgePlay(true); arm(); return; } }
       if (!playing || Math.abs(pos - p0) >= 0.3) { tries = 0; if (playing) arm(); return; } // çaldığı sürece nöbet tutar (şarkı ortasında takılmayı da yakalar)
       if (document.hidden || (S && S.seeking) || recovering) { arm(); return; } // arka planda/sararken motoru yıkma
       log('Canlı motor ilerlemiyor (ses ' + (ctx && ctx.state) + '), deneme ' + (tries + 1));
