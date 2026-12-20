@@ -36,10 +36,8 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     static let bg = UIColor(red: 0x13 / 255.0, green: 0x0B / 255.0, blue: 0x0F / 255.0, alpha: 1)
 
     private var web: WKWebView!
-    private var info: [String: Any] = [:]
-    private var playing = false
+    private let player = Player()
     private var downloadURL: URL?
-    private var artKey = ""
     private let hapLight = UIImpactFeedbackGenerator(style: .light)
     private let hapMedium = UIImpactFeedbackGenerator(style: .medium)
     private let hapSoft = UIImpactFeedbackGenerator(style: .soft)
@@ -79,132 +77,57 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        setupAudio()
-        setupRemote()
+        player.emit = { [weak self] t, d in self?.send(t, d) }
+        UIApplication.shared.beginReceivingRemoteControlEvents()
+        web.load(URLRequest(url: WebVC.home))
         hapSelect.prepare(); hapLight.prepare()
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in   // ne olursa olsun 4 sn sonra görünür
             guard let w = self?.web, w.alpha < 1 else { return }
             UIView.animate(withDuration: 0.3) { w.alpha = 1 }
         }
-        web.load(URLRequest(url: WebVC.home))
-        let nc = NotificationCenter.default
-        nc.addObserver(self, selector: #selector(interruption(_:)), name: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance())
-        nc.addObserver(self, selector: #selector(becameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
-        nc.addObserver(self, selector: #selector(mediaReset), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
-    }
-
-    // MARK: ses oturumu
-    private func setupAudio() {
-        let s = AVAudioSession.sharedInstance()
-        try? s.setCategory(.playback, mode: .default, options: [])
-        try? s.setActive(true)
-    }
-
-    @objc private func interruption(_ n: Notification) {
-        guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
-        if type == .began {
-            js("window.gpNative && gpNative.log('iOS: ses kesintisi başladı')")
-        } else {
-            // kesinti bitti (arama kapandı, diğer uygulama sesi bıraktı): oturumu geri al, müzik devam etsin
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                try? AVAudioSession.sharedInstance().setActive(true)
-                self.js("window.gpNative && gpNative.log('iOS: ses kesintisi bitti'); typeof Engine !== 'undefined' && Engine.nativeBack && Engine.nativeBack(true)")
-            }
-        }
-    }
-
-    @objc private func becameActive() {
-        // Instagram/X'ten dönüş: iOS sesi kendiliğinden geri vermez, biz isteriz
-        setupAudio()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-            self.js("typeof Engine !== 'undefined' && Engine.nativeBack && Engine.nativeBack(false)")
-        }
-    }
-
-    @objc private func mediaReset() {
-        setupAudio()
-        js("typeof Engine !== 'undefined' && Engine.nativeBack && Engine.nativeBack(true)")
     }
 
     private func js(_ s: String) {
         DispatchQueue.main.async { self.web?.evaluateJavaScript(s, completionHandler: nil) }
     }
 
-    // MARK: kilit ekranı oynatıcısı
-    private func setupRemote() {
-        let cc = MPRemoteCommandCenter.shared()
-        cc.playCommand.addTarget { [weak self] _ in self?.cmd("play"); return .success }
-        cc.pauseCommand.addTarget { [weak self] _ in self?.cmd("pause"); return .success }
-        cc.togglePlayPauseCommand.addTarget { [weak self] _ in
-            guard let self = self else { return .commandFailed }
-            self.cmd(self.playing ? "pause" : "play"); return .success
-        }
-        cc.nextTrackCommand.addTarget { [weak self] _ in self?.cmd("nexttrack"); return .success }
-        cc.previousTrackCommand.addTarget { [weak self] _ in self?.cmd("previoustrack"); return .success }
-        cc.changePlaybackPositionCommand.addTarget { [weak self] e in
-            guard let e = e as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
-            self?.cmd("seekto", arg: "{seekTime:\(e.positionTime)}"); return .success
-        }
-        cc.skipForwardCommand.isEnabled = false
-        cc.skipBackwardCommand.isEnabled = false
-        cc.seekForwardCommand.isEnabled = false
-        cc.seekBackwardCommand.isEnabled = false
+    /// yerel oynatıcıdan web'e olay: gpN.ev(tür, veri)
+    private func send(_ t: String, _ d: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: d), let json = String(data: data, encoding: .utf8) else { return }
+        js("window.gpN && gpN.ev('\(t)', \(json))")
     }
 
-    private func cmd(_ a: String, arg: String = "{}") {
-        js("window.gpNative && gpNative.cmd('\(a)', \(arg))")
+    private func track(_ d: [String: Any]) -> Track? {
+        guard let key = d["key"] as? String, let id = d["id"] as? String else { return nil }
+        return Track(key: key, id: id, title: d["title"] as? String ?? "", artist: d["artist"] as? String ?? "", album: d["album"] as? String ?? "", art: d["art"] as? String ?? "")
     }
 
-    private func pushInfo() {
-        info[MPNowPlayingInfoPropertyPlaybackRate] = playing ? 1.0 : 0.0
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-    }
-
-    private func setArt(_ src: String) {
-        guard src != artKey else { return }
-        artKey = src
-        let apply: (UIImage?) -> Void = { img in
-            DispatchQueue.main.async {
-                guard self.artKey == src else { return }
-                if let img = img {
-                    self.info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: img.size) { _ in img }
-                } else {
-                    self.info.removeValue(forKey: MPMediaItemPropertyArtwork)
-                }
-                self.pushInfo()
-            }
-        }
-        if src.hasPrefix("data:"), let comma = src.firstIndex(of: ",") {
-            let b64 = String(src[src.index(after: comma)...])
-            apply(Data(base64Encoded: b64).flatMap { UIImage(data: $0) })
-        } else if let u = URL(string: src), u.scheme == "https" {
-            URLSession.shared.dataTask(with: u) { d, _, _ in apply(d.flatMap { UIImage(data: $0) }) }.resume()
-        } else {
-            apply(nil)
-        }
-    }
-
-    // sayfadan gelen mesajlar (navigator.mediaSession köprüsü)
+    // sayfadan gelen mesajlar
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         guard let d = m.body as? [String: Any], let t = d["t"] as? String else { return }
+        let num = { (k: String) -> Double in (d[k] as? NSNumber)?.doubleValue ?? 0 }
         switch t {
+        case "hello":
+            send("hello", ["keys": player.keys(), "cur": player.snapshot()])
+        case "put":
+            player.put(key: d["key"] as? String ?? "", i: Int(num("i")), n: Int(num("n")), ext: d["ext"] as? String ?? "mp3", b64: d["d"] as? String ?? "")
+        case "load":
+            var r: [String: Any] = ["rq": d["rq"] ?? 0]
+            if let tr = track(d) {
+                if player.cur?.key == tr.key && d["keep"] as? Bool == true { r["dur"] = player.duration(); r["kept"] = true }
+                else if let dur = player.load(tr) { r["dur"] = dur }
+            }
+            send("res", r)
+        case "play": player.play()
+        case "pause": player.pause()
+        case "seek": player.seek(num("v"))
+        case "duck": player.setDuck(num("v"))
+        case "fx": if let f = d["fx"] as? [String: Any] { player.setFx(f) }
+        case "near":
+            player.next = (d["next"] as? [String: Any]).flatMap { track($0) }
+            player.prev = (d["prev"] as? [String: Any]).flatMap { track($0) }
         case "meta":
-            info[MPMediaItemPropertyTitle] = d["title"] as? String ?? ""
-            info[MPMediaItemPropertyArtist] = d["artist"] as? String ?? ""
-            info[MPMediaItemPropertyAlbumTitle] = d["album"] as? String ?? ""
-            pushInfo()
-            setArt(d["art"] as? String ?? "")
-        case "state":
-            playing = (d["s"] as? String) == "playing"
-            if playing { try? AVAudioSession.sharedInstance().setActive(true) }
-            pushInfo()
-        case "pos":
-            let dur = (d["d"] as? NSNumber)?.doubleValue ?? 0
-            let p = (d["p"] as? NSNumber)?.doubleValue ?? 0
-            if dur.isFinite && dur > 0 { info[MPMediaItemPropertyPlaybackDuration] = dur }
-            if p.isFinite { info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = p }
-            pushInfo()
+            player.setMeta(title: d["title"] as? String ?? "", artist: d["artist"] as? String ?? "", album: d["album"] as? String ?? "", art: d["art"] as? String ?? "")
         case "hap":
             switch d["k"] as? String ?? "light" {
             case "medium": hapMedium.impactOccurred()
@@ -340,16 +263,18 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
           post({ t: 'meta', title: v.title || '', artist: v.artist || '', album: v.album || '', art: art });
         },
         get playbackState() { return st; },
-        set playbackState(v) { if (v === st) return; st = v; post({ t: 'state', s: v }); },
-        setPositionState: function (p) { if (p) post({ t: 'pos', d: +p.duration || 0, p: +p.position || 0, r: +p.playbackRate || 1 }); },
+        set playbackState(v) { st = v; },
+        setPositionState: function () {},
         setActionHandler: function (a, f) { handlers[a] = f; },
         setMicrophoneActive: function () {}, setCameraActive: function () {}
       };
       try { Object.defineProperty(navigator, 'mediaSession', { value: ms, configurable: true }); } catch (e) {}
       if (!window.MediaMetadata) window.MediaMetadata = function (o) { o = o || {}; this.title = o.title; this.artist = o.artist; this.album = o.album; this.artwork = o.artwork || []; };
       var logs = [];
+      var evq = [];
+      window.gpN = { ev: function (t, d) { evq.push([t, d]); }, q: evq };
       window.gpNative = {
-        on: true,
+        on: true, audio: 2,
         cmd: function (a, x) { var f = handlers[a]; if (f) { try { f(Object.assign({ action: a }, x || {})); } catch (e) {} } },
         log: function (m) { try { if (typeof Engine !== 'undefined' && Engine.log) Engine.log(m); else logs.push(m); } catch (e) {} },
         logs: logs

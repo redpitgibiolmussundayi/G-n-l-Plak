@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 96;
+const VERSION = 97;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -421,7 +421,7 @@ async function processRange(dsp, src, fx, from, to, opts = {}) {
 }
 
 /* ================= Ses motoru ================= */
-const Engine = (() => {
+const WebEngine = (() => {
   const fx = Object.assign({}, FX_DEFAULT, LS.get('gp-fx2', {}));
   fx.eq = (fx.eq && fx.eq.length === 10) ? fx.eq : FREQS.map(() => 0);
   // Sadece canlı motor: hazırlamalı motora artık hiç geçilmez (Eren'in isteği)
@@ -1035,6 +1035,124 @@ const Engine = (() => {
     get playing() { return playing; }, get loadedId() { return loadedId; }
   };
 })();
+
+/* ================= iPhone uygulaması: yerel ses motoru =================
+   IPA içinde çalma işini iPhone'un kendi motoru (AVAudioEngine) yapar: kilit ekranı, ileri/geri,
+   Instagram'dan dönüş, arka planda sıradaki şarkı. Şarkı dosyası bir kez telefona kopyalanır. */
+const NATIVE_AUDIO = IOSAPP && !!(window.gpNative && gpNative.audio >= 2);
+function makeNativeEngine(W) {
+  const fx = W.fx, L = { time() {}, end() {}, mode() {}, state() {}, busy() {}, decoded() {}, fxset() {}, hint() {} };
+  const post = m => { try { window.webkit.messageHandlers.gp.postMessage(m); } catch (e) {} };
+  const have = new Set(); let helloed = null, cur = null;
+  let loadedId = null, duration = 0, pos = 0, playing = false, duck = 1, lv = null, rq = 0, nearT = 0;
+  const waits = new Map(), puts = new Map();
+  const log = m => W.log(m);
+  const ext = b => (b && b.type && b.type.split('/')[1] || 'mp3').replace('mpeg', 'mp3').replace('x-m4a', 'm4a').replace('x-wav', 'wav').replace('wave', 'wav').replace(/[^a-z0-9]/g, '').slice(0, 5) || 'mp3';
+  const keyOf = (id, blob) => String(id).replace(/[^\w-]/g, '_') + '-' + (blob ? blob.size : 0);
+  const b64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const s = String(r.result); res(s.slice(s.indexOf(',') + 1)); }; r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+  const fxOut = () => { const o = {}; for (const k in fx) { const v = fx[k]; if (typeof v !== 'function') o[k] = v; } return o; };
+  const sendFx = () => post({ t: 'fx', fx: fxOut() });
+
+  function ev(t, d) {
+    if (t === 'hello') { (d.keys || []).forEach(k => have.add(k)); cur = d.cur; if (helloed) helloed(); }
+    else if (t === 'put') { const w = puts.get(d.key); if (w) { puts.delete(d.key); if (d.ok) have.add(d.key); w(!!d.ok); } }
+    else if (t === 'res') { const w = waits.get(d.rq); if (w) { waits.delete(d.rq); w(d); } }
+    else if (t === 'tick') { pos = d.p; const was = playing; playing = !!d.on; lv = d.lv && d.lv.length === 4 ? [[d.lv[0], d.lv[1]], [d.lv[2], d.lv[3]]] : null; L.time(pos); if (was !== playing) L.state(); }
+    else if (t === 'state') { pos = d.pos; duration = d.dur || duration; if (playing !== !!d.playing) { playing = !!d.playing; L.state(); } else L.time(pos); }
+    else if (t === 'ended') { playing = false; L.state(); L.end(); }
+    else if (t === 'advanced') { loadedId = d.id; duration = d.dur || 0; pos = 0; playing = true; try { onAdvanced(d.id); } catch (e) { log('ilerleme: ' + e.message); } L.state(); }
+    else if (t === 'wave') {
+      const f = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Float32Array(u.buffer); };
+      try { L.decoded(d.id, f(d.a), f(d.b), d.sr); } catch (e) { log('dalga: ' + e.message); }
+    }
+    else if (t === 'cmd') { try { window.gpNative.cmd(d.a, {}); } catch (e) {} }
+    else if (t === 'log') log(d.m);
+  }
+  const q0 = (window.gpN && gpN.q) || [];
+  window.gpN = { ev };
+  const ready = new Promise(r => { helloed = r; setTimeout(r, 1500); });
+  post({ t: 'hello' });
+  q0.forEach(([t, d]) => ev(t, d));
+
+  async function put(key, blob, cancelled, show) {
+    if (have.has(key)) return true;
+    const CH = 768 * 1024, n = Math.max(1, Math.ceil(blob.size / CH));
+    const done = new Promise(r => puts.set(key, r));
+    for (let i = 0; i < n; i++) {
+      if (cancelled && cancelled()) { puts.delete(key); return false; }
+      post({ t: 'put', key, i, n, ext: ext(blob), d: await b64(blob.slice(i * CH, (i + 1) * CH)) });
+      if (show && n > 3 && i % 2 === 0) L.busy('Kaset takılıyor %' + Math.round((i + 1) / n * 100));
+    }
+    const ok = await Promise.race([done, new Promise(r => setTimeout(() => r(false), 30000))]);
+    return ok;
+  }
+  const call = m => new Promise(r => { const id = ++rq; waits.set(id, r); post(Object.assign({ rq: id }, m)); setTimeout(() => { if (waits.has(id)) { waits.delete(id); r({}); } }, 15000); });
+  const songMeta = s => ({ id: s.id, title: s.title || '', artist: s.artist || '', album: s.album || '' });
+
+  async function load(id, blob, cancelled) {
+    await ready;
+    const key = keyOf(id, blob), s = App.byId(id) || { id };
+    // sayfa yeniden açıldıysa ve aynı şarkı zaten çalıyorsa kesme
+    const keep = cur && cur.key === key && cur.playing;
+    if (!keep) { L.busy('Kaset takılıyor'); if (!(await put(key, blob, cancelled, true))) { L.busy(null); if (cancelled && cancelled()) return false; throw new Error('aktarım'); } }
+    if (cancelled && cancelled()) return false;
+    const r = await call(Object.assign({ t: 'load', key, keep }, songMeta(s)));
+    L.busy(null);
+    if (!r.dur) { log('yerel motor şarkıyı açamadı: ' + key); return false; }
+    loadedId = id; duration = r.dur; pos = keep ? cur.pos : 0; playing = keep; cur = null;
+    sendFx();
+    log('Şarkı hazır (' + Math.round(duration) + ' sn, iPhone motoru)');
+    return true;
+  }
+  function play() { if (!loadedId) return; post({ t: 'play' }); playing = true; L.state(); clearTimeout(nearT); nearT = setTimeout(prepNear, 1200); }
+  function pause() { post({ t: 'pause' }); playing = false; L.state(); }
+  function seek(t) { pos = Math.max(0, Math.min(duration || 0, t)); post({ t: 'seek', v: pos }); L.time(pos); }
+  function setFx(p, q) { W.setFx(p, q); sendFx(); }
+
+  // arka planda bile kesintisiz geçiş için sıradaki ve önceki şarkıyı önceden telefona hazırla
+  async function prepNear() {
+    if (!loadedId || App.curId !== loadedId) return;
+    const pick = id => { const s = id && App.byId(id); return s && s.blob ? s : null; };
+    let nx = null;
+    if (!(typeof Radio !== 'undefined' && Radio.on)) {
+      if (App.prefs.repeat === 'one') nx = pick(App.curId);
+      else {
+        nx = pick(Q.peek && Q.peek());
+        if (!nx) {
+          const q0 = App.queue.filter(id => App.byId(id)), q = App.prefs.shuffle && q0.length > 1 ? shuffleOrder(q0) : q0;
+          if (!(App.prefs.repeat === 'off' && q.indexOf(App.curId) === q.length - 1)) nx = pick(nextId(1));
+        }
+      }
+    }
+    const pv = typeof Radio !== 'undefined' && Radio.on ? null : pick(nextId(-1));
+    const item = async s => { if (!s) return null; const key = keyOf(s.id, s.blob); if (!(await put(key, s.blob))) return null; let art = ''; try { if (s.cover instanceof Blob && s.cover.size < 900000) art = 'data:' + (s.cover.type || 'image/jpeg') + ';base64,' + await b64(s.cover); } catch (e) {} return Object.assign({ key, art }, songMeta(s)); };
+    const n = await item(nx), p = await item(pv);
+    if (App.curId !== loadedId) return;
+    post({ t: 'near', next: n, prev: p });
+  }
+  // iPhone sıradaki şarkıya kendisi geçti (şarkı bitti ya da kilit ekranından ileri/geri)
+  function onAdvanced(id) {
+    const s = App.byId(id); if (!s) return;
+    if (Q.peek && Q.peek() === id) Q.next();
+    ++loadToken; App.curId = id; App.loadingId = null;
+    Wave.song(); SongFx.load(s); sendFx();
+    UI.busy(null); UI.now(); UI.markOn(); UI.lists(); Media.meta(); AI.onSong(s);
+    clearTimeout(nearT); nearT = setTimeout(prepNear, 800);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && loadedId) { clearTimeout(nearT); nearT = setTimeout(prepNear, 1500); } });
+
+  return {
+    nativeBack() {}, fx, unlock() {}, load, play, pause, seek, setFx, setMode() {}, log,
+    info() { const i = W.info(); i.mode = 'iPhone motoru'; i.ctx = 'AVAudioEngine'; return i; },
+    setDuck(v) { duck = v; post({ t: 'duck', v }); }, aux: () => { W.unlock(); return W.aux(); },
+    get ctx() { if (!W.ctx) W.unlock(); return W.ctx; }, get duck() { return duck; }, refresh: sendFx, levels: () => playing ? lv : null,
+    get bridge() { return false; }, get bridgeActive() { return false; }, setBridge() {},
+    on(e, fn) { L[e] = fn; W.on(e, fn); },
+    get mode() { return 'live'; }, get duration() { return duration; }, get pos() { return pos; },
+    get playing() { return playing; }, get loadedId() { return loadedId; }, prepNear
+  };
+}
+const Engine = NATIVE_AUDIO ? makeNativeEngine(WebEngine) : WebEngine;
 
 /* ================= Bulut (Supabase) ================= */
 const Cloud = (() => {
@@ -3967,8 +4085,8 @@ const Q = (() => {
     if (t.closest('#qClear')) { items = []; save(); }
   });
   $('upnext').addEventListener('click', () => { render(); openSheet('qSheet'); });
-  return {
-    next, get items() { return items; },
+  function peek() { return items.find(id => App.byId(id)) || null; }
+  return { peek,     next, get items() { return items; },
     playNext(id) { items = [id].concat(items.filter(x => x !== id)); save(); toast('Bu şarkıdan sonra çalacak'); },
     add(id) { items = items.filter(x => x !== id).concat(id); save(); toast('Sıraya eklendi (' + items.length + '. sırada)'); }
   };
