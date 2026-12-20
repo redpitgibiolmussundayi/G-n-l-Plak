@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 95;
+const VERSION = 96;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -18,6 +18,10 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
+// iPhone uygulaması (IPA) içindeyiz: yerel titreşim + iOS animasyonları
+const IOSAPP = document.documentElement.classList.contains('ios-app');
+let hapT = 0;
+function hap(k) { if (!IOSAPP) return; const now = Date.now(); if (k === 'select' && now - hapT < 35) return; hapT = now; try { window.webkit.messageHandlers.gp.postMessage({ t: 'hap', k: k || 'light' }); } catch (e) {} }
 function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, ms || 2800); }
 function loadScript(src) {
   return new Promise((res, rej) => {
@@ -2496,7 +2500,8 @@ const SB = (() => {
 
 function setView(v) {
   if (v === 'now' && isWide()) v = 'lib';
-  App.view = v;
+  const prevView = App.view; App.view = v;
+  if (IOSAPP && prevView !== v) { const el = $('v' + { now: 'Now', lib: 'Lib', lists: 'Lists', sb: 'Sb', pool: 'Pool', acct: 'Acct' }[v]); if (el) { el.classList.remove('view-in'); void el.offsetWidth; el.classList.add('view-in'); } hap('select'); }
   $('vNow').hidden = v !== 'now'; $('vLib').hidden = v !== 'lib'; $('vLists').hidden = v !== 'lists'; $('vAcct').hidden = v !== 'acct'; $('vSb').hidden = v !== 'sb'; $('vPool').hidden = v !== 'pool';
   ['tNow', 'tLib', 'tLists', 'tSb', 'tPool', 'tAcct'].forEach(t => $(t).setAttribute('aria-selected', 'v' + t.slice(1) === 'v' + { now: 'Now', lib: 'Lib', lists: 'Lists', sb: 'Sb', pool: 'Pool', acct: 'Acct' }[v]));
   if (v === 'sb') SB.start(); else SB.stop();
@@ -2507,6 +2512,33 @@ function setView(v) {
   if (v === 'lists') UI.lists();
   UI.now(); window.scrollTo(0, 0);
   if (v === 'now') requestAnimationFrame(() => { Wave.draw(); Wave.ui(); });
+}
+if (IOSAPP) {
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button, .btn, [role=switch], [role=button], a'); if (!b || b.closest('.nav')) return;
+    hap(b.id === 'play' || b.id === 'miniPlay' ? 'medium' : b.getAttribute('role') === 'switch' || b.classList.contains('sw') ? 'rigid' : 'light');
+  }, true);
+  // sayfaları (sheet) aşağı çekerek kapat, iOS gibi
+  let dr = null;
+  document.addEventListener('touchstart', e => {
+    const c = e.target.closest('.sheet-card'); if (!c || c.scrollTop > 2 || e.touches.length > 1) return;
+    if (e.target.closest('input, textarea, select, canvas, [data-nodrag], .dial, .crop, #cropBox')) return;
+    dr = { c, sh: c.closest('.sheet'), x0: e.touches[0].clientX, y0: e.touches[0].clientY, t0: Date.now(), dy: 0, on: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!dr) return; const t = e.touches[0], dx = t.clientX - dr.x0, dy = t.clientY - dr.y0;
+    if (!dr.on) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { dr = null; return; } if (dy < 8) return; if (dr.c.scrollTop > 2) { dr = null; return; } dr.on = true; }
+    dr.dy = Math.max(0, dy); dr.c.style.transition = 'none'; dr.c.style.transform = 'translateY(' + dr.dy + 'px)';
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('touchend', () => {
+    if (!dr) return; const d = dr; dr = null; if (!d.on) return;
+    const v = d.dy / Math.max(1, Date.now() - d.t0);
+    if (d.dy > 120 || (d.dy > 40 && v > 0.55)) {
+      d.c.style.transition = 'transform .28s cubic-bezier(.32,.72,0,1)'; d.c.style.transform = 'translateY(110%)'; hap('light');
+      setTimeout(() => { if (d.sh && d.sh.id) closeSheetNow(d.sh.id); }, 260);
+    } else { d.c.style.transition = 'transform .45s cubic-bezier(.32,.72,0,1)'; d.c.style.transform = ''; }
+  });
 }
 $('tNow').onclick = () => setView('now');
 $('tLib').onclick = () => setView('lib');
@@ -2543,8 +2575,13 @@ matchMedia('(min-width:920px)').addEventListener('change', () => setView(App.vie
     if (!isField(document.activeElement) && visualViewport.height >= window.innerHeight - 2) restore();
   });
 })();
-function openSheet(id) { $(id).hidden = false; document.body.style.overflow = 'hidden'; }
-function closeSheet(id) { $(id).hidden = true; if (![...document.querySelectorAll('.sheet')].some(s => !s.hidden)) { document.body.style.overflow = ''; const vv = window.visualViewport; if (vv && vv.offsetTop > 0) setTimeout(() => window.scrollTo(0, window.scrollY - vv.offsetTop), 60); } }
+function openSheet(id) { const el = $(id); clearTimeout(el._ct); el.classList.remove('closing'); const c = el.querySelector('.sheet-card'); if (c) { c.style.transform = ''; c.style.transition = ''; } el.hidden = false; document.body.style.overflow = 'hidden'; hap('soft'); }
+function closeSheet(id) {
+  const el = $(id);
+  if (IOSAPP && !el.hidden && !el.classList.contains('closing')) { el.classList.add('closing'); clearTimeout(el._ct); el._ct = setTimeout(() => { el.classList.remove('closing'); closeSheetNow(id); }, 290); return; }
+  if (!el.classList.contains('closing')) closeSheetNow(id);
+}
+function closeSheetNow(id) { $(id).hidden = true; const c = $(id).querySelector('.sheet-card'); if (c) { c.style.transform = ''; c.style.transition = ''; } if (![...document.querySelectorAll('.sheet')].some(s => !s.hidden)) { document.body.style.overflow = ''; const vv = window.visualViewport; if (vv && vv.offsetTop > 0) setTimeout(() => window.scrollTo(0, window.scrollY - vv.offsetTop), 60); } }
 document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => { if (e.target === sh && sh.id !== 'cropSheet') closeSheet(sh.id); }));
 function menu(items) {
   $('menuBody').innerHTML = `<div class="menu">${items.map((it, i) => `<button data-i="${i}" class="${it.cls || ''}">${it.icon || ''}<span>${esc(it.label)}</span></button>`).join('')}</div><button class="btn" id="menuClose">Vazgeç</button>`;
@@ -2625,7 +2662,7 @@ function dialUI(d) {
   const at = (d, x, el) => { const r = el.getBoundingClientRect(); return d.min + Math.max(0, Math.min(1, (x - r.left) / r.width)) * (d.max - d.min); };
   let act = null, pend = null;
   // sürükleme sırasında sadece o kadranı çiz, motoru kare başına bir kez güncelle
-  const flush = raf(() => { if (!pend) return; const { d, v } = pend; pend = null; Engine.setFx(Object.assign(d.set(v), { preset: 'custom' })); dialUI(d); if (d.id === 'rate' && fx.autoPitch) dialUI(DIALS[1]); });
+  const flush = raf(() => { if (!pend) return; const { d, v } = pend; pend = null; Engine.setFx(Object.assign(d.set(v), { preset: 'custom' })); const tx = $('dv-' + d.id).textContent; dialUI(d); if ($('dv-' + d.id).textContent !== tx) hap('select'); if (d.id === 'rate' && fx.autoPitch) dialUI(DIALS[1]); });
   const live = (d, v) => { pend = { d, v }; dialUI(Object.assign({}, d, { get: () => v })); flush(); };
   const finish = () => { renderFx(); };
   const start = (el, x, y) => { const d = DIALS.find(k => k.id === el.dataset.dial); act = { d, el, x, y, v: d.get(), moved: false, dir: null }; };

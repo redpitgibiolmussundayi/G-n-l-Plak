@@ -262,6 +262,27 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .zoomrow{display:grid;grid-template-columns:24px minmax(0,1fr) 24px;gap:10px;align-items:center;color:var(--muted)}
 .toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;background:#2a1920;color:var(--cream);padding:12px 18px;border-radius:14px;font-size:.92rem;max-width:calc(100% - 32px);box-shadow:0 8px 24px #000b;border:1px solid var(--line)}
 @keyframes up{from{transform:translateY(40px);opacity:.6}}
+/* iPhone uygulaması (IPA) modu: yerel his */
+.ios-app{-webkit-tap-highlight-color:transparent}
+.ios-app body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ios-app input,.ios-app textarea,.ios-app [contenteditable],.ios-app .selectable{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.ios-app button,.ios-app .btn,.ios-app [role=button],.ios-app [role=switch]{touch-action:manipulation;transition:transform .32s cubic-bezier(.3,1.5,.5,1),opacity .2s ease}
+.ios-app button:active,.ios-app .btn:active,.ios-app [role=button]:active{transform:scale(.94);opacity:.8;transition-duration:.08s}
+.ios-app .sheet{animation:iosFade .34s ease}
+.ios-app .sheet-card{position:relative;padding-top:30px;animation:iosUp .52s cubic-bezier(.32,.72,0,1);will-change:transform}
+.ios-app .sheet-card::before{content:"";position:absolute;top:9px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:#f5e7d04d}
+.ios-app .sheet.closing{animation:iosFadeOut .3s ease forwards;pointer-events:none}
+.ios-app .sheet.closing .sheet-card{animation:iosDown .3s cubic-bezier(.32,.72,0,1) forwards}
+.ios-app .view-in{animation:iosView .42s cubic-bezier(.32,.72,0,1)}
+.ios-app .nav button[aria-selected=true] svg{animation:iosPop .42s cubic-bezier(.3,1.6,.5,1)}
+.ios-app #toast:not([hidden]){animation:iosToast .45s cubic-bezier(.32,.72,0,1)}
+@keyframes iosUp{from{transform:translateY(100%)}}
+@keyframes iosDown{to{transform:translateY(100%)}}
+@keyframes iosFade{from{background:#0000}}
+@keyframes iosFadeOut{to{background:#0000}}
+@keyframes iosView{from{opacity:0;transform:translateY(12px)}}
+@keyframes iosPop{35%{transform:scale(.78)}}
+@keyframes iosToast{from{opacity:0;transform:translate(-50%,-14px) scale(.96)}}
 @keyframes fade{from{opacity:0}}
 
 

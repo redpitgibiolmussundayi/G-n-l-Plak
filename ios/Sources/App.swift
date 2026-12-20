@@ -40,6 +40,12 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     private var playing = false
     private var downloadURL: URL?
     private var artKey = ""
+    private let hapLight = UIImpactFeedbackGenerator(style: .light)
+    private let hapMedium = UIImpactFeedbackGenerator(style: .medium)
+    private let hapSoft = UIImpactFeedbackGenerator(style: .soft)
+    private let hapRigid = UIImpactFeedbackGenerator(style: .rigid)
+    private let hapSelect = UISelectionFeedbackGenerator()
+    private let hapNote = UINotificationFeedbackGenerator()
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
@@ -63,6 +69,9 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
         web.allowsBackForwardNavigationGestures = false
+        web.allowsLinkPreview = false                          // uzun basınca web önizlemesi çıkmasın, uygulama gibi dursun
+        web.scrollView.keyboardDismissMode = .interactive
+        web.alpha = 0                                          // ilk açılışta beyaz/yarım sayfa görünmesin, yüklenince yumuşakça belirsin
         web.customUserAgent = nil
         if #available(iOS 16.4, *) { web.isInspectable = true }
         view = web
@@ -72,6 +81,11 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         super.viewDidLoad()
         setupAudio()
         setupRemote()
+        hapSelect.prepare(); hapLight.prepare()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in   // ne olursa olsun 4 sn sonra görünür
+            guard let w = self?.web, w.alpha < 1 else { return }
+            UIView.animate(withDuration: 0.3) { w.alpha = 1 }
+        }
         web.load(URLRequest(url: WebVC.home))
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(interruption(_:)), name: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance())
@@ -191,8 +205,25 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             if dur.isFinite && dur > 0 { info[MPMediaItemPropertyPlaybackDuration] = dur }
             if p.isFinite { info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = p }
             pushInfo()
+        case "hap":
+            switch d["k"] as? String ?? "light" {
+            case "medium": hapMedium.impactOccurred()
+            case "heavy": hapMedium.impactOccurred(intensity: 1.0)
+            case "soft": hapSoft.impactOccurred()
+            case "rigid": hapRigid.impactOccurred()
+            case "select": hapSelect.selectionChanged(); hapSelect.prepare()
+            case "success": hapNote.notificationOccurred(.success)
+            case "warning": hapNote.notificationOccurred(.warning)
+            case "error": hapNote.notificationOccurred(.error)
+            default: hapLight.impactOccurred()
+            }
         default: break
         }
+    }
+
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        guard w.alpha < 1 else { return }
+        UIView.animate(withDuration: 0.35, delay: 0, options: [.curveEaseOut]) { w.alpha = 1 }
     }
 
     // MARK: gezinme
@@ -219,7 +250,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     func webView(_ w: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
     func webView(_ w: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
 
-    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { offline(e) }
+    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { w.alpha = 1; offline(e) }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) {}
 
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) {
@@ -295,6 +326,8 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     // sayfa içi navigator.mediaSession -> yerel kilit ekranı; yerel tuşlar -> sayfadaki işleyiciler
     static let bridgeJS = """
     (function () {
+      var mark = function () { if (document.documentElement) { document.documentElement.classList.add('ios-app'); return true; } return false; };
+      if (!mark()) { var mo = new MutationObserver(function () { if (mark()) mo.disconnect(); }); mo.observe(document, { childList: true }); }
       var post = function (m) { try { window.webkit.messageHandlers.gp.postMessage(m); } catch (e) {} };
       var handlers = {}, meta = null, st = 'none';
       var ms = {
