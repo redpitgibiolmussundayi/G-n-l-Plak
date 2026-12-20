@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 93;
+const VERSION = 94;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -4366,8 +4366,15 @@ const X = (() => {
     const file = new File(parts, name, { type: 'application/x-tar' });
     const gb = file.size / 1073741824, sz = gb >= 1 ? gb.toFixed(1).replace('.', ',') + ' GB' : Math.round(file.size / 1048576) + ' MB';
     // asıl uzun süren kısım iOS'un dosyayı kopyalaması: iCloud Drive internete yükler (yavaş), "iPhone'umda" saniyeler-dakikalar sürer
-    if (withAudio) toast('Yedek hazır: ' + sz + ' · ' + meta.songs.length + ' şarkı. Hızlı olsun diye "Auf meinem iPhone"a kaydet, iCloud Drive\'a değil.', 9000);
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Gönül Plak yedeği' }); toast('Yedek hazır. "Dosyalara kaydet" ile iCloud Drive\'a koyabilirsin.'); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    // iPhone büyük dosyayı paylaş menüsü açılmadan önce kendi içine kopyalar; o sırada ekran boş kalmasın
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);z-index:9999;width:min(92vw,420px);background:#1e1217f2;border:1px solid #ff3f6d;border-radius:16px;padding:14px 16px;color:#f5e7d0;font:15px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 10px 30px #000a;pointer-events:none';
+    const t0 = Date.now(), tick = () => { const s2 = Math.round((Date.now() - t0) / 1000);
+      ov.innerHTML = '<b style="color:#ff3f6d">Yedek hazırlanıyor</b> · ' + meta.songs.length + ' şarkı · ' + sz + '<br>Geçen süre <b>' + Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0') + '</b><br><span style="opacity:.75">iPhone dosyayı kopyalıyor, uygulamayı kapatma. Paylaş menüsü açılınca "Auf meinem iPhone"a kaydet.</span>'; };
+    let iv = 0; if (withAudio) { tick(); document.body.appendChild(ov); iv = setInterval(tick, 1000); }
+    const done = () => { clearInterval(iv); ov.remove(); };
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Gönül Plak yedeği' }); done(); toast('Yedek kaydedildi (' + sz + ')', 5000); return; } catch (e) { done(); if (e.name === 'AbortError') return; toast('Paylaşım açılamadı: ' + e.message, 6000); } }
+    done();
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     toast('Yedek indirildi (' + Math.round(file.size / 1048576) + ' MB)');
   }
