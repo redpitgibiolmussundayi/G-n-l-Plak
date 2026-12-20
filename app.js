@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 97;
+const VERSION = 98;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -1074,7 +1074,13 @@ function makeNativeEngine(W) {
   post({ t: 'hello' });
   q0.forEach(([t, d]) => ev(t, d));
 
-  async function put(key, blob, cancelled, show) {
+  // aktarımlar sırayla: iki şarkının parçaları karışmasın
+  let putChain = Promise.resolve();
+  function put(key, blob, cancelled, show) {
+    const run = putChain.then(() => putNow(key, blob, cancelled, show), () => putNow(key, blob, cancelled, show));
+    putChain = run.catch(() => false); return run;
+  }
+  async function putNow(key, blob, cancelled, show) {
     if (have.has(key)) return true;
     const CH = 768 * 1024, n = Math.max(1, Math.ceil(blob.size / CH));
     const done = new Promise(r => puts.set(key, r));
