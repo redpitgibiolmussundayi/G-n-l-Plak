@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 92;
+const VERSION = 93;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -18,7 +18,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2800); }
+function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, ms || 2800); }
 function loadScript(src) {
   return new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = src; s.async = true;
@@ -4364,6 +4364,9 @@ const X = (() => {
     parts.push(new Uint8Array(1024));
     const d = new Date(), name = `GonulPlak-yedek-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.tar`;
     const file = new File(parts, name, { type: 'application/x-tar' });
+    const gb = file.size / 1073741824, sz = gb >= 1 ? gb.toFixed(1).replace('.', ',') + ' GB' : Math.round(file.size / 1048576) + ' MB';
+    // asıl uzun süren kısım iOS'un dosyayı kopyalaması: iCloud Drive internete yükler (yavaş), "iPhone'umda" saniyeler-dakikalar sürer
+    if (withAudio) toast('Yedek hazır: ' + sz + ' · ' + meta.songs.length + ' şarkı. Hızlı olsun diye "Auf meinem iPhone"a kaydet, iCloud Drive\'a değil.', 9000);
     if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Gönül Plak yedeği' }); toast('Yedek hazır. "Dosyalara kaydet" ile iCloud Drive\'a koyabilirsin.'); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     toast('Yedek indirildi (' + Math.round(file.size / 1048576) + ' MB)');
