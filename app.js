@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 94;
+const VERSION = 95;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -4350,33 +4350,75 @@ const X = (() => {
     return h;
   }
   const ext = b => ({ 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/flac': 'flac', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[b.type] || 'bin';
-  async function backup(withAudio) {
-    const parts = [], meta = { app: 'gonulplak', v: VERSION, at: Date.now(), songs: [], lists: App.lists, fx: Object.assign({}, fx), prefs: App.prefs, hist: LS.get('gp-hist', []), mem: AI.mem, places: LS.get('gp-places', []) };
+  // Büyük tek dosyayı iPhone paylaşamıyor (menü hiç açılmadan iptal ediyor): tam yedek ~350 MB'lık parçalara bölünür,
+  // her parça kendi başına geçerli bir yedektir; geri yüklerken hepsi birden seçilir.
+  const PART = 350 * 1048576;
+  function packTar(meta, songs, withAudio) {
+    const parts = [], m0 = Object.assign({}, meta, { songs: [] });
     const add = (name, blob) => { parts.push(tarHeader(name, blob.size), blob); const pad = (512 - blob.size % 512) % 512; if (pad) parts.push(new Uint8Array(pad)); };
-    for (const s of App.songs) {
-      const m = {}; for (const k in s) if (k !== 'blob' && k !== 'cover' && k[0] !== '_') m[k] = s[k];
+    for (const s of songs) {
+      const m = {}; for (const k in s) if (k !== 'blob' && k !== 'cover' && k !== 'jcard' && k[0] !== '_') m[k] = s[k];
       if (withAudio && s.blob) { m.file = 'a/' + s.id + '.' + ext(s.blob); m.type = s.blob.type; add(m.file, s.blob); }
       if (s.cover) { m.coverFile = 'c/' + s.id + '.' + ext(s.cover); m.coverType = s.cover.type; add(m.coverFile, s.cover); }
-      meta.songs.push(m);
+      m0.songs.push(m);
     }
-    const mb = new Blob([JSON.stringify(meta)], { type: 'application/json' });
-    parts.unshift(...[tarHeader('gonulplak.json', mb.size), mb, new Uint8Array((512 - mb.size % 512) % 512)]);
+    const mb = new Blob([JSON.stringify(m0)], { type: 'application/json' });
+    parts.unshift(tarHeader('gonulplak.json', mb.size), mb, new Uint8Array((512 - mb.size % 512) % 512));
     parts.push(new Uint8Array(1024));
-    const d = new Date(), name = `GonulPlak-yedek-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.tar`;
-    const file = new File(parts, name, { type: 'application/x-tar' });
-    const gb = file.size / 1073741824, sz = gb >= 1 ? gb.toFixed(1).replace('.', ',') + ' GB' : Math.round(file.size / 1048576) + ' MB';
-    // asıl uzun süren kısım iOS'un dosyayı kopyalaması: iCloud Drive internete yükler (yavaş), "iPhone'umda" saniyeler-dakikalar sürer
-    // iPhone büyük dosyayı paylaş menüsü açılmadan önce kendi içine kopyalar; o sırada ekran boş kalmasın
-    const ov = document.createElement('div');
-    ov.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);z-index:9999;width:min(92vw,420px);background:#1e1217f2;border:1px solid #ff3f6d;border-radius:16px;padding:14px 16px;color:#f5e7d0;font:15px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 10px 30px #000a;pointer-events:none';
-    const t0 = Date.now(), tick = () => { const s2 = Math.round((Date.now() - t0) / 1000);
-      ov.innerHTML = '<b style="color:#ff3f6d">Yedek hazırlanıyor</b> · ' + meta.songs.length + ' şarkı · ' + sz + '<br>Geçen süre <b>' + Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0') + '</b><br><span style="opacity:.75">iPhone dosyayı kopyalıyor, uygulamayı kapatma. Paylaş menüsü açılınca "Auf meinem iPhone"a kaydet.</span>'; };
-    let iv = 0; if (withAudio) { tick(); document.body.appendChild(ov); iv = setInterval(tick, 1000); }
-    const done = () => { clearInterval(iv); ov.remove(); };
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Gönül Plak yedeği' }); done(); toast('Yedek kaydedildi (' + sz + ')', 5000); return; } catch (e) { done(); if (e.name === 'AbortError') return; toast('Paylaşım açılamadı: ' + e.message, 6000); } }
-    done();
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    toast('Yedek indirildi (' + Math.round(file.size / 1048576) + ' MB)');
+    return parts;
+  }
+  const fmtSize = n => n >= 1073741824 ? (n / 1073741824).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(n / 1048576)) + ' MB';
+  async function shareFile(file) {
+    const t0 = Date.now();
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Gönül Plak yedeği' }); return 'ok'; }
+      catch (e) { Engine.log('yedek paylaşımı: ' + e.name + ' ' + e.message + ' (' + fmtSize(file.size) + ', ' + (Date.now() - t0) + ' ms)'); if (e.name === 'AbortError' && Date.now() - t0 > 1500) return 'cancel'; return 'fail'; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return 'ok';
+  }
+  async function backup(withAudio) {
+    const meta = { app: 'gonulplak', v: VERSION, at: Date.now(), lists: App.lists, fx: Object.assign({}, fx), prefs: App.prefs, hist: LS.get('gp-hist', []), mem: AI.mem, places: LS.get('gp-places', []) };
+    const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    // şarkıları parçalara dağıt
+    const groups = [[]]; let cur = 0;
+    for (const s of App.songs) {
+      const sz = (withAudio && s.blob ? s.blob.size : 0) + (s.cover ? s.cover.size : 0);
+      if (cur > 0 && cur + sz > PART) { groups.push([]); cur = 0; }
+      groups[groups.length - 1].push(s); cur += sz;
+    }
+    const files = groups.map((g, i) => new File(packTar(meta, g, withAudio), `GonulPlak-yedek-${day}${groups.length > 1 ? '-' + (i + 1) + 'von' + groups.length : ''}.tar`, { type: 'application/x-tar' }));
+    const total = files.reduce((a, f) => a + f.size, 0);
+    if (files.length === 1) {
+      const r = await shareFile(files[0]);
+      if (r === 'ok') toast('Yedek hazır (' + fmtSize(total) + '). "Auf meinem iPhone"a kaydet.', 5000);
+      else if (r === 'fail') toast('iPhone yedeği paylaşamadı, tekrar dene', 5000);
+      return;
+    }
+    // birden çok parça: her biri ayrı dokunuşla kaydedilir (iPhone her paylaşım için dokunuş ister)
+    document.getElementById('bkParts')?.remove();
+    const ov = document.createElement('div'); ov.id = 'bkParts';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px;font:15px/1.4 -apple-system,system-ui,sans-serif;color:#f5e7d0';
+    const done = new Set();
+    const draw = () => {
+      ov.innerHTML = `<div style="width:min(100%,420px);max-height:85vh;overflow:auto;background:#1e1217;border:1px solid #ff3f6d;border-radius:18px;padding:18px">
+        <div style="font-size:19px;font-weight:700;margin-bottom:4px">Tam yedek · ${files.length} parça</div>
+        <div style="opacity:.75;margin-bottom:6px">${App.songs.length} şarkı · toplam ${fmtSize(total)}. iPhone tek seferde bu kadar büyük dosya paylaşamıyor, o yüzden parçalara böldüm. Her parçayı sırayla kaydet, hepsini aynı klasöre: <b>Auf meinem iPhone</b>.</div>
+        <div style="height:8px;border-radius:4px;background:#ffffff22;margin:12px 0 14px;overflow:hidden"><div style="height:100%;width:${Math.round(done.size / files.length * 100)}%;background:#ff3f6d"></div></div>
+        <div style="margin-bottom:12px"><b>%${Math.round(done.size / files.length * 100)}</b> · ${done.size}/${files.length} parça kaydedildi</div>
+        ${files.map((f, i) => `<button data-bkp="${i}" style="display:flex;justify-content:space-between;align-items:center;width:100%;margin:0 0 8px;padding:12px 14px;border-radius:12px;border:1px solid ${done.has(i) ? '#4caf50' : '#ffffff33'};background:${done.has(i) ? '#4caf5022' : '#ffffff10'};color:inherit;font:inherit;text-align:left">
+          <span>${done.has(i) ? '✓ ' : ''}Parça ${i + 1} <span style="opacity:.6">· ${groups[i].length} şarkı</span></span><span style="opacity:.75">${fmtSize(f.size)}</span></button>`).join('')}
+        <button data-bkx style="width:100%;margin-top:6px;padding:12px;border-radius:12px;border:0;background:${done.size === files.length ? '#ff3f6d' : '#ffffff18'};color:#fff;font:inherit;font-weight:600">${done.size === files.length ? 'Bitti' : 'Kapat'}</button></div>`;
+    };
+    ov.addEventListener('click', async e => {
+      if (e.target.closest('[data-bkx]')) { ov.remove(); return; }
+      const b = e.target.closest('[data-bkp]'); if (!b) return;
+      const i = +b.dataset.bkp; b.style.opacity = '.5'; b.querySelector('span').textContent = 'Parça ' + (i + 1) + ' hazırlanıyor…';
+      const r = await shareFile(files[i]);
+      if (r === 'ok') done.add(i); else if (r === 'fail') toast('Parça ' + (i + 1) + ' paylaşılamadı, tekrar bas', 5000);
+      draw();
+    });
+    draw(); document.body.appendChild(ov);
   }
   async function restore(file) {
     const files = new Map(); let off = 0;
@@ -4694,7 +4736,7 @@ const X = (() => {
         <button class="btn" id="tidyBtn">Akıllı etiketleme</button>
         <p class="msg" style="margin-top:6px">Bütün şarkıların, kapakların, listelerin ve ayarların tek dosyada. "Dosyalara kaydet" ile iCloud Drive'a koy; telefon değişse de geri yüklersin.</p>
         <div class="btns"><button class="btn primary" id="bkFull">Tam yedek</button><button class="btn" id="bkLite">Sadece etiketler</button></div>
-        <label class="btn" style="width:100%">Yedekten geri yükle<input type="file" id="bkIn" accept=".tar,application/x-tar" hidden></label></div>
+        <label class="btn" style="width:100%">Yedekten geri yükle<input type="file" id="bkIn" accept=".tar,application/x-tar" multiple hidden></label></div>
       <div class="group"><h3>Benim yerlerim</h3>${placesHTML()}</div>`;
   }
   function acctClick(e) {
@@ -4718,8 +4760,9 @@ const X = (() => {
     $('vAcct').addEventListener('change', e => { if (e.target && e.target.id === 'meName') App.setName(e.target.value); });
     $('vAcct').addEventListener('change', async e => {
       if (e.target.id !== 'bkIn' || !e.target.files[0]) return;
-      toast('Yedek açılıyor…');
-      try { const n = await restore(e.target.files[0]); toast(`Geri yüklendi: ${n} yeni şarkı`); } catch (er) { toast(er.message || 'Yedek açılamadı'); }
+      const fl = [...e.target.files]; let n = 0, k = 0;
+      try { for (const f of fl) { k++; toast('Yedek açılıyor… ' + (fl.length > 1 ? k + '/' + fl.length + ' parça' : ''), 60000); n += await restore(f); } toast(`Geri yüklendi: ${n} yeni şarkı`, 5000); }
+      catch (er) { toast((fl.length > 1 ? 'Parça ' + k + ': ' : '') + (er.message || 'Yedek açılamadı'), 6000); }
       e.target.value = '';
     });
     $('xSheet').addEventListener('click', e => {
