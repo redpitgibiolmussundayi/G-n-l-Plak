@@ -247,7 +247,12 @@ struct EditView: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     let song: Song
-    @State private var t = "", a = "", al = "", y = "", pick: PhotosPickerItem?, img: UIImage?
+    @State private var t = ""
+    @State private var a = ""
+    @State private var al = ""
+    @State private var y = ""
+    @State private var pick: PhotosPickerItem?
+    @State private var img: UIImage?
     var body: some View {
         NavigationStack {
             Form {
