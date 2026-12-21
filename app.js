@@ -6139,7 +6139,6 @@ Kurallar:
 
 if (/[?&]fmtest=1/.test(location.search)) window.__gp = { App, Engine, Radio, NV };
 
-})();
 
 /* ================= IPA 3: Swift ekranlarıyla köprü ================= */
 if (NATIVE_UI) window.gpUI = (() => {
@@ -6185,5 +6184,6 @@ if (NATIVE_UI) window.gpUI = (() => {
   if (App.view !== 'acct') { try { setView('acct', true); } catch (e) {} }   // Swift ekranları öndeyken web listesi çizilmesin
   Engine.refresh(); dataSoon(); soon();
   setInterval(() => { if (!document.hidden) { soon(); dataSoon(); } }, 3000);
-  return { act(n, a) { try { const r = A[n] && A[n](...(a || [])); if (r && r.catch) r.catch(e => Engine.log(n + ': ' + e.message)); } catch (e) { Engine.log(n + ': ' + e.message); } }, now, data };
+  return { act(n, a) { try { const r = A[n] && A[n](...(a || [])); if (r && r.catch) r.catch(e => Engine.log(n + ': ' + e.message)); } catch (e) { Engine.log(n + ': ' + e.message); } }, now, data, dev: { App, DB, UI, LS, setView, nui } };
+})();
 })();

@@ -16,6 +16,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         let w = UIWindow(frame: UIScreen.main.bounds)
         w.backgroundColor = RootVC.bg
         w.rootViewController = RootVC()
+        w.overrideUserInterfaceStyle = .dark
         w.makeKeyAndVisible()
         window = w
         application.beginReceivingRemoteControlEvents()
