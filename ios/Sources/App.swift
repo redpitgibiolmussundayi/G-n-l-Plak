@@ -1,12 +1,12 @@
-// Gönül Plak – iPhone kabuğu.
-// Uygulamanın kendisi GitHub Pages'taki web sürümü; bu kabuk ona Safari'nin vermediği hakları verir:
-// - ses dokunuş beklemeden başlayabilir (Instagram/X'ten dönünce kendiliğinden devam)
-// - iOS ses oturumu kesintileri (arama, başka uygulama) yakalanır, bitince müzik geri gelir
-// - kilit ekranı / Denetim Merkezi oynatıcısı yerel olarak yönetilir
+// Gönül Plak – iPhone uygulaması.
+// Arşiv, listeler, çalma ekranı ve ses masası Swift (Views/PlayerView), ses motoru Player + DSP.
+// S-Bahn, Oyunlar ve Ben sekmeleri web sürümünü gösterir; arşivin asıl deposu da web tarafıdır.
 import UIKit
+import SwiftUI
 import WebKit
 import AVFoundation
 import MediaPlayer
+import Combine
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -14,8 +14,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         let w = UIWindow(frame: UIScreen.main.bounds)
-        w.backgroundColor = WebVC.bg
-        w.rootViewController = WebVC()
+        w.backgroundColor = RootVC.bg
+        w.rootViewController = RootVC()
         w.makeKeyAndVisible()
         window = w
         application.beginReceivingRemoteControlEvents()
@@ -30,13 +30,22 @@ final class WeakHandler: NSObject, WKScriptMessageHandler {
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { target?.userContentController(c, didReceive: m) }
 }
 
-final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKDownloadDelegate {
-    static let home = URL(string: "https://redpitgibiolmussundayi.github.io/G-n-l-Plak/")!
-    static let bound: Set<String> = ["redpitgibiolmussundayi.github.io", "accounts.spotify.com", "challenge.spotify.com"]
+final class RootVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKDownloadDelegate {
+    static let home: URL = {
+        #if targetEnvironment(simulator)
+        if let h = ProcessInfo.processInfo.environment["GP_HOME"], let u = URL(string: h) { return u }
+        #endif
+        return URL(string: "https://redpitgibiolmussundayi.github.io/G-n-l-Plak/")!
+    }()
+    static weak var web: WKWebView?
+    static var raised = false
+    static let bound: Set<String> = ["redpitgibiolmussundayi.github.io", "accounts.spotify.com", "challenge.spotify.com", "localhost"]
     static let bg = UIColor(red: 0x13 / 255.0, green: 0x0B / 255.0, blue: 0x0F / 255.0, alpha: 1)
 
     private var web: WKWebView!
-    private let player = Player()
+    private let store = Store.shared
+    private var player: Player { store.player }
+    private var host: UIHostingController<AnyView>!
     private var downloadURL: URL?
     private let hapLight = UIImpactFeedbackGenerator(style: .light)
     private let hapMedium = UIImpactFeedbackGenerator(style: .medium)
@@ -51,19 +60,19 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         let c = WKWebViewConfiguration()
         c.allowsInlineMediaPlayback = true
         c.mediaTypesRequiringUserActionForPlayback = []       // asıl mesele: ses dokunuşsuz başlayabilir
-        c.limitsNavigationsToAppBoundDomains = true            // service worker (çevrimdışı çalışma) için gerekli
+        c.limitsNavigationsToAppBoundDomains = RootVC.home.scheme == "https"            // service worker (çevrimdışı çalışma) için gerekli
         c.websiteDataStore = .default()
         let uc = WKUserContentController()
         uc.add(WeakHandler(self), name: "gp")
-        uc.addUserScript(WKUserScript(source: WebVC.bridgeJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        uc.addUserScript(WKUserScript(source: RootVC.bridgeJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         c.userContentController = uc
 
         web = WKWebView(frame: .zero, configuration: c)
         web.navigationDelegate = self
         web.uiDelegate = self
         web.isOpaque = false
-        web.backgroundColor = WebVC.bg
-        web.scrollView.backgroundColor = WebVC.bg
+        web.backgroundColor = RootVC.bg
+        web.scrollView.backgroundColor = RootVC.bg
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
         web.allowsBackForwardNavigationGestures = false
@@ -72,20 +81,44 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         web.alpha = 0                                          // ilk açılışta beyaz/yarım sayfa görünmesin, yüklenince yumuşakça belirsin
         web.customUserAgent = nil
         if #available(iOS 16.4, *) { web.isInspectable = true }
-        view = web
+        RootVC.web = web
+        view = UIView(); view.backgroundColor = RootVC.bg
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        web.frame = view.bounds; web.autoresizingMask = [.flexibleWidth, .flexibleHeight]; view.addSubview(web)   // Swift ekranlarının arkasında durur
+        host = UIHostingController(rootView: AnyView(RootView().environmentObject(store)))
+        addChild(host); host.view.frame = view.bounds; host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]; view.addSubview(host.view); host.didMove(toParent: self)
         player.emit = { [weak self] t, d in self?.send(t, d) }
-        UIApplication.shared.beginReceivingRemoteControlEvents()
-        web.load(URLRequest(url: WebVC.home))
+        store.js = { [weak self] c in self?.js(c) }
+        store.goHome = { [weak self] in guard let w = self?.web, !w.isLoading, w.url.map({ !RootVC.isApp($0) }) ?? true else { return }; w.load(URLRequest(url: RootVC.home)) }
+        placeSub = store.$tab.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.place() }
+        web.load(URLRequest(url: RootVC.home))
         hapSelect.prepare(); hapLight.prepare()
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in   // ne olursa olsun 4 sn sonra görünür
             guard let w = self?.web, w.alpha < 1 else { return }
             UIView.animate(withDuration: 0.3) { w.alpha = 1 }
         }
     }
+
+    private var placeSub: AnyCancellable?
+    static func isApp(_ u: URL) -> Bool { u.path == home.path || u.lastPathComponent == "index.html" || u.path == home.path + "/" }
+    /// web görünümü: kendi sekmesinde sekmenin içinde, değilse Swift ekranlarının arkasında, web penceresi açıkken en üstte
+    private func place() {
+        if RootVC.raised { if let w = view.window, web.superview !== w { web.frame = w.bounds; w.addSubview(web) }; return }
+        if store.tab.web { NotificationCenter.default.post(name: .webPlace, object: nil); if web.superview is UIWindow { park() } } else { park() }
+    }
+    private func park() { if web.superview !== view { web.frame = view.bounds; view.insertSubview(web, at: 0) } }
+    private func raise(_ on: Bool) { guard RootVC.raised != on else { return }; RootVC.raised = on
+        let over = on && (!store.tab.web || store.showPlayer)
+        web.evaluateJavaScript("document.documentElement.classList.toggle('over', \(over))") { [weak self] _, _ in
+            guard let self = self, RootVC.raised == on else { return }
+            if !on { self.web.endEditing(true); self.web.removeFromSuperview() }
+            self.place(); if !on && self.web.superview == nil { self.park() }
+        }
+    }
+    private var top: UIViewController { var v: UIViewController = self; while let p = v.presentedViewController { v = p }; return v }
 
     private func js(_ s: String) {
         DispatchQueue.main.async { self.web?.evaluateJavaScript(s, completionHandler: nil) }
@@ -122,7 +155,10 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         case "pause": player.pause()
         case "seek": player.seek(num("v"))
         case "duck": player.setDuck(num("v"))
-        case "fx": if let f = d["fx"] as? [String: Any] { player.setFx(f) }
+        case "fx": if let f = d["fx"] as? [String: Any] { if store.fxFromWeb(f) { player.setFx(f) } }
+        case "ui":
+            let k = d["k"] as? String ?? ""
+            if k == "raise" { raise((d["v"] as? NSNumber)?.boolValue ?? false) } else { store.web(k, d["v"] ?? "") }
         case "near":
             player.next = (d["next"] as? [String: Any]).flatMap { track($0) }
             player.prev = (d["prev"] as? [String: Any]).flatMap { track($0) }
@@ -145,8 +181,19 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     }
 
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        if let u = w.url, !RootVC.isApp(u) { store.ready = false; raise(false); var n = store.now; n.full = true; store.now = n }
+        test()
         guard w.alpha < 1 else { return }
         UIView.animate(withDuration: 0.35, delay: 0, options: [.curveEaseOut]) { w.alpha = 1 }
+    }
+
+    private var tested = false
+    private func test() {      // yalnızca simülatörde: örnek arşiv yükle, istenen ekranı aç
+        #if targetEnvironment(simulator)
+        guard !tested, let f = ProcessInfo.processInfo.environment["GP_SEED"], let c = try? String(contentsOfFile: f, encoding: .utf8) else { return }
+        tested = true; js(c)
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in print("DURUM", self.player.snapshot(), "seviye", self.player.levels(), "sarki", self.store.songs.count, "hazir", self.store.ready) }
+        #endif
     }
 
     // MARK: gezinme
@@ -155,7 +202,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         guard let u = a.request.url, let scheme = u.scheme?.lowercased() else { decisionHandler(.allow); return }
         if scheme == "http" || scheme == "https" {
             let host = u.host ?? ""
-            if !WebVC.bound.contains(host) && (a.targetFrame?.isMainFrame ?? true) {
+            if !RootVC.bound.contains(host) && (a.targetFrame?.isMainFrame ?? true) {
                 UIApplication.shared.open(u)   // dış bağlantılar Safari'de / kendi uygulamasında açılır
                 decisionHandler(.cancel); return
             }
@@ -178,7 +225,8 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) {
         // iOS sayfayı bellekten attıysa yeniden yükle (yoksa beyaz ekran kalır)
-        w.load(URLRequest(url: WebVC.home))
+        store.ready = false; raise(false)
+        w.load(URLRequest(url: RootVC.home))
     }
 
     private func offline(_ e: Error) {
@@ -188,7 +236,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         <html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>
         <body style='background:#130b0f;color:#f5e7d0;font:17px -apple-system;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center'>
         <div><p style='font-size:22px;font-weight:600'>Gönül Plak açılamadı</p><p>İnternet bağlantısını kontrol et.</p>
-        <p><a href='\(WebVC.home.absoluteString)' style='color:#ff3f6d'>Tekrar dene</a></p></div></body></html>
+        <p><a href='\(RootVC.home.absoluteString)' style='color:#ff3f6d'>Tekrar dene</a></p></div></body></html>
         """
         web.loadHTMLString(html, baseURL: nil)
     }
@@ -196,7 +244,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     // yeni pencere isteği (target=_blank / window.open)
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
         if let u = a.request.url {
-            if let h = u.host, WebVC.bound.contains(h) { w.load(a.request) } else { UIApplication.shared.open(u) }
+            if let h = u.host, RootVC.bound.contains(h) { w.load(a.request) } else { UIApplication.shared.open(u) }
         }
         return nil
     }
@@ -205,14 +253,14 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage m: String, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping () -> Void) {
         let a = UIAlertController(title: nil, message: m, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: "Tamam", style: .default) { _ in completionHandler() })
-        present(a, animated: true)
+        top.present(a, animated: true)
     }
 
     func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage m: String, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         let a = UIAlertController(title: nil, message: m, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: "Vazgeç", style: .cancel) { _ in completionHandler(false) })
         a.addAction(UIAlertAction(title: "Tamam", style: .default) { _ in completionHandler(true) })
-        present(a, animated: true)
+        top.present(a, animated: true)
     }
 
     func webView(_ w: WKWebView, runJavaScriptTextInputPanelWithPrompt p: String, defaultText: String?, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
@@ -220,7 +268,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         a.addTextField { $0.text = defaultText }
         a.addAction(UIAlertAction(title: "Vazgeç", style: .cancel) { _ in completionHandler(nil) })
         a.addAction(UIAlertAction(title: "Tamam", style: .default) { _ in completionHandler(a.textFields?.first?.text) })
-        present(a, animated: true)
+        top.present(a, animated: true)
     }
 
     // MARK: indirmeler (yedek, dışa aktarılan şarkı): paylaş menüsüyle "Dosyalara kaydet"
@@ -238,7 +286,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         DispatchQueue.main.async {
             let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
             vc.popoverPresentationController?.sourceView = self.view
-            self.present(vc, animated: true)
+            self.top.present(vc, animated: true)
         }
     }
 
@@ -274,7 +322,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
       var evq = [];
       window.gpN = { ev: function (t, d) { evq.push([t, d]); }, q: evq };
       window.gpNative = {
-        on: true, audio: 2,
+        on: true, audio: 3,
         cmd: function (a, x) { var f = handlers[a]; if (f) { try { f(Object.assign({ action: a }, x || {})); } catch (e) {} } },
         log: function (m) { try { if (typeof Engine !== 'undefined' && Engine.log) Engine.log(m); else logs.push(m); } catch (e) {} },
         logs: logs

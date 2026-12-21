@@ -276,6 +276,10 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .ios-app .view-in{animation:iosView .42s cubic-bezier(.32,.72,0,1)}
 .ios-app .nav button[aria-selected=true] svg{animation:iosPop .42s cubic-bezier(.3,1.6,.5,1)}
 .ios-app #toast:not([hidden]){animation:iosToast .45s cubic-bezier(.32,.72,0,1)}
+.native-ui{--navh:58px}
+.native-ui .nav,.native-ui .mini,.native-ui #toast{display:none!important}
+.native-ui.over,.native-ui.over body{background:transparent!important}
+.native-ui.over body>*:not(.sheet):not(.fm){visibility:hidden!important}
 @keyframes iosUp{from{transform:translateY(100%)}}
 @keyframes iosDown{to{transform:translateY(100%)}}
 @keyframes iosFade{from{background:#0000}}

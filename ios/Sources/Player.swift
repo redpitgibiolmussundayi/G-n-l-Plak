@@ -19,136 +19,89 @@ final class Player {
     // olay -> web (WebVC JS'e iletir)
     var emit: (String, [String: Any]) -> Void = { _, _ in }
 
+    weak var store: Store?
     private let engine = AVAudioEngine()
-    private let node = AVAudioPlayerNode()
-    private let conv = AVAudioMixerNode()          // dosya biçimini standart biçime çevirir
-    private let vari = AVAudioUnitVarispeed()
-    private let tp = AVAudioUnitTimePitch()
-    private let eq = AVAudioUnitEQ(numberOfBands: 10)
-    private let filt = AVAudioUnitEQ(numberOfBands: 2)
-    private let dist = AVAudioUnitDistortion()
-    private let delay = AVAudioUnitDelay()
-    private let reverb = AVAudioUnitReverb()
-    private let limiter = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
-        componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter,
-        componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
-    private let mix = AVAudioMixerNode()
-    private let hiss = AVAudioPlayerNode(), crackle = AVAudioPlayerNode(), rain = AVAudioPlayerNode()
-
-    private static let freqs: [Float] = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+    private var srcNode: AVAudioSourceNode?
+    private var srcRate: Double = 0
+    private let dsp: OpaquePointer = gp_create()
+    private let q = DispatchQueue(label: "gp.uretici", qos: .userInteractive)   // dsp'ye yalnızca buradan yazılır
+    private var pump: DispatchSourceTimer?
     private let dir: URL
 
+    // q üzerinde
     private var file: AVAudioFile?
+    private var rbuf: AVAudioPCMBuffer?
+    private var inL = [Float](repeating: 0, count: 65536), inR = [Float](repeating: 0, count: 65536)
+
+    // ana iş parçacığı
     private(set) var cur: Track?
     var next: Track?
     var prev: Track?
-    private var startFrame: AVAudioFramePosition = 0
-    private var pausedPos: Double = 0
-    private var token = 0
+    private var dur: Double = 0
+    private var sr: Double = 44100
     private(set) var playing = false
     private var wasPlayingBeforeInterruption = false
     private var fx: [String: Any] = [:]
-    private var rate: Double = 1, semi: Double = 0, autoPitch = false
-    private var norm: Float = 0        // dB
-    private var duck: Double = 1
-    private var lfoT: Double = 0
-    private var lfo: Timer?
+    private var rate: Double = 1
+    private var norm: Float = 0
+    private var loadGen = 0
     private var tick: Timer?
-    private var lv: [Float] = [0, 0, 0, 0]
     private var foreground = true
     private var info: [String: Any] = [:]
     private var artFor = ""
-    private var connectedFormat: AVAudioFormat?
 
     init() {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         dir = base.appendingPathComponent("sarkilar", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        build()
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(interruption(_:)), name: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance())
         nc.addObserver(self, selector: #selector(routeChange(_:)), name: AVAudioSession.routeChangeNotification, object: nil)
         nc.addObserver(self, selector: #selector(configChange), name: .AVAudioEngineConfigurationChange, object: engine)
-        nc.addObserver(self, selector: #selector(mediaReset), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
+        nc.addObserver(self, selector: #selector(configChange), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
         nc.addObserver(self, selector: #selector(becameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         nc.addObserver(self, selector: #selector(resigned), name: UIApplication.didEnterBackgroundNotification, object: nil)
         setupRemote()
-        lfo = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in self?.lfoStep() }
-        tick = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { [weak self] _ in self?.sendTick() }
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.poll() }
+        RunLoop.main.add(t, forMode: .common); tick = t
+        let p = DispatchSource.makeTimerSource(queue: q)
+        p.schedule(deadline: .now(), repeating: .milliseconds(20), leeway: .milliseconds(4))
+        p.setEventHandler { [weak self] in self?.fill() }
+        p.resume(); pump = p
     }
 
-    // MARK: grafik
-    private func build() {
-        [node, conv, vari, tp, eq, filt, dist, delay, reverb, limiter, mix, hiss, crackle, rain].forEach { engine.attach($0) }
-        let sr = engine.outputNode.outputFormat(forBus: 0).sampleRate
-        let std = AVAudioFormat(standardFormatWithSampleRate: sr > 0 ? sr : 44100, channels: 2)!
-        engine.connect(node, to: conv, format: std)
-        engine.connect(conv, to: vari, format: std)
-        engine.connect(vari, to: tp, format: std)
-        engine.connect(tp, to: eq, format: std)
-        engine.connect(eq, to: filt, format: std)
-        engine.connect(filt, to: dist, format: std)
-        engine.connect(dist, to: delay, format: std)
-        engine.connect(delay, to: reverb, format: std)
-        engine.connect(reverb, to: limiter, format: std)
-        engine.connect(limiter, to: mix, format: std)
-        engine.connect(mix, to: engine.mainMixerNode, format: std)
-        for (n, kind) in [(hiss, 0), (crackle, 1), (rain, 2)] {
-            engine.connect(n, to: engine.mainMixerNode, format: std)
-            if let b = Player.noise(kind, std) { n.scheduleBuffer(b, at: nil, options: .loops, completionHandler: nil) }
-            n.volume = 0
-        }
-        for (i, f) in Player.freqs.enumerated() {
-            let b = eq.bands[i]
-            b.filterType = i == 0 ? .lowShelf : i == Player.freqs.count - 1 ? .highShelf : .parametric
-            b.frequency = f; b.bandwidth = 1.3; b.gain = 0; b.bypass = false
-        }
-        filt.bands[0].filterType = .highPass; filt.bands[0].frequency = 10; filt.bands[0].bypass = true
-        filt.bands[1].filterType = .lowPass; filt.bands[1].frequency = 20000; filt.bands[1].bypass = true
-        dist.loadFactoryPreset(.speechRadioTower); dist.wetDryMix = 0; dist.bypass = true
-        delay.bypass = true; delay.lowPassCutoff = 5000
-        reverb.bypass = true
-        mix.volume = 1
-        installTap(std)
-        engine.prepare()
-    }
-
-    private func installTap(_ f: AVAudioFormat) {
-        mix.removeTap(onBus: 0)
-        mix.installTap(onBus: 0, bufferSize: 2048, format: nil) { [weak self] buf, _ in
-            guard let self = self, let ch = buf.floatChannelData else { return }
-            let n = Int(buf.frameLength); if n == 0 { return }
-            var out: [Float] = []
-            for c in 0..<min(2, Int(buf.format.channelCount)) {
-                var e: Float = 0, pk: Float = 0
-                let p = ch[c]
-                var i = 0
-                while i < n { let v = p[i]; e += v * v; let a = abs(v); if a > pk { pk = a }; i += 2 }
-                out.append(sqrt(e / Float(n / 2))); out.append(pk)
+    // MARK: üretici: dosya -> işleyici -> tampon
+    private func fill() {
+        guard let f = file else { return }
+        while gp_room(dsp) {
+            let n = min(65536, Int(gp_need(dsp))), pos = gp_input_pos(dsp), len = f.length
+            for i in 0..<n { inL[i] = 0; inR[i] = 0 }
+            var off = pos < 0 ? Int(min(Int64(n), -pos)) : 0
+            var at = pos + Int64(off)
+            while off < n && at < len {
+                if f.framePosition != at { f.framePosition = at }
+                guard let b = rbuf else { break }
+                do { try f.read(into: b, frameCount: AVAudioFrameCount(min(n - off, Int(b.frameCapacity)))) } catch { break }
+                let got = Int(b.frameLength); guard got > 0, let ch = b.floatChannelData else { break }
+                let l = ch[0], r = f.processingFormat.channelCount > 1 ? ch[1] : ch[0]
+                for i in 0..<got { inL[off + i] = l[i]; inR[off + i] = r[i] }
+                off += got; at += Int64(got)
             }
-            if out.count == 2 { out += out }
-            DispatchQueue.main.async { self.lv = out }
+            gp_process(dsp, inL, inR, Int32(n))
         }
     }
 
-    private static func noise(_ kind: Int, _ f: AVAudioFormat) -> AVAudioPCMBuffer? {
-        let sr = f.sampleRate, len = AVAudioFrameCount(sr * 4)
-        guard let b = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: len), let ch = b.floatChannelData else { return nil }
-        b.frameLength = len
-        var seed: UInt32 = UInt32(1234 + kind * 999)
-        func rnd() -> Float { seed = seed &* 1664525 &+ 1013904223; return Float(seed >> 8) / Float(1 << 24) * 2 - 1 }
-        for c in 0..<Int(f.channelCount) {
-            let p = ch[c]; var lp: Float = 0, hp: Float = 0, prev: Float = 0
-            for i in 0..<Int(len) {
-                let w = rnd()
-                switch kind {
-                case 0: hp = 0.97 * (hp + w - prev); prev = w; p[i] = hp * 0.6                          // bant hışırtısı
-                case 1: let r = abs(rnd()); p[i] = r > 0.9993 ? rnd() * 0.9 : (r > 0.997 ? rnd() * 0.12 : w * 0.004) // plak cızırtısı
-                default: lp += 0.18 * (w - lp); p[i] = lp * 0.9                                            // yağmur
-                }
-            }
+    private func connect(_ rate: Double) {
+        guard rate != srcRate || srcNode == nil else { return }
+        if let s = srcNode { engine.stop(); engine.detach(s) }
+        let d = dsp, fmt = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2)!
+        let s = AVAudioSourceNode(format: fmt) { _, _, n, abl -> OSStatus in
+            let b = UnsafeMutableAudioBufferListPointer(abl)
+            guard b.count > 1, let l = b[0].mData?.assumingMemoryBound(to: Float.self), let r = b[1].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
+            gp_render(d, l, r, Int32(n)); return noErr
         }
-        return b
+        engine.attach(s); engine.connect(s, to: engine.mainMixerNode, format: fmt)
+        srcNode = s; srcRate = rate; engine.prepare()
     }
 
     // MARK: dosyalar
@@ -201,94 +154,67 @@ final class Player {
     // MARK: çalma
     @discardableResult
     func load(_ t: Track) -> Double? {
-        guard let u = path(t.key), let f = try? AVAudioFile(forReading: u) else { return nil }
-        token += 1
-        node.stop()
-        file = f; cur = t; startFrame = 0; pausedPos = 0; norm = 0
+        guard let u = path(t.key), let f = try? AVAudioFile(forReading: u), f.length > 0 else { return nil }
         let fmt = f.processingFormat
-        if connectedFormat == nil || connectedFormat!.sampleRate != fmt.sampleRate || connectedFormat!.channelCount != fmt.channelCount {
-            engine.disconnectNodeOutput(node)
-            engine.connect(node, to: conv, format: fmt)
-            connectedFormat = fmt
-        }
-        schedule(from: 0)
-        let dur = Double(f.length) / fmt.sampleRate
-        info = [MPMediaItemPropertyTitle: t.title, MPMediaItemPropertyArtist: t.artist, MPMediaItemPropertyAlbumTitle: t.album,
-                MPMediaItemPropertyPlaybackDuration: dur, MPNowPlayingInfoPropertyElapsedPlaybackTime: 0.0, MPNowPlayingInfoPropertyPlaybackRate: 0.0]
+        gp_set_playing(dsp, false)
+        cur = t; sr = fmt.sampleRate; dur = Double(f.length) / sr; norm = 0; loadGen += 1
+        connect(sr)
+        let len = Double(f.length), s = sr
+        let b = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: 16384)
+        q.sync { file = f; rbuf = b; gp_open(dsp, s, len) }
+        setFx(fx)
+        info = [MPMediaItemPropertyTitle: t.title, MPMediaItemPropertyArtist: t.artist, MPMediaItemPropertyAlbumTitle: t.album]
         artFor = ""; setArt(t.art, key: t.key)
         pushInfo()
         analyze(u, key: t.key, id: t.id)
+        store?.playerChanged()
         return dur
     }
 
-    private func schedule(from t: Double) {
-        guard let f = file else { return }
-        let sr = f.processingFormat.sampleRate
-        let start = max(0, min(f.length - 1, AVAudioFramePosition(t * sr)))
-        let count = AVAudioFrameCount(max(1, f.length - start))
-        startFrame = start
-        let my = token
-        node.scheduleSegment(f, startingFrame: start, frameCount: count, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-            DispatchQueue.main.async { self?.segmentDone(my) }
-        }
+    private func poll() {
+        if playing && gp_ended(dsp) { finished() }
+        guard foreground, cur != nil else { return }
+        emit("tick", ["p": pos(), "on": playing, "lv": levels()])
     }
+    func levels() -> [Float] { var o: [Float] = [0, 0, 0, 0]; if playing { gp_levels(dsp, &o) }; return o }
 
-    private func segmentDone(_ my: Int) {
-        guard my == token, playing else { return }
-        // şarkı bitti
-        token += 1
+    private func finished() {
         if let n = next, path(n.key) != nil {
             let wasCur = cur
-            if load(n) != nil {
-                prev = wasCur; next = nil
-                startEngine(); node.play(); playing = true; pushInfo(playingNow: true)
-                emit("advanced", ["id": n.id, "key": n.key, "dur": duration(), "auto": true])
-                return
-            }
+            if load(n) != nil { prev = wasCur; next = nil; start(); emit("advanced", ["id": n.id, "key": n.key, "dur": dur, "auto": true]); return }
         }
-        playing = false; pausedPos = duration(); pushInfo()
-        emit("ended", ["id": cur?.id ?? ""])
+        playing = false; gp_set_playing(dsp, false); pushInfo()
+        emit("ended", ["id": cur?.id ?? ""]); store?.playerChanged()
     }
 
-    func duration() -> Double { guard let f = file else { return 0 }; return Double(f.length) / f.processingFormat.sampleRate }
-
-    func pos() -> Double {
-        guard let f = file else { return 0 }
-        guard playing, let nt = node.lastRenderTime, nt.isSampleTimeValid, let pt = node.playerTime(forNodeTime: nt) else { return pausedPos }
-        return min(duration(), max(0, Double(startFrame + pt.sampleTime) / f.processingFormat.sampleRate))
-    }
+    func duration() -> Double { dur }
+    func pos() -> Double { cur == nil ? 0 : min(dur, max(0, gp_pos(dsp) / sr)) }
 
     private func startEngine() {
         let s = AVAudioSession.sharedInstance()
         try? s.setCategory(.playback, mode: .default, options: [])
         try? s.setActive(true)
         if !engine.isRunning { do { try engine.start() } catch { emit("log", ["m": "ses motoru başlamadı: \(error.localizedDescription)"]) } }
-        for n in [hiss, crackle, rain] where !n.isPlaying { n.play() }
     }
+    private func start() { startEngine(); playing = true; gp_set_playing(dsp, true); pushInfo(); emitState() }
 
     func play() {
-        guard file != nil else { return }
-        if pausedPos >= duration() - 0.05 { seek(0) }
-        startEngine()
-        node.play(); playing = true
-        pushInfo(playingNow: true); emitState()
+        guard cur != nil else { return }
+        if gp_ended(dsp) || pos() >= dur - 0.05 { q.sync { gp_seek(dsp, 0) } }
+        start()
     }
-
     func pause() {
+        wasPlayingBeforeInterruption = false
         guard playing else { return }
-        pausedPos = pos(); node.pause(); playing = false
-        pushInfo(); emitState()
+        playing = false; gp_set_playing(dsp, false); pushInfo(); emitState()
     }
-
+    func toggle() { playing ? pause() : play() }
     func seek(_ t: Double) {
-        guard file != nil else { return }
-        let was = playing
-        token += 1; node.stop()
-        let tt = max(0, min(duration() - 0.05, t))
-        schedule(from: tt); pausedPos = tt
-        if was { startEngine(); node.play() }
-        playing = was
-        pushInfo(playingNow: was); emitState()
+        guard cur != nil else { return }
+        let f = max(0, min(dur - 0.05, t)) * sr
+        q.sync { gp_seek(dsp, f) }
+        q.async { self.fill() }
+        pushInfo(); emitState()
     }
 
     func step(_ dir: Int) {
@@ -297,76 +223,34 @@ final class Player {
         let wasCur = cur
         if load(t) != nil {
             if dir > 0 { prev = wasCur; next = nil } else { next = wasCur; prev = nil }
-            startEngine(); node.play(); playing = true; pushInfo(playingNow: true)
+            start()
             emit("advanced", ["id": t.id, "key": t.key, "dur": duration(), "auto": false])
         }
     }
 
-    func setDuck(_ v: Double) { duck = max(0, min(1, v)) }
+    func setDuck(_ v: Double) { gp_set_duck(dsp, Float(max(0, min(1, v)))) }
 
     // MARK: efektler
     func setFx(_ f: [String: Any]) {
         fx = f
-        let num = { (k: String, d: Double) -> Double in (f[k] as? NSNumber)?.doubleValue ?? d }
-        let on = { (k: String) -> Bool in (f[k] as? Bool) ?? ((f[k] as? NSNumber)?.boolValue ?? false) }
-        rate = max(0.25, min(2, num("rate", 1))); semi = num("semi", 0); autoPitch = on("autoPitch")
-        applyRate(mod: 1)
-        // EQ
-        let gains = (f["eq"] as? [NSNumber])?.map { $0.floatValue } ?? []
-        let eqOn = on("eqOn")
-        var boost: Float = 0
-        for i in 0..<Player.freqs.count { let g = eqOn && i < gains.count ? gains[i] : 0; eq.bands[i].gain = g; boost = max(boost, g) }
-        let pre: Float = on("preOn") ? Float(num("pre", 0)) : -boost * 0.6
-        let night = on("_night")
-        let radio = on("radioOn"), tape = on("tapeOn"), vinyl = on("vinylOn")
-        eq.globalGain = max(-40, min(20, pre + (on("normOn") ? norm : 0) + (radio ? 4 : 0) + (night ? -1.7 : 0)))
-        var hp: Float = 10, lp: Float = 20000
-        if tape { hp = 70; lp = 7800 }
-        if vinyl { hp = max(hp, 40); lp = min(lp, 12500) }
-        if radio { hp = 420; lp = 3300 }
-        if night { lp = min(lp, 8500) }
-        filt.bands[0].frequency = hp; filt.bands[0].bypass = hp <= 10
-        filt.bands[1].frequency = lp; filt.bands[1].bypass = lp >= 20000
-        dist.bypass = !radio; dist.wetDryMix = radio ? 22 : 0
-        // yankı
-        if on("rvbOn") {
-            let presets: [String: AVAudioUnitReverbPreset] = ["oda": .mediumRoom, "gazino": .largeRoom, "hamam": .largeChamber, "konser": .largeHall]
-            reverb.loadFactoryPreset(presets[f["rvbType"] as? String ?? ""] ?? .mediumHall)
-            reverb.wetDryMix = Float(min(100, num("rvbMix", 0.3) * 100 * 0.9)); reverb.bypass = false
-        } else { reverb.bypass = true }
-        // eko
-        if on("echoOn") {
-            delay.delayTime = num("echoTime", 0.32); delay.feedback = Float(num("echoFb", 0.3) * 100); delay.wetDryMix = Float(num("echoMix", 0.25) * 100); delay.bypass = false
-        } else { delay.bypass = true }
-        hiss.volume = tape ? Float(0.018 * num("tapeHiss", 0.3)) : 0
-        crackle.volume = vinyl ? Float(0.32 * num("vinyl", 0.4)) : 0
-        rain.volume = on("weatherOn") ? Float(0.09 * num("weatherAmt", 0.5) * num("_rain", 0)) : 0
-    }
-
-    private func applyRate(mod: Double) {
-        if autoPitch { vari.rate = Float(rate * mod); tp.rate = 1; tp.pitch = 0 }
-        else { vari.rate = Float(mod); tp.rate = Float(rate); tp.pitch = Float(semi * 100) }
-        vari.bypass = !autoPitch && abs(mod - 1) < 0.00001
-        tp.bypass = autoPitch || (abs(rate - 1) < 0.0001 && abs(semi) < 0.0001)
-    }
-
-    private func lfoStep() {
-        lfoT += 1.0 / 30
-        let on = { (k: String) -> Bool in (self.fx[k] as? Bool) ?? false }
-        let num = { (k: String, d: Double) -> Double in (self.fx[k] as? NSNumber)?.doubleValue ?? d }
-        if on("tapeOn") {
-            let w = num("tapeWow", 0.5)
-            applyRate(mod: 1 + 0.0024 * w * sin(2 * .pi * 0.55 * lfoT) + 0.00035 * w * sin(2 * .pi * 6.2 * lfoT))
-        } else if vari.rate != Float(autoPitch ? rate : 1) { applyRate(mod: 1) }
-        mix.pan = on("d8On") ? Float(0.85 * sin(2 * .pi * num("d8Speed", 0.12) * lfoT)) : 0
-        // geçiş (crossfade) ve kısma
-        var f = duck
-        let xf = num("xfade", 4), d = duration(), p = pos(), r = max(0.25, rate)
-        if xf > 0 && d > 0 && playing {
-            let rem = (d - p) / r; if rem < xf { f *= max(0, rem / xf) }
-            let st = p / r; if st < 0.8 { f *= 0.3 + st / 0.8 * 0.7 }
-        }
-        mix.volume = Float(max(0, min(1, f)))
+        let num = { (k: String, d: Double) -> Float in (f[k] as? NSNumber)?.floatValue ?? Float(d) }
+        let on = { (k: String) -> Bool in (f[k] as? NSNumber)?.boolValue ?? false }
+        var p = GPParams()
+        p.rate = num("rate", 1); p.semi = num("semi", 0); p.autoPitch = on("autoPitch"); p.formant = on("formant") && !p.autoPitch
+        rate = Double(p.rate)
+        let g = (f["eq"] as? [NSNumber])?.map { $0.floatValue } ?? []
+        withUnsafeMutableBytes(of: &p.eq) { r in let e = r.bindMemory(to: Float.self); for i in 0..<10 { e[i] = i < g.count ? g[i] : 0 } }
+        p.eqOn = on("eqOn"); p.preOn = on("preOn"); p.pre = num("pre", 0)
+        p.rvbOn = on("rvbOn"); p.rvbMix = num("rvbMix", 0.3); p.rvbType = ["oda": 0, "gazino": 1, "hamam": 2, "konser": 3][f["rvbType"] as? String ?? ""] ?? 1
+        p.echoOn = on("echoOn"); p.echoTime = num("echoTime", 0.32); p.echoFb = num("echoFb", 0.3); p.echoMix = num("echoMix", 0.25)
+        p.tapeOn = on("tapeOn"); p.tapeWow = num("tapeWow", 0.5); p.tapeHiss = num("tapeHiss", 0.3)
+        p.vinylOn = on("vinylOn"); p.vinyl = num("vinyl", 0.4); p.radioOn = on("radioOn"); p.d8On = on("d8On"); p.d8Speed = num("d8Speed", 0.12)
+        p.karaokeOn = on("karaokeOn"); p.karaoke = num("karaoke", 0.9)
+        p.rain = on("weatherOn") ? 0.09 * num("weatherAmt", 0.5) * num("_rain", 0) : 0
+        p.night = on("_night"); p.normDb = on("normOn") ? norm : 0; p.xfade = num("xfade", 4)
+        let done = p
+        q.async { var x = done; gp_params(self.dsp, &x) }
+        if playing { pushInfo() }
     }
 
     // MARK: çözümleme: dalga + ses seviyesi dengeleme
@@ -401,7 +285,7 @@ final class Player {
             let dbs = b.prefix(used).withUnsafeBufferPointer { Data(buffer: $0) }.base64EncodedString()
             DispatchQueue.main.async {
                 guard let self = self, self.cur?.key == key else { return }
-                self.norm = nv; self.setFx(self.fx)
+                self.norm = nv; self.setFx(self.fx); self.store?.setWave(id, Array(a.prefix(used)))
                 self.emit("wave", ["id": id, "a": da, "b": dbs, "sr": rateOut])
             }
         }
@@ -430,10 +314,11 @@ final class Player {
         pushInfo(); setArt(art, key: cur?.key ?? "")
     }
 
-    private func pushInfo(playingNow: Bool? = nil) {
-        let p = playingNow ?? playing
+    private func pushInfo() {
+        guard cur != nil else { return }
+        let p = playing
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = pos()
-        info[MPNowPlayingInfoPropertyPlaybackRate] = p ? (autoPitch ? 1.0 : 1.0) * rate : 0.0
+        info[MPNowPlayingInfoPropertyPlaybackRate] = p ? rate : 0.0
         info[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0
         info[MPMediaItemPropertyPlaybackDuration] = duration()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
@@ -457,11 +342,7 @@ final class Player {
     }
 
     // MARK: web'e durum
-    private func emitState() { emit("state", ["playing": playing, "pos": pos(), "dur": duration(), "id": cur?.id ?? ""]) }
-    private func sendTick() {
-        guard foreground, file != nil else { return }
-        emit("tick", ["p": pos(), "on": playing, "lv": playing ? lv : [0, 0, 0, 0]])
-    }
+    private func emitState() { store?.playerChanged(); emit("state", ["playing": playing, "pos": pos(), "dur": duration(), "id": cur?.id ?? ""]) }
     func snapshot() -> [String: Any] {
         ["id": cur?.id ?? "", "key": cur?.key ?? "", "pos": pos(), "dur": duration(), "playing": playing]
     }
@@ -470,7 +351,7 @@ final class Player {
     @objc private func interruption(_ n: Notification) {
         guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, let t = AVAudioSession.InterruptionType(rawValue: raw) else { return }
         if t == .began {
-            if playing { wasPlayingBeforeInterruption = true; pausedPos = pos(); playing = false; pushInfo(); emitState() }
+            if playing { playing = false; gp_set_playing(dsp, false); wasPlayingBeforeInterruption = true; pushInfo(); emitState() }
             emit("log", ["m": "iOS: ses kesintisi başladı"])
         } else {
             emit("log", ["m": "iOS: ses kesintisi bitti"])
@@ -478,18 +359,15 @@ final class Player {
         }
     }
     private func resumeAfterInterruption() {
-        guard wasPlayingBeforeInterruption, file != nil else { return }
-        wasPlayingBeforeInterruption = false
-        token += 1; node.stop(); schedule(from: pausedPos)
-        startEngine(); node.play(); playing = true
-        pushInfo(playingNow: true); emitState()
+        guard wasPlayingBeforeInterruption, cur != nil else { return }
+        wasPlayingBeforeInterruption = false; start()
         emit("log", ["m": "kesintiden sonra kendiliğinden devam"])
     }
     @objc private func becameActive() {
         foreground = true
         // Instagram/X'ten dönüş: iOS "devam et" demese de biz devam ederiz
         if wasPlayingBeforeInterruption { resumeAfterInterruption() }
-        else if playing && !engine.isRunning { let p = pos(); startEngine(); seek(p) }
+        else if playing && !engine.isRunning { start() }
         emitState()
     }
     @objc private func resigned() { foreground = false }
@@ -497,12 +375,5 @@ final class Player {
         guard let raw = n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt, let r = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
         if r == .oldDeviceUnavailable { DispatchQueue.main.async { self.wasPlayingBeforeInterruption = false; self.pause() } } // kulaklık çıkınca dur (iPhone kuralı)
     }
-    @objc private func configChange() {
-        DispatchQueue.main.async {
-            let p = self.pos(), was = self.playing
-            self.token += 1; self.node.stop(); self.schedule(from: p); self.pausedPos = p
-            if was { self.startEngine(); self.node.play() }
-        }
-    }
-    @objc private func mediaReset() { DispatchQueue.main.async { self.configChange() } }
+    @objc private func configChange() { DispatchQueue.main.async { if self.playing { self.start() } } }
 }

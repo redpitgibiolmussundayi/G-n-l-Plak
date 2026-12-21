@@ -20,9 +20,12 @@ const LS = {
 };
 // iPhone uygulaması (IPA) içindeyiz: yerel titreşim + iOS animasyonları
 const IOSAPP = document.documentElement.classList.contains('ios-app');
+const NATIVE_UI = IOSAPP && !!(window.gpNative && gpNative.audio >= 3);   // IPA 3+: arşiv, listeler ve çalma ekranı Swift
+const nui = (k, v) => { try { window.webkit.messageHandlers.gp.postMessage({ t: 'ui', k, v }); } catch (e) {} };
+if (NATIVE_UI) document.documentElement.classList.add('native-ui');
 let hapT = 0;
 function hap(k) { if (!IOSAPP) return; const now = Date.now(); if (k === 'select' && now - hapT < 35) return; hapT = now; try { window.webkit.messageHandlers.gp.postMessage({ t: 'hap', k: k || 'light' }); } catch (e) {} }
-function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, ms || 2800); }
+function toast(msg, ms) { if (NATIVE_UI) return nui('toast', String(msg)); const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, ms || 2800); }
 function loadScript(src) {
   return new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = src; s.async = true;
@@ -2622,7 +2625,8 @@ const SB = (() => {
   return { hubDeps, start, stop, bind, render, openAll, where, tripDelay, label, nm, COL, refreshNet, get net() { return net; }, get cur() { return cur; }, get deps() { return deps; }, get src() { return src; } };
 })();
 
-function setView(v) {
+function setView(v, quiet) {
+  if (NATIVE_UI && !quiet) { if (v === 'now') return nui('player', 1); nui('tab', v); }
   if (v === 'now' && isWide()) v = 'lib';
   const prevView = App.view; App.view = v;
   if (IOSAPP && prevView !== v) { const el = $('v' + { now: 'Now', lib: 'Lib', lists: 'Lists', sb: 'Sb', pool: 'Pool', acct: 'Acct' }[v]); if (el) { el.classList.remove('view-in'); void el.offsetWidth; el.classList.add('view-in'); } hap('select'); }
@@ -4094,6 +4098,7 @@ const Q = (() => {
   function peek() { return items.find(id => App.byId(id)) || null; }
   return { peek,     next, get items() { return items; },
     playNext(id) { items = [id].concat(items.filter(x => x !== id)); save(); toast('Bu şarkıdan sonra çalacak'); },
+    drop(id) { items = items.filter(x => x !== id); save(); },
     add(id) { items = items.filter(x => x !== id).concat(id); save(); toast('Sıraya eklendi (' + items.length + '. sırada)'); }
   };
 })();
@@ -6134,4 +6139,51 @@ Kurallar:
 
 if (/[?&]fmtest=1/.test(location.search)) window.__gp = { App, Engine, Radio, NV };
 
+})();
+
+/* ================= IPA 3: Swift ekranlarıyla köprü ================= */
+if (NATIVE_UI) window.gpUI = (() => {
+  const sent = {}, put = (k, v) => { const j = JSON.stringify(v); if (sent[k] !== j) { sent[k] = j; nui(k, v); } };
+  let busy = '', t = 0; const chunks = new Map();
+  const ver = s => s.cover instanceof Blob ? 'b' + s.cover.size : s.coverUrl ? 'u' + String(s.coverUrl).slice(-14) : '';
+  const b64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const x = String(r.result); res(x.slice(x.indexOf(',') + 1)); }; r.onerror = rej; r.readAsDataURL(b); });
+  const unb64 = d => { const b = atob(d), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  function next() {
+    const q0 = App.queue.filter(id => App.byId(id)), q = App.prefs.shuffle && q0.length > 1 ? shuffleOrder(q0) : q0, i = q.indexOf(App.curId);
+    return q.slice(i + 1).concat(App.prefs.repeat === 'off' ? [] : q.slice(0, Math.max(0, i))).slice(0, 30);
+  }
+  function now() {
+    const R = typeof Radio !== 'undefined' && Radio.on, c = document.documentElement.classList;
+    put('now', { cur: App.curId || '', loading: App.loadingId || '', busy, shuffle: !!App.prefs.shuffle, repeat: App.prefs.repeat || 'off', radio: !!R, radioText: R && $('fmCardSub') ? $('fmCardSub').textContent : '',
+      sleep: Sleep.left || 0, connected: !!Spotify.connected, next: next(), mine: Q.items.filter(id => App.byId(id)), view: App.view, full: App.view === 'pool' && c.contains('game-full') && !c.contains('game-nav') });
+    put('raise', [...document.querySelectorAll('.sheet, #fm')].some(e => !e.hidden));
+  }
+  function data() {
+    const n = {}; LS.get('gp-hist', []).forEach(h => { n[h.id] = (n[h.id] || 0) + 1; });
+    put('songs', App.songs.map(s => ({ id: s.id, title: s.title || 'Adsız', artist: s.artist || '', album: s.album || '', year: String(s.year || ''), dur: +s.duration || 0, plays: n[s.id] || 0, added: +s.added || 0, cover: ver(s), file: !!(s.blob || s.audioPath) })));
+    put('lists', App.lists.map(L => ({ id: L.id, name: L.name || 'Liste', image: String(L.image || ''), spotify: L.source === 'spotify', rows: (L.tracks || []).map(x => { const s = App.match(x); return { t: x.title || '', a: x.artist || '', id: s ? s.id : null, img: x.coverUrl || null }; }) })));
+    put('presets', PRESETS.map(p => ({ id: p.id, n: p.n, d: p.d })));
+  }
+  const soon = () => { clearTimeout(t); t = setTimeout(() => { try { now(); } catch (e) { Engine.log('köprü: ' + e.message); } }, 30); };
+  const dataSoon = () => { clearTimeout(data.t); data.t = setTimeout(() => { try { data(); } catch (e) { Engine.log('köprü: ' + e.message); } }, 150); };
+  const wrap = (o, k, f) => { const old = o[k]; o[k] = function () { const r = old.apply(this, arguments); f.apply(null, arguments); return r; }; };
+  wrap(UI, 'now', soon); wrap(UI, 'busy', x => { busy = x || ''; soon(); }); wrap(UI, 'lib', dataSoon); wrap(UI, 'lists', dataSoon);
+  const mo = new MutationObserver(soon); mo.observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  const A = {
+    view(v) { setView(v, true); }, play(id, q) { playSong(id, q); }, jump(id) { Q.drop && Q.drop(id); playSong(id); }, toggle, step(d) { step(d); },
+    shuffle(v) { App.prefs.shuffle = !!v; App.savePrefs(); UI.modes(); UI.now(); Engine.prepNear && Engine.prepNear(); }, repeat() { $('repeat').onclick(); Engine.prepNear && Engine.prepNear(); },
+    fx(p) { Engine.setFx(p); renderFx(); }, fxSync() { Engine.refresh(); }, preset(id) { const b = $('modes').querySelector('[data-preset="' + id + '"]'); if (b) b.click(); Engine.refresh(); },
+    playNext(id) { Q.playNext(id); Engine.prepNear && Engine.prepNear(); }, addQueue(id) { Q.add(id); Engine.prepNear && Engine.prepNear(); }, export: id => openExport(id), skin: id => Skin.open(id), webEdit: id => openEdit(id), delete: id => deleteSong(id),
+    async edit(id, m, img) { const s = App.byId(id); if (!s) return; Object.assign(s, m, { updated: Date.now() }); if (img) { s.cover = new Blob([unb64(img)], { type: 'image/jpeg' }); s.coverUrl = null; Img.drop(id); } await DB.song(s); Cloud.pushMeta(s, !!img); UI.lib(); UI.lists(); UI.now(); if (id === App.curId) Media.meta(); toast('Kaydedildi'); },
+    radio() { Radio.start(); }, sleep(m) { Sleep.set(m); soon(); }, chat() { openSheet('chatSheet'); AI.render(); }, spotify() { Spotify.connected ? openSpImport() : Spotify.login(); },
+    async delList(id) { const i = App.lists.findIndex(L => L.id === id); if (i < 0) return; App.lists.splice(i, 1); await DB.del('lists', id); UI.lists(); },
+    async spPlay(id, i) { const L = App.lists.find(x => x.id === id); if (!Spotify.connected) return Spotify.login(); try { await Spotify.playRemote(L, i); } catch (e) { toast(e.message); } },
+    async cover(id, v) { const s = App.byId(id); if (!s) return; let b = s.cover instanceof Blob ? s.cover : s.coverUrl ? await Img.fromUrl(s.coverUrl) : null; if (b && b.size > 400000) b = await Img.square(b); if (b) nui('cover', { id, ver: v, d: await b64(b) }); },
+    chunk(k, d) { if (!chunks.has(k)) chunks.set(k, []); chunks.get(k).push(unb64(d)); },
+    async chunkEnd(k, name, type) { const c = chunks.get(k); chunks.delete(k); if (!c) return; const a = await addFiles([new File(c, name, { type })]); toast(a.length ? '“' + a[0].title + '” eklendi' : 'Bu dosya eklenemedi'); }
+  };
+  if (App.view !== 'acct') { try { setView('acct', true); } catch (e) {} }   // Swift ekranları öndeyken web listesi çizilmesin
+  Engine.refresh(); dataSoon(); soon();
+  setInterval(() => { if (!document.hidden) { soon(); dataSoon(); } }, 3000);
+  return { act(n, a) { try { const r = A[n] && A[n](...(a || [])); if (r && r.catch) r.catch(e => Engine.log(n + ': ' + e.message)); } catch (e) { Engine.log(n + ': ' + e.message); } }, now, data };
 })();
