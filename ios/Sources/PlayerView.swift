@@ -53,8 +53,8 @@ struct PlayerView: View {
         }
         .foregroundStyle(.white)
         .background { ZStack { Color.bg; if let s = s, let i = Covers.shared.image(s, small: true) { Image(uiImage: i).resizable().scaledToFill().blur(radius: 70, opaque: true).saturation(1.4).opacity(0.6) } else { LinearGradient(colors: [Color(red: 0.36, green: 0.13, blue: 0.2), .bg], startPoint: .top, endPoint: .bottom) }; Color.black.opacity(0.25) }.ignoresSafeArea() }
-        .sheet(isPresented: $sound) { SoundView().environmentObject(store).presentationDetents([.medium, .large]).presentationBackgroundInteraction(.enabled(upThrough: .medium)).preferredColorScheme(.dark) }
-        .sheet(isPresented: $queue) { QueueView().environmentObject(store).presentationDetents([.medium, .large]).preferredColorScheme(.dark) }
+        .sheet(isPresented: $sound) { SoundView().environmentObject(store).tint(.neon).presentationDetents([.medium, .large]).presentationBackgroundInteraction(.enabled(upThrough: .medium)).preferredColorScheme(.dark) }
+        .sheet(isPresented: $queue) { QueueView().environmentObject(store).tint(.neon).presentationDetents([.medium, .large]).preferredColorScheme(.dark) }
         .onAppear { if CommandLine.arguments.contains("-ses") { sound = true } }
     }
     private func side(_ i: String, on: Bool, _ l: String, _ a: @escaping () -> Void) -> some View { Button { Haptic.light(); a() } label: { Image(systemName: i).font(.body.weight(.semibold)).foregroundStyle(on ? Color.neon : .white.opacity(0.6)).frame(width: 44, height: 44) }.accessibilityLabel(l).accessibilityAddTraits(on ? .isSelected : []) }

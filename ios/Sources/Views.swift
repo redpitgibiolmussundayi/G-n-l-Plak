@@ -34,14 +34,14 @@ struct RootView: View {
         TabView(selection: sel) {
             LibraryView().bar(store).tabItem { Label("Arşiv", systemImage: "music.note.list") }.tag(AppTab.lib)
             ListsView().bar(store).tabItem { Label("Listeler", systemImage: "square.stack.fill") }.tag(AppTab.lists)
-            WebTab(tab: .sb).bar(store).tabItem { Label("S-Bahn", systemImage: "tram.fill") }.tag(AppTab.sb)
-            WebTab(tab: .pool).toolbar(store.now.full ? .hidden : .visible, for: .tabBar).tabItem { Label("Oyunlar", systemImage: "gamecontroller.fill") }.tag(AppTab.pool)
-            WebTab(tab: .acct).bar(store).tabItem { Label("Ben", systemImage: "person.fill") }.tag(AppTab.acct)
+            WebTab(tab: .sb).ignoresSafeArea().bar(store).tabItem { Label("S-Bahn", systemImage: "tram.fill") }.tag(AppTab.sb)
+            WebTab(tab: .pool).ignoresSafeArea().toolbar(store.now.full ? .hidden : .visible, for: .tabBar).tabItem { Label("Oyunlar", systemImage: "gamecontroller.fill") }.tag(AppTab.pool)
+            WebTab(tab: .acct).ignoresSafeArea().bar(store).tabItem { Label("Ben", systemImage: "person.fill") }.tag(AppTab.acct)
         }
         .accessory(store)
         .tint(.neon)
-        .sheet(isPresented: $store.showPlayer) { PlayerView().environmentObject(store).presentationDragIndicator(.visible).presentationCornerRadius(38).preferredColorScheme(.dark) }
-        .sheet(item: $store.editing) { EditView(song: $0).environmentObject(store).preferredColorScheme(.dark) }
+        .sheet(isPresented: $store.showPlayer) { PlayerView().environmentObject(store).tint(.neon).presentationDragIndicator(.visible).presentationCornerRadius(38).preferredColorScheme(.dark) }
+        .sheet(item: $store.editing) { EditView(song: $0).environmentObject(store).tint(.neon).preferredColorScheme(.dark) }
         .overlay(alignment: .top) { ToastView() }
         .preferredColorScheme(.dark)
     }
