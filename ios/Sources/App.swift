@@ -133,7 +133,7 @@ final class RootVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScri
 
     private func track(_ d: [String: Any]) -> Track? {
         guard let key = d["key"] as? String, let id = d["id"] as? String else { return nil }
-        return Track(key: key, id: id, title: d["title"] as? String ?? "", artist: d["artist"] as? String ?? "", album: d["album"] as? String ?? "", art: d["art"] as? String ?? "")
+        return Track(key: key, id: id, title: d["title"] as? String ?? "", artist: d["artist"] as? String ?? "", album: d["album"] as? String ?? "", art: d["art"] as? String ?? "", fx: d["fx"] as? [String: Any] ?? [:])
     }
 
     // sayfadan gelen mesajlar

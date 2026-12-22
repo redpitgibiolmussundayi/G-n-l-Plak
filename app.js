@@ -4,7 +4,7 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 99;
+const VERSION = 100;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
@@ -1134,7 +1134,7 @@ function makeNativeEngine(W) {
       }
     }
     const pv = typeof Radio !== 'undefined' && Radio.on ? null : pick(nextId(-1));
-    const item = async s => { if (!s) return null; const key = keyOf(s.id, s.blob); if (!(await put(key, s.blob))) return null; let art = ''; try { if (s.cover instanceof Blob && s.cover.size < 900000) art = 'data:' + (s.cover.type || 'image/jpeg') + ';base64,' + await b64(s.cover); } catch (e) {} return Object.assign({ key, art }, songMeta(s)); };
+    const item = async s => { if (!s) return null; const key = keyOf(s.id, s.blob); if (!(await put(key, s.blob))) return null; let art = ''; try { if (s.cover instanceof Blob && s.cover.size < 900000) art = 'data:' + (s.cover.type || 'image/jpeg') + ';base64,' + await b64(s.cover); } catch (e) {} return Object.assign({ key, art, fx: SongFx.of(s) }, songMeta(s)); };
     const n = await item(nx), p = await item(pv);
     if (App.curId !== loadedId) return;
     post({ t: 'near', next: n, prev: p });
@@ -4056,11 +4056,23 @@ const SongFx = (() => {
   // ayar değişince o an çalan şarkıya kaydet
   function changed() {
     if (!on || applying || !App.curId) return;
-    clearTimeout(t); const id = App.curId;
-    t = setTimeout(() => { const s = App.byId(id); if (!s) return; s.fx = pick(); DB.song(s); }, 800);
+    clearTimeout(t); const id = App.curId, v = pick();
+    pend = () => { pend = null; clearTimeout(t); const s = App.byId(id); if (!s) return; s.fx = v; DB.song(s); };
+    t = setTimeout(() => pend && pend(), 800);
+  }
+  let pend = null;
+  const plain = f => !f || (Math.abs((f.rate || 1) - 1) < 0.001 && !f.semi && !['rvbOn', 'echoOn', 'tapeOn', 'vinylOn', 'radioOn', 'd8On', 'karaokeOn', 'autoPitch'].some(k => f[k]) && !(f.preOn && f.pre) && !(f.eq || []).some(Boolean));
+  const of = s => on ? Object.assign(neutral(), s.fx || {}) : {};
+  // yedekten yalnızca ses ayarları: önce kimlik, sonra ad+sanatçı; şu an kendi ayarı olan şarkıya dokunmaz
+  async function recover(rows) {
+    const nm = x => norm(x.title) + '|' + norm(x.artist), A = new Map(), B = new Map(); let n = 0;
+    for (const m of rows) if (!plain(m.fx)) { A.set(m.id, m.fx); if (!B.has(nm(m))) B.set(nm(m), m.fx); }
+    for (const s of App.songs) { const f = A.get(s.id) || B.get(nm(s)); if (f && plain(s.fx)) { s.fx = JSON.parse(JSON.stringify(f)); await DB.song(s); n++; if (s.id === App.curId) load(s); } }
+    return n;
   }
   // şarkı başlarken: kaydı varsa onu, yoksa orijinal sesi kur
   function load(s) {
+    if (pend) pend();
     if (!on || !s) return;
     clearTimeout(t); applying = true;
     Engine.setFx(Object.assign(neutral(), s.fx || {}), true);
@@ -4068,7 +4080,7 @@ const SongFx = (() => {
     try { renderFx(); renderModes(); UI.now(); } catch (e) {}
   }
   async function forget(id) { const s = App.byId(id); if (!s) return; delete s.fx; await DB.song(s); if (id === App.curId) load(s); toast('Bu şarkının ayarları silindi, orijinal sese döndü'); }
-  return { changed, load, forget, get on() { return on; }, set(v) { on = v; LS.set('gp-songfx', v); } };
+  return { changed, load, forget, of, recover, get on() { return on; }, set(v) { on = v; LS.set('gp-songfx', v); } };
 })();
 Engine.on('fxset', () => SongFx.changed());
 
@@ -4606,6 +4618,7 @@ const X = (() => {
     for (const L of meta.lists || []) if (!App.lists.some(x => x.id === L.id)) { App.lists.push(L); await DB.put('lists', L); }
     if (meta.hist && !LS.get('gp-hist', []).length) LS.set('gp-hist', meta.hist);
     if (meta.places && !LS.get('gp-places', []).length) LS.set('gp-places', meta.places);
+    const k = await SongFx.recover(meta.songs); if (k) setTimeout(() => toast(k + ' şarkının ses ayarları geri geldi'), n ? 5200 : 300);
     App.sortSongs(); UI.lib(); UI.lists(); return n;
   }
 
@@ -6154,7 +6167,7 @@ if (NATIVE_UI) window.gpUI = (() => {
   function now() {
     const R = typeof Radio !== 'undefined' && Radio.on, c = document.documentElement.classList;
     put('now', { cur: App.curId || '', loading: App.loadingId || '', busy, shuffle: !!App.prefs.shuffle, repeat: App.prefs.repeat || 'off', radio: !!R, radioText: R && $('fmCardSub') ? $('fmCardSub').textContent : '',
-      sleep: Sleep.left || 0, connected: !!Spotify.connected, next: next(), mine: Q.items.filter(id => App.byId(id)), view: App.view, full: App.view === 'pool' && c.contains('game-full') && !c.contains('game-nav') });
+      sleep: Sleep.left || 0, songFx: SongFx.on, connected: !!Spotify.connected, next: next(), mine: Q.items.filter(id => App.byId(id)), view: App.view, full: App.view === 'pool' && c.contains('game-full') && !c.contains('game-nav') });
     put('raise', [...document.querySelectorAll('.sheet, #fm')].some(e => !e.hidden));
   }
   function data() {
@@ -6174,7 +6187,7 @@ if (NATIVE_UI) window.gpUI = (() => {
     fx(p) { Engine.setFx(p); renderFx(); }, fxSync() { Engine.refresh(); }, preset(id) { const b = $('modes').querySelector('[data-preset="' + id + '"]'); if (b) b.click(); Engine.refresh(); },
     playNext(id) { Q.playNext(id); Engine.prepNear && Engine.prepNear(); }, addQueue(id) { Q.add(id); Engine.prepNear && Engine.prepNear(); }, export: id => openExport(id), skin: id => Skin.open(id), webEdit: id => openEdit(id), delete: id => deleteSong(id),
     async edit(id, m, img) { const s = App.byId(id); if (!s) return; Object.assign(s, m, { updated: Date.now() }); if (img) { s.cover = new Blob([unb64(img)], { type: 'image/jpeg' }); s.coverUrl = null; Img.drop(id); } await DB.song(s); Cloud.pushMeta(s, !!img); UI.lib(); UI.lists(); UI.now(); if (id === App.curId) Media.meta(); toast('Kaydedildi'); },
-    radio() { Radio.start(); }, sleep(m) { Sleep.set(m); soon(); }, chat() { openSheet('chatSheet'); AI.render(); }, spotify() { Spotify.connected ? openSpImport() : Spotify.login(); },
+    radio() { Radio.start(); }, sleep(m) { Sleep.set(m); soon(); }, songFx(v) { SongFx.set(!!v); soon(); }, forget: id => SongFx.forget(id), chat() { openSheet('chatSheet'); AI.render(); }, spotify() { Spotify.connected ? openSpImport() : Spotify.login(); },
     async delList(id) { const i = App.lists.findIndex(L => L.id === id); if (i < 0) return; App.lists.splice(i, 1); await DB.del('lists', id); UI.lists(); },
     async spPlay(id, i) { const L = App.lists.find(x => x.id === id); if (!Spotify.connected) return Spotify.login(); try { await Spotify.playRemote(L, i); } catch (e) { toast(e.message); } },
     async cover(id, v) { const s = App.byId(id); if (!s) return; let b = s.cover instanceof Blob ? s.cover : s.coverUrl ? await Img.fromUrl(s.coverUrl) : null; if (b && b.size > 400000) b = await Img.square(b); if (b) nui('cover', { id, ver: v, d: await b64(b) }); },

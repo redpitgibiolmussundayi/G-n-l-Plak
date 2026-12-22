@@ -13,6 +13,7 @@ struct Track {
     var artist: String
     var album: String
     var art: String
+    var fx: [String: Any] = [:]
 }
 
 final class Player {
@@ -181,7 +182,7 @@ final class Player {
     private func finished() {
         if let n = next, path(n.key) != nil {
             let wasCur = cur
-            if load(n) != nil { prev = wasCur; next = nil; start(); emit("advanced", ["id": n.id, "key": n.key, "dur": dur, "auto": true]); return }
+            if load(n) != nil { useFx(n); prev = wasCur; next = nil; start(); emit("advanced", ["id": n.id, "key": n.key, "dur": dur, "auto": true]); return }
         }
         playing = false; gp_set_playing(dsp, false); pushInfo()
         emit("ended", ["id": cur?.id ?? ""]); store?.playerChanged()
@@ -222,12 +223,15 @@ final class Player {
         guard let t = dir > 0 ? next : prev, path(t.key) != nil else { emit("cmd", ["a": dir > 0 ? "nexttrack" : "previoustrack"]); return }
         let wasCur = cur
         if load(t) != nil {
+            useFx(t)
             if dir > 0 { prev = wasCur; next = nil } else { next = wasCur; prev = nil }
             start()
             emit("advanced", ["id": t.id, "key": t.key, "dur": duration(), "auto": false])
         }
     }
 
+    /// arka planda web uyurken de her şarkı kendi ayarıyla başlasın
+    private func useFx(_ t: Track) { guard !t.fx.isEmpty, let s = store else { return }; var f = s.fx; for (k, v) in t.fx { f[k] = v }; s.fx = f; setFx(f) }
     func setDuck(_ v: Double) { gp_set_duck(dsp, Float(max(0, min(1, v)))) }
 
     // MARK: efektler

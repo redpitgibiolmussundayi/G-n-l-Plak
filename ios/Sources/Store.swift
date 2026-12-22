@@ -9,8 +9,9 @@ struct Song: Codable, Identifiable, Equatable {
 struct ListRow: Codable, Equatable { var t: String; var a: String; var id: String?; var img: String? }
 struct SongList: Codable, Identifiable, Equatable { var id: String, name: String, image: String, spotify: Bool; var rows: [ListRow] }
 struct Preset: Codable, Identifiable, Equatable { var id: String, n: String, d: String }
+struct MyPreset: Codable, Identifiable, Equatable { var id = UUID().uuidString, name: String, data: Data }
 struct NowState: Codable, Equatable {
-    var cur = "", loading = "", busy = "", shuffle = false, `repeat` = "off", radio = false, radioText = "", sleep = 0, connected = false
+    var cur = "", loading = "", busy = "", shuffle = false, `repeat` = "off", radio = false, radioText = "", sleep = 0, connected = false, songFx = true
     var next: [String] = [], mine: [String] = [], view = "lib", full = false
 }
 enum AppTab: String, Hashable { case lib, lists, sb, pool, acct; var web: Bool { self == .sb || self == .pool || self == .acct } }
@@ -76,8 +77,8 @@ final class Store: ObservableObject {
     }
     private var fxSync: DispatchWorkItem?
     func setWave(_ id: String, _ w: [Float]) {
-        let n = 180; guard w.count > n else { wave = w; return }
-        var o = [Float](repeating: 0, count: n); for i in 0..<n { let a = i * w.count / n, b = (i + 1) * w.count / n; var e: Float = 0; for j in a..<b { e += w[j] * w[j] }; o[i] = sqrt(e / Float(b - a)) }
+        let k = 8; guard w.count > k * 4 else { wave = []; return }      // saniyede 50 değer: yakınlaştırınca da ayrıntı var
+        let n = w.count / k; var o = [Float](repeating: 0, count: n); for i in 0..<n { var e: Float = 0; for j in 0..<k { e += w[i * k + j] * w[i * k + j] }; o[i] = sqrt(e / Float(k)) }
         let m = max(0.01, o.max() ?? 1); wave = o.map { $0 / m }
     }
     func playerChanged() {
@@ -98,16 +99,23 @@ final class Store: ObservableObject {
     func num(_ k: String, _ d: Double = 0) -> Double { (fx[k] as? NSNumber)?.doubleValue ?? d }
     func on(_ k: String) -> Bool { (fx[k] as? NSNumber)?.boolValue ?? false }
     /// Ses ayarı: önce motora (anında), sonra web'e (kayıt için)
-    func set(_ patch: [String: Any]) {
+    func set(_ patch: [String: Any], raw: Bool = false) {
         var p = patch
         let wasAuto = on("autoPitch"), auto = (p["autoPitch"] as? Bool) ?? wasAuto
-        if auto && p["semi"] != nil && p["rate"] == nil && p["autoPitch"] == nil { p["autoPitch"] = false }
+        if raw {}
+        else if auto && p["semi"] != nil && p["rate"] == nil && p["autoPitch"] == nil { p["autoPitch"] = false }
         else if auto { p["semi"] = (1200 * log2(max(0.25, (p["rate"] as? Double) ?? num("rate", 1)))).rounded() / 100 }
         else if wasAuto && p["semi"] == nil { p["semi"] = 0.0 }
         if p["preset"] == nil { p["preset"] = "custom" }
         fxTouch = Date(); var f = fx; for (k, v) in p { f[k] = v }; fx = f; player.setFx(f)
         var w = patch; w["preset"] = p["preset"]; act("fx", [w])
     }
+}
+
+extension Store {
+    static let fxKeys = ["rate", "semi", "formant", "autoPitch", "preOn", "pre", "eqOn", "eq", "eqPreset", "rvbOn", "rvbType", "rvbMix", "echoOn", "echoTime", "echoFb", "echoMix", "tapeOn", "tapeWow", "tapeHiss", "vinylOn", "vinyl", "radioOn", "d8On", "d8Speed", "karaokeOn", "karaoke"]
+    func snapshot() -> Data { (try? JSONSerialization.data(withJSONObject: fx.filter { Store.fxKeys.contains($0.key) })) ?? Data() }
+    func apply(_ p: MyPreset) { guard var f = (try? JSONSerialization.jsonObject(with: p.data)) as? [String: Any] else { return }; f["preset"] = "my-" + p.id; set(f, raw: true) }
 }
 
 enum Haptic {
