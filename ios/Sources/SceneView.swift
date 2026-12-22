@@ -4,6 +4,7 @@ import WebKit
 
 final class SceneWeb: NSObject, WKNavigationDelegate {
     static let home = SceneWeb(), player = SceneWeb()
+    static var scrolledAway = false
     let web: WKWebView
     private var loaded = false
     private override init() {
@@ -30,10 +31,10 @@ final class SceneSlot: UIView {
         super.didMoveToWindow(); timer?.invalidate(); timer = nil
         guard window != nil else { return }
         who.web.frame = bounds; who.web.autoresizingMask = [.flexibleWidth, .flexibleHeight]; addSubview(who.web); was = true
-        let t = Timer(timeInterval: 0.06, repeats: true) { [weak self] _ in self?.beat() }; RunLoop.main.add(t, forMode: .common); timer = t
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.beat() }; RunLoop.main.add(t, forMode: .common); timer = t
     }
     private func beat() {       // Fernsehturm çalan şarkının vuruşuyla parlar
-        let s = Store.shared; if who === SceneWeb.home { if s.showPlayer != hid { hid = s.showPlayer; who.run("window.PAUSE=\(hid)") }; if hid { return } }
+        let s = Store.shared; if who === SceneWeb.home { let h = s.showPlayer || SceneWeb.scrolledAway; if h != hid { hid = h; who.run("window.PAUSE=\(hid)") }; if hid { return } }
         guard s.playing || was, UIApplication.shared.applicationState == .active else { return }; was = s.playing
         let l: [Float] = s.player.levels(); let all: Float = l.reduce(Float(0), +) * 0.5
         who.run(String(format: "LV(%@,%.3f,%.3f)", s.playing ? "true" : "false", Double(l[0]), Double(all)))
@@ -64,6 +65,6 @@ struct SceneLabel: View {
 struct PlayerScene: View { var body: some View { SceneRep(who: .player).allowsHitTesting(false).accessibilityHidden(true) } }
 extension View {
     @ViewBuilder func follow(_ p: ScrollPos) -> some View {
-        if #available(iOS 18.0, *) { onScrollGeometryChange(for: CGFloat.self) { ($0.contentOffset.y + $0.contentInsets.top).rounded() } action: { _, y in if min(400, max(0, y)) != p.y { p.y = min(400, max(0, y)) } } } else { self }
+        if #available(iOS 18.0, *) { onScrollGeometryChange(for: CGFloat.self) { ($0.contentOffset.y + $0.contentInsets.top).rounded() } action: { _, y in if min(400, max(0, y)) != p.y { p.y = min(400, max(0, y)); SceneWeb.scrolledAway = p.y > 230 } } } else { self }
     }
 }

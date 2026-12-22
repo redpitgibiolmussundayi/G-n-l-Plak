@@ -73,7 +73,7 @@ struct PlayerView: View {
             }
         }
         .foregroundStyle(.white)
-        .background { ZStack { Color.bg; if let s = s, let i = Covers.shared.image(s, small: true) { Image(uiImage: i).resizable().scaledToFill().blur(radius: 70, opaque: true).saturation(1.4).opacity(0.6) } else { LinearGradient(colors: [Color(red: 0.36, green: 0.13, blue: 0.2), .bg], startPoint: .top, endPoint: .bottom) }; Color.black.opacity(0.25) }.ignoresSafeArea() }
+        .background { ZStack { Color.bg; if let s = s, let i = Covers.shared.blurred(s) { Image(uiImage: i).resizable().interpolation(.high).scaledToFill().opacity(0.6) } else { LinearGradient(colors: [Color(red: 0.36, green: 0.13, blue: 0.2), .bg], startPoint: .top, endPoint: .bottom) }; Color.black.opacity(0.25) }.ignoresSafeArea() }
         .sheet(isPresented: $queue) { QueueView().environmentObject(store).tint(.neon).presentationDetents([.medium, .large]).preferredColorScheme(.dark) }
         .sheet(isPresented: $config) { DeskConfig().environmentObject(store).tint(.neon).preferredColorScheme(.dark) }
     }
@@ -141,7 +141,7 @@ struct Scrubber: View {
                     Button { step(zoom * 2, maxZoom) } label: { Image(systemName: "plus.magnifyingglass").frame(width: 46, height: 34).contentShape(Rectangle()) }.disabled(zoom >= maxZoom).opacity(zoom >= maxZoom ? 0.35 : 1).accessibilityLabel("Dalgayı yakınlaştır")
                 }.font(.subheadline.weight(.semibold)).buttonStyle(.plain).background(.white.opacity(0.12), in: Capsule())
             }.padding(.horizontal, 28)
-            TimelineView(.animation(minimumInterval: near ? 1.0 / 60 : 0.2, paused: !store.playing && drag == nil)) { _ in
+            TimelineView(.animation(minimumInterval: near ? 1.0 / 30 : 0.25, paused: !store.playing && drag == nil)) { _ in
                 let p = drag ?? store.player.pos(), r = max(0.25, store.num("rate", 1))
                 VStack(spacing: 6) {
                     Canvas { c, sz in draw(c, sz, p: p, d: d, vis: vis, near: near) }

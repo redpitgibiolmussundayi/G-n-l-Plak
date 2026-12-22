@@ -1,6 +1,7 @@
 // Web tarafındaki arşiv, liste ve ayarların Swift ekranları için aynası.
 import SwiftUI
 import UIKit
+import CoreImage
 
 struct Song: Codable, Identifiable, Equatable {
     var id: String, title: String, artist: String, album: String, year: String
@@ -84,6 +85,8 @@ final class Store: ObservableObject {
         fxSync?.cancel(); let w = DispatchWorkItem { [weak self] in self?.act("fxSync") }; fxSync = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: w); return false
     }
     private var fxSync: DispatchWorkItem?
+    private var fxOut: [String: Any] = [:]
+    private var fxTimer: Timer?
     func setWave(_ id: String, _ w: [Float]) {
         let k = 8; guard w.count > k * 4 else { wave = []; return }      // saniyede 50 değer: yakınlaştırınca da ayrıntı var
         let n = w.count / k; var o = [Float](repeating: 0, count: n); for i in 0..<n { var e: Float = 0; for j in 0..<k { e += w[i * k + j] * w[i * k + j] }; o[i] = sqrt(e / Float(k)) }
@@ -97,6 +100,7 @@ final class Store: ObservableObject {
 
     // MARK: Swift -> web
     func act(_ name: String, _ args: [Any] = []) {
+        if name != "fx" { flushFx() }      // şarkı değişmeden önce son ayar yerine ulaşsın
         guard let d = try? JSONSerialization.data(withJSONObject: args), let j = String(data: d, encoding: .utf8) else { return }
         let c = "window.gpUI && gpUI.act('\(name)', \(j))"
         if ready { js(c) } else { pending.append(c); goHome() }
@@ -106,6 +110,8 @@ final class Store: ObservableObject {
     func step(_ d: Int) { Haptic.light(); if now.radio { act("step", [d]) } else { player.step(d) } }
     func num(_ k: String, _ d: Double = 0) -> Double { (fx[k] as? NSNumber)?.doubleValue ?? d }
     func on(_ k: String) -> Bool { (fx[k] as? NSNumber)?.boolValue ?? false }
+    /// Kaydırırken web'e saniyede en çok 7 kez haber ver
+    func flushFx() { fxTimer?.invalidate(); fxTimer = nil; guard !fxOut.isEmpty else { return }; let w = fxOut; fxOut = [:]; act("fx", [w]) }
     /// Ses ayarı: önce motora (anında), sonra web'e (kayıt için)
     func set(_ patch: [String: Any], raw: Bool = false) {
         var p = patch
@@ -116,7 +122,8 @@ final class Store: ObservableObject {
         else if wasAuto && p["semi"] == nil { p["semi"] = 0.0 }
         if p["preset"] == nil { p["preset"] = "custom" }
         fxTouch = Date(); var f = fx; for (k, v) in p { f[k] = v }; fx = f; player.setFx(f)
-        var w = patch; w["preset"] = p["preset"]; act("fx", [w])
+        for (k, v) in patch { fxOut[k] = v }; fxOut["preset"] = p["preset"]
+        if fxTimer == nil { fxTimer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: false) { [weak self] _ in self?.flushFx() } }
     }
 }
 
@@ -133,6 +140,17 @@ enum Haptic {
 }
 
 final class Covers {
+    private static let ci = CIContext(options: [.cacheIntermediates: false])
+    private let soft = NSCache<NSString, UIImage>()
+    /// arka plan için bir kez bulanıklaştırılmış küçük kapak (canlı blur her karede GPU yiyordu)
+    func blurred(_ s: Song) -> UIImage? {
+        guard let i = image(s, small: true) else { return nil }
+        let k = (s.id + s.cover) as NSString; if let b = soft.object(forKey: k) { return b }
+        guard let c = CIImage(image: i) else { return nil }
+        let e = c.extent, o = c.clampedToExtent().applyingGaussianBlur(sigma: Double(e.width) * 0.16).applyingFilter("CIColorControls", parameters: ["inputSaturation": 1.4]).cropped(to: e)
+        guard let g = Covers.ci.createCGImage(o, from: e) else { return nil }
+        let u = UIImage(cgImage: g); soft.setObject(u, forKey: k); return u
+    }
     static let shared = Covers()
     private let mem = NSCache<NSString, UIImage>(); private var asked = Set<String>(); private let dir: URL
     init() { dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("kapak", isDirectory: true); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }

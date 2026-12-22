@@ -4,7 +4,7 @@
 .frame{position:absolute;top:0;height:max(100vh,calc(100vw*941/1672));width:max(100vw,calc(100vh*1672/941));left:64%;transform:translateX(-64%)}
 .frame>*{position:absolute;inset:0;width:100%;height:100%}img{object-fit:cover;opacity:0;transition:opacity 1.2s}.wet .rainveil{background:rgba(12,16,26,.18)}</style></head>
 <body><div class="scene" id="scene"><div class="frame"><img id="sceneA" alt=""><img id="sceneB" alt=""><canvas id="sky"></canvas><span class="rainveil"></span></div></div><script>
-const NATIVE_UI = false, $ = id => document.getElementById(id), esc = x => x, mem = {};
+const NATIVE_UI = false, natTouch = 0, $ = id => document.getElementById(id), esc = x => x, mem = {};
 const LS = { get: (k, d) => k in mem ? mem[k] : d, set: (k, v) => { mem[k] = v; } };
 const Engine = { playing: false }; let _b = 0, _e = 0, _avg = 0.1;
 const Wave = { beat: () => _b, energy: () => _e };
@@ -65,7 +65,7 @@ const Scene = (() => {
 
   /* ---------- Canlı katman (resim koordinatlarında çizilir) ---------- */
   const cv = $('sky'), g = cv.getContext('2d');
-  cv.width = IW; cv.height = IH;
+  cv.width = IW / 2; cv.height = IH / 2; g.scale(0.5, 0.5);   // yarı çözünürlük: telefonu yormaz
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let wide = matchMedia('(min-width:920px)').matches, sceneH = 400;
   matchMedia('(min-width:920px)').addEventListener('change', e => wide = e.matches);
@@ -340,9 +340,10 @@ const Scene = (() => {
   }
   function frame(t) {
     if (!running) return;
+    if (NATIVE_UI && Date.now() - natTouch > 20000) { running = false; return; }
     requestAnimationFrame(frame);
     if (document.hidden || window.PAUSE || $('scene').hidden) return;
-    if (t - last < 40) return; // ~25 fps yeter, pil dostu
+    if (t - last < 60) return; // ~25 fps yeter, pil dostu
     if (!wide && window.scrollY > sceneH) { last = t; return; }
     const dt = last ? Math.min(80, t - last) : 33; last = t;
     g.clearRect(0, 0, IW, IH);
@@ -409,7 +410,7 @@ const Scene = (() => {
   }
   function setRun() {
     const sc = cur && SCENES[cur];
-    const need = !reduce && sc && (sc.night || sc.dusk || kind === 'rain' || kind === 'storm' || kind === 'snow' || kind === 'fog' || (force && Date.now() < forceUntil) || movers.length > 0);
+    const need = !reduce && !(NATIVE_UI && Date.now() - natTouch > 20000) && sc && (sc.night || sc.dusk || kind === 'rain' || kind === 'storm' || kind === 'snow' || kind === 'fog' || (force && Date.now() < forceUntil) || movers.length > 0);
     if (need && !running) { running = true; last = 0; requestAnimationFrame(frame); }
     else if (!need && running) { running = false; g.clearRect(0, 0, IW, IH); }
     if (reduce) { g.clearRect(0, 0, IW, IH); const T = cur && META.t[cur]; if (T && sc && (sc.night || sc.dusk)) { g.fillStyle = 'rgb(255,60,60)'; g.fillRect(T[0] - 1, T[1] - 1, 2, 2); g.fillRect(T[4] - 1, T[5] - 1, 2, 2); } }
@@ -464,6 +465,7 @@ const Scene = (() => {
     get artUrl() { return curFile; }, get beatOn() { return beatOn; }, lifeTest(k) { if (NATIVE_UI) nui('sceneLife', k); spawn(k); }, get lifeOn() { return lifeOn; }, setLife(v) { lifeOn = v; LS.set('gp-life', v); if (!v) { movers = []; setRun(); } },
     preview(k) { force = k; forceUntil = Date.now() + 60000; sparks = []; nextBurst = 0; setRun(); setTimeout(setRun, 60500); }, get special() { return special(); }, setBeat(v) { beatOn = v; LS.set('gp-beat', v); },
     // IPA: aynı manzara Swift ekranlarının içindeki manzara.html'de çalışır, ayarlar buradan gider
+    wake() { setRun(); },
     state() { return { mode, wxOn, wx, lifeOn, beatOn, force: Date.now() < forceUntil ? force : null, forceUntil, label: label.t || '' }; },
     sync(o) { mode = o.mode; wxOn = o.wxOn; if (o.wx) wx = o.wx; beatOn = o.beatOn; if (lifeOn && !o.lifeOn) movers = []; lifeOn = o.lifeOn; if (o.force) { if (force !== o.force) { sparks = []; nextBurst = 0; } force = o.force; } forceUntil = o.forceUntil || 0; apply(); },
     describe() { const i = info(); return `Stuttgart'ta şu an ${i.season}, ${i.scene}${i.wx ? ', hava ' + i.wx : ''}. Bugün gün doğumu ${i.rise}, batımı ${i.set}. Ay %${i.moon} dolu.`; }

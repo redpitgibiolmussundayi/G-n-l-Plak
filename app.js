@@ -4,15 +4,17 @@
 
 /* ================= Yardımcılar ================= */
 const C = window.GP_CONFIG || {};
-const VERSION = 101;
+const VERSION = 102;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); };
 const num = (v, d = 2) => v.toFixed(d).replace('.', ',').replace('-', '−');
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const norm = s => String(s || '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD')
+const normRaw = s => String(s || '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD')
   .replace(/[̀-ͯ]/g, '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/\b(feat|ft)\b.*$/, '')
   .replace(/\b(remaster(ed)?|live|canli|official|video|audio|klip)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+const normMemo = new Map();   // aynı adlar binlerce kez soruluyor (liste eşleştirme): sonucu sakla
+const norm = s => { s = String(s || ''); let v = normMemo.get(s); if (v === undefined) { if (normMemo.size > 20000) normMemo.clear(); normMemo.set(s, v = normRaw(s)); } return v; };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -23,6 +25,7 @@ const IOSAPP = document.documentElement.classList.contains('ios-app');
 const NATIVE_UI = IOSAPP && !!(window.gpNative && gpNative.audio >= 3);   // IPA 3+: arşiv, listeler ve çalma ekranı Swift
 const nui = (k, v) => { try { window.webkit.messageHandlers.gp.postMessage({ t: 'ui', k, v }); } catch (e) {} };
 if (NATIVE_UI) document.documentElement.classList.add('native-ui');
+let natTouch = Date.now(); if (NATIVE_UI) ['pointerdown', 'scroll'].forEach(e => addEventListener(e, () => { const was = Date.now() - natTouch > 20000; natTouch = Date.now(); if (was) Scene.wake(); }, { passive: true, capture: true }));
 let hapT = 0;
 function hap(k) { if (!IOSAPP) return; const now = Date.now(); if (k === 'select' && now - hapT < 35) return; hapT = now; try { window.webkit.messageHandlers.gp.postMessage({ t: 'hap', k: k || 'light' }); } catch (e) {} }
 function toast(msg, ms) { if (NATIVE_UI) return nui('toast', String(msg)); const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, ms || 2800); }
@@ -1708,6 +1711,7 @@ const Scene = (() => {
   }
   function frame(t) {
     if (!running) return;
+    if (NATIVE_UI && Date.now() - natTouch > 20000) { running = false; return; }
     requestAnimationFrame(frame);
     if (document.hidden || $('scene').hidden) return;
     if (t - last < 40) return; // ~25 fps yeter, pil dostu
@@ -1777,7 +1781,7 @@ const Scene = (() => {
   }
   function setRun() {
     const sc = cur && SCENES[cur];
-    const need = !reduce && sc && (sc.night || sc.dusk || kind === 'rain' || kind === 'storm' || kind === 'snow' || kind === 'fog' || (force && Date.now() < forceUntil) || movers.length > 0);
+    const need = !reduce && !(NATIVE_UI && Date.now() - natTouch > 20000) && sc && (sc.night || sc.dusk || kind === 'rain' || kind === 'storm' || kind === 'snow' || kind === 'fog' || (force && Date.now() < forceUntil) || movers.length > 0);
     if (need && !running) { running = true; last = 0; requestAnimationFrame(frame); }
     else if (!need && running) { running = false; g.clearRect(0, 0, IW, IH); }
     if (reduce) { g.clearRect(0, 0, IW, IH); const T = cur && META.t[cur]; if (T && sc && (sc.night || sc.dusk)) { g.fillStyle = 'rgb(255,60,60)'; g.fillRect(T[0] - 1, T[1] - 1, 2, 2); g.fillRect(T[4] - 1, T[5] - 1, 2, 2); } }
@@ -1832,6 +1836,7 @@ const Scene = (() => {
     get artUrl() { return curFile; }, get beatOn() { return beatOn; }, lifeTest(k) { if (NATIVE_UI) nui('sceneLife', k); spawn(k); }, get lifeOn() { return lifeOn; }, setLife(v) { lifeOn = v; LS.set('gp-life', v); if (!v) { movers = []; setRun(); } },
     preview(k) { force = k; forceUntil = Date.now() + 60000; sparks = []; nextBurst = 0; setRun(); setTimeout(setRun, 60500); }, get special() { return special(); }, setBeat(v) { beatOn = v; LS.set('gp-beat', v); },
     // IPA: aynı manzara Swift ekranlarının içindeki manzara.html'de çalışır, ayarlar buradan gider
+    wake() { setRun(); },
     state() { return { mode, wxOn, wx, lifeOn, beatOn, force: Date.now() < forceUntil ? force : null, forceUntil, label: label.t || '' }; },
     sync(o) { mode = o.mode; wxOn = o.wxOn; if (o.wx) wx = o.wx; beatOn = o.beatOn; if (lifeOn && !o.lifeOn) movers = []; lifeOn = o.lifeOn; if (o.force) { if (force !== o.force) { sparks = []; nextBurst = 0; } force = o.force; } forceUntil = o.forceUntil || 0; apply(); },
     describe() { const i = info(); return `Stuttgart'ta şu an ${i.season}, ${i.scene}${i.wx ? ', hava ' + i.wx : ''}. Bugün gün doğumu ${i.rise}, batımı ${i.set}. Ay %${i.moon} dolu.`; }
@@ -2088,7 +2093,7 @@ const Tape = (() => {
       if (!$('cTitle').getComputedTextLength()) label = ''; // görünmezken ölçülemez, görünür olunca yeniden sığdır
     },
     spin(dSec) { if (reduce) return; const [rl, rr] = radii(), v = dSec * 46; aL += v / rl * 57.3; aR += v / rr * 57.3; frame(performance.now()); },
-    sync() { const want = Engine.playing; if (want && !run) { run = true; last = 0; requestAnimationFrame(frame); } else if (!want) { run = false; frame(performance.now()); } }
+    sync() { const want = Engine.playing && !NATIVE_UI; if (want && !run) { run = true; last = 0; requestAnimationFrame(frame); } else if (!want) { run = false; frame(performance.now()); } }
   };
 })();
 
@@ -6187,9 +6192,9 @@ if (NATIVE_UI) window.gpUI = (() => {
   wrap(UI, 'now', soon); wrap(UI, 'busy', x => { busy = x || ''; soon(); }); wrap(UI, 'lib', dataSoon); wrap(UI, 'lists', dataSoon);
   const mo = new MutationObserver(soon); mo.observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   const A = {
-    view(v) { setView(v, true); }, play(id, q) { playSong(id, q); }, jump(id) { Q.drop && Q.drop(id); playSong(id); }, toggle, step(d) { step(d); },
+    view(v) { natTouch = Date.now(); setView(v, true); Scene.wake(); }, play(id, q) { playSong(id, q); }, jump(id) { Q.drop && Q.drop(id); playSong(id); }, toggle, step(d) { step(d); },
     shuffle(v) { App.prefs.shuffle = !!v; App.savePrefs(); UI.modes(); UI.now(); Engine.prepNear && Engine.prepNear(); }, repeat() { $('repeat').onclick(); Engine.prepNear && Engine.prepNear(); },
-    fx(p) { Engine.setFx(p); renderFx(); }, fxSync() { Engine.refresh(); }, preset(id) { const b = $('modes').querySelector('[data-preset="' + id + '"]'); if (b) b.click(); Engine.refresh(); },
+    fx(p) { Engine.setFx(p); clearTimeout(A.rt); A.rt = setTimeout(renderFx, 400); }, fxSync() { Engine.refresh(); }, preset(id) { const b = $('modes').querySelector('[data-preset="' + id + '"]'); if (b) b.click(); Engine.refresh(); },
     playNext(id) { Q.playNext(id); Engine.prepNear && Engine.prepNear(); }, addQueue(id) { Q.add(id); Engine.prepNear && Engine.prepNear(); }, export: id => openExport(id), skin: id => Skin.open(id), webEdit: id => openEdit(id), delete: id => deleteSong(id),
     async edit(id, m, img) { const s = App.byId(id); if (!s) return; Object.assign(s, m, { updated: Date.now() }); if (img) { s.cover = new Blob([unb64(img)], { type: 'image/jpeg' }); s.coverUrl = null; Img.drop(id); } await DB.song(s); Cloud.pushMeta(s, !!img); UI.lib(); UI.lists(); UI.now(); if (id === App.curId) Media.meta(); toast('Kaydedildi'); },
     radio() { Radio.start(); }, sleep(m) { Sleep.set(m); soon(); }, songFx(v) { SongFx.set(!!v); soon(); }, forget: id => SongFx.forget(id), chat() { openSheet('chatSheet'); AI.render(); }, spotify() { Spotify.connected ? openSpImport() : Spotify.login(); },
@@ -6201,7 +6206,7 @@ if (NATIVE_UI) window.gpUI = (() => {
   };
   if (App.view !== 'acct') { try { setView('acct', true); } catch (e) {} }   // Swift ekranları öndeyken web listesi çizilmesin
   Engine.refresh(); dataSoon(); soon();
-  setInterval(() => { if (!document.hidden) { soon(); dataSoon(); } }, 3000);
+  setInterval(() => { if (!document.hidden) soon(); }, 3000); setInterval(() => { if (!document.hidden) dataSoon(); }, 60000);
   return { act(n, a) { try { const r = A[n] && A[n](...(a || [])); if (r && r.catch) r.catch(e => Engine.log(n + ': ' + e.message)); } catch (e) { Engine.log(n + ': ' + e.message); } }, now, data, dev: { App, DB, UI, LS, setView, nui } };
 })();
 })();
