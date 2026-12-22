@@ -1,0 +1,12 @@
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+DURUM ["dur": 40.0, "id": "ci6", "key": "ci6-7056044", "pos": 15.384013605442178, "playing": false] seviye [0.0, 0.0, 0.0, 0.0] sarki 9 hazir true
+DURUM ["pos": 0.64, "key": "ci6-7056044", "dur": 40.0, "playing": true, "id": "ci6"] seviye [0.07201135, 0.13443103, 0.07201137, 0.13443023] sarki 9 hazir true
+DURUM ["pos": 2.506666666666667, "playing": true, "id": "ci6", "key": "ci6-7056044", "dur": 40.0] seviye [0.028411783, 0.055991065, 0.028411616, 0.055954576] sarki 9 hazir true
+DURUM ["id": "ci6", "dur": 40.0, "playing": true, "key": "ci6-7056044", "pos": 4.490657596371882] seviye [0.049352102, 0.10403956, 0.049346592, 0.104014926] sarki 9 hazir true
+DURUM ["key": "ci6-7056044", "playing": true, "pos": 6.495986394557823, "dur": 40.0, "id": "ci6"] seviye [0.05895595, 0.096163206, 0.058956124, 0.09617395] sarki 9 hazir true
+DURUM ["id": "ci6", "dur": 40.0, "playing": true, "key": "ci6-7056044", "pos": 8.490657596371882] seviye [0.051002763, 0.09300253, 0.05100284, 0.093006276] sarki 9 hazir true
+DURUM ["pos": 10.485328798185941, "id": "ci6", "dur": 40.0, "key": "ci6-7056044", "playing": true] seviye [0.017916461, 0.035725504, 0.017916445, 0.035690553] sarki 9 hazir true
+DURUM ["key": "ci6-7056044", "playing": true, "pos": 12.490657596371882, "dur": 40.0, "id": "ci6"] seviye [0.032212406, 0.057471342, 0.032212604, 0.057497147] sarki 9 hazir true
+DURUM ["pos": 14.495986394557823, "id": "ci6", "dur": 40.0, "key": "ci6-7056044", "playing": true] seviye [0.052690662, 0.097598515, 0.052690834, 0.097589925] sarki 9 hazir true
+DURUM ["id": "ci6", "key": "ci6-7056044", "pos": 16.490657596371882, "dur": 40.0, "playing": true] seviye [0.047903594, 0.089348204, 0.047903616, 0.08932951] sarki 9 hazir true
+DURUM ["dur": 40.0, "playing": true, "id": "ci6", "pos": 18.495986394557825, "key": "ci6-7056044"] seviye [0.039358925, 0.0701318, 0.039358936, 0.070130505] sarki 9 hazir true
