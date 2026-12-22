@@ -14,7 +14,7 @@ shot() { n=$1; w=$2; shift 2; xcrun simctl terminate $DEV com.erenguler.gonulpla
 SIMCTL_CHILD_GP_SEED=$PWD/ci/ekle.js shot 1-arsiv 45
 export SIMCTL_CHILD_GP_SEED=$PWD/ci/cal.js
 shot 2-mini 16; sed 's#//PLAYER#nui("player",1);#' ci/cal.js > /tmp/cal2.js; export SIMCTL_CHILD_GP_SEED=/tmp/cal2.js
-SIMCTL_CHILD_GP_ZOOM=6 shot 3-player 16; shot 4-ses 17 -ses; shot 4b-ayar 17 -ayar; shot 4c-kapak 17 -calmaEkrani kapak
+SIMCTL_CHILD_GP_ZOOM=6 shot 3-player 16; shot 4-ses 17 -ses; shot 4b-ayar 17 -ayar; shot 4c-kapak 28 -calmaEkrani kapak; shot 4d-kapak 24 -calmaEkrani kapak; xcrun simctl spawn $DEV launchctl list | grep -i gonul; sleep 5
 export SIMCTL_CHILD_GP_SEED=$PWD/ci/cal.js; sed 's#//PLAYER#nui("tab","lists");#' ci/cal.js > /tmp/cal3.js; SIMCTL_CHILD_GP_SEED=/tmp/cal3.js shot 5-listeler 15
 sed 's#//PLAYER#nui("tab","acct");#' ci/cal.js > /tmp/cal4.js; SIMCTL_CHILD_GP_SEED=/tmp/cal4.js shot 6-ben 15
 cp ~/Library/Logs/DiagnosticReports/GonulPlak* $OUT/ 2>/dev/null
