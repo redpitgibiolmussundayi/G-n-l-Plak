@@ -59,7 +59,7 @@ jobs:
             --latest
 
       - name: Simülatörde dene
-        if: github.event_name == 'workflow_dispatch'   # yalnızca elle istenince; IPA bunu beklemez
+        if: github.ref == 'refs/heads/ipa3'   # yalnızca deneme dalında; yayın bunu beklemez
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
