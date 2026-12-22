@@ -1810,12 +1810,13 @@ const Scene = (() => {
     if (typeof Media !== 'undefined') Media.meta();
   }
   function label() {
-    const el = $('wx'); if (!el) return;
+    const el = $('wx'); if (!el && !NATIVE_UI) return;
     const parts = [];
     if (wxOn && wx) parts.push(wx.t + '°');
     const k = wxKind();
     if (k && k !== 'clear') parts.push(WX(wx.code)[1] + (cur && SCENES[cur].night ? ' gece' : ''));
     else if (cur && mode !== 'off') parts.push(moonOn ? 'dolunay' : SCENES[cur].n);
+    label.t = parts.join(' · '); if (!el) return;
     el.innerHTML = '<small>Stuttgart</small>' + esc(parts.join(' · ') || 'sevdası');
   }
   function info() {
@@ -1828,8 +1829,11 @@ const Scene = (() => {
     get mode() { return mode; }, get wxOn() { return wxOn; }, get wxKind() { return wxKind(); },
     setMode(m) { mode = m; LS.set('gp-scene', m); curFile = null; apply(); },
     setWx(v) { wxOn = v; LS.set('gp-wx-on', v); if (v) fetchWx(true); apply(); },
-    get artUrl() { return curFile; }, get beatOn() { return beatOn; }, lifeTest(k) { spawn(k); }, get lifeOn() { return lifeOn; }, setLife(v) { lifeOn = v; LS.set('gp-life', v); if (!v) { movers = []; setRun(); } },
+    get artUrl() { return curFile; }, get beatOn() { return beatOn; }, lifeTest(k) { if (NATIVE_UI) nui('sceneLife', k); spawn(k); }, get lifeOn() { return lifeOn; }, setLife(v) { lifeOn = v; LS.set('gp-life', v); if (!v) { movers = []; setRun(); } },
     preview(k) { force = k; forceUntil = Date.now() + 60000; sparks = []; nextBurst = 0; setRun(); setTimeout(setRun, 60500); }, get special() { return special(); }, setBeat(v) { beatOn = v; LS.set('gp-beat', v); },
+    // IPA: aynı manzara Swift ekranlarının içindeki manzara.html'de çalışır, ayarlar buradan gider
+    state() { return { mode, wxOn, wx, lifeOn, beatOn, force: Date.now() < forceUntil ? force : null, forceUntil, label: label.t || '' }; },
+    sync(o) { mode = o.mode; wxOn = o.wxOn; if (o.wx) wx = o.wx; beatOn = o.beatOn; if (lifeOn && !o.lifeOn) movers = []; lifeOn = o.lifeOn; if (o.force) { if (force !== o.force) { sparks = []; nextBurst = 0; } force = o.force; } forceUntil = o.forceUntil || 0; apply(); },
     describe() { const i = info(); return `Stuttgart'ta şu an ${i.season}, ${i.scene}${i.wx ? ', hava ' + i.wx : ''}. Bugün gün doğumu ${i.rise}, batımı ${i.set}. Ay %${i.moon} dolu.`; }
   };
 })();
@@ -6168,6 +6172,7 @@ if (NATIVE_UI) window.gpUI = (() => {
     const R = typeof Radio !== 'undefined' && Radio.on, c = document.documentElement.classList;
     put('now', { cur: App.curId || '', loading: App.loadingId || '', busy, shuffle: !!App.prefs.shuffle, repeat: App.prefs.repeat || 'off', radio: !!R, radioText: R && $('fmCardSub') ? $('fmCardSub').textContent : '',
       sleep: Sleep.left || 0, songFx: SongFx.on, connected: !!Spotify.connected, next: next(), mine: Q.items.filter(id => App.byId(id)), view: App.view, full: App.view === 'pool' && c.contains('game-full') && !c.contains('game-nav') });
+    put('scene', Scene.state());
     put('raise', [...document.querySelectorAll('.sheet, #fm')].some(e => !e.hidden));
   }
   function data() {

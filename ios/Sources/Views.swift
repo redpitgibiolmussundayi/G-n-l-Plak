@@ -116,6 +116,7 @@ struct LibraryView: View {
     @State private var picking = false
     @State private var del: Song?
     @AppStorage("sirala") private var sort = "added"
+    @State private var pos = ScrollPos()
     private var shown: [Song] {
         let tr = Locale(identifier: "tr_TR"), n = q.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: tr)
         var l = n.isEmpty ? store.songs : store.songs.filter { ($0.title + " " + $0.artist + " " + $0.album).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: tr).contains(n) }
@@ -132,6 +133,7 @@ struct LibraryView: View {
             let list = shown
             List {
                 if q.isEmpty {
+                    if store.sceneOn && !store.songs.isEmpty { SceneLabel().frame(maxWidth: .infinity, minHeight: SceneHeader.space, alignment: .bottomLeading).listRowSeparator(.hidden).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16)) }
                     if !store.songs.isEmpty {
                         HStack(spacing: 12) {
                             big("Çal", "play.fill") { if let f = list.first { store.act("shuffle", [false]); store.play(f.id, list.map(\.id)) } }
@@ -155,7 +157,8 @@ struct LibraryView: View {
                 }
                 if !store.songs.isEmpty && q.isEmpty { Text("\(store.songs.count) şarkı").font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity).listRowSeparator(.hidden).listRowBackground(Color.clear) }
             }
-            .listStyle(.plain).scrollContentBackground(.hidden).background(Color.bg)
+            .listStyle(.plain).scrollContentBackground(.hidden).follow(pos)
+            .background { ZStack(alignment: .top) { Color.bg; SceneHeader(pos: pos, dim: !q.isEmpty) }.ignoresSafeArea() }
             .overlay {
                 if store.songs.isEmpty { if store.ready { ContentUnavailableView { Label("Arşivin boş", systemImage: "music.note") } description: { Text("Dosyalar'dan şarkı ekle ya da Ben sekmesinden yedeğini geri yükle.") } actions: { Button("Şarkı ekle") { picking = true }.buttonStyle(.borderedProminent) } } else { ProgressView() } }
                 else if list.isEmpty { ContentUnavailableView.search(text: q) }
@@ -190,14 +193,16 @@ enum Importer {     // dosyayı parça parça web arşivine aktarır
 // MARK: listeler
 struct ListsView: View {
     @EnvironmentObject var store: Store
+    @State private var pos = ScrollPos()
     var body: some View {
         NavigationStack {
             ScrollView {
+                if store.sceneOn && !store.lists.isEmpty { SceneLabel().frame(maxWidth: .infinity, minHeight: SceneHeader.space, alignment: .bottomLeading).padding(.horizontal, 16) }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 20) {
                     ForEach(store.lists) { l in NavigationLink(value: l.id) { VStack(alignment: .leading, spacing: 6) { ListArt(list: l).aspectRatio(1, contentMode: .fit); Text(l.name).font(.subheadline.weight(.medium)).lineLimit(1); Text("\(l.rows.filter { $0.id != nil }.count)/\(l.rows.count) şarkı").font(.caption).foregroundStyle(.secondary) } }.buttonStyle(.plain) }
                 }.padding(16)
             }
-            .background(Color.bg)
+            .follow(pos).background { ZStack(alignment: .top) { Color.bg; SceneHeader(pos: pos) }.ignoresSafeArea() }
             .overlay { if store.lists.isEmpty { ContentUnavailableView { Label("Liste yok", systemImage: "square.stack") } description: { Text("Spotify listelerini buraya aktarabilirsin.") } actions: { Button("Spotify'dan aktar") { store.act("spotify") }.buttonStyle(.borderedProminent) } } }
             .navigationTitle("Listeler")
             .navigationDestination(for: String.self) { ListDetail(id: $0) }

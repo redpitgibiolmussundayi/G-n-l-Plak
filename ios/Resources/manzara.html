@@ -1,0 +1,474 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+.scene{position:fixed;inset:0;overflow:hidden;-webkit-mask-image:linear-gradient(#000 66%,transparent 99%)}
+.frame{position:absolute;top:0;height:max(100vh,calc(100vw*941/1672));width:max(100vw,calc(100vh*1672/941));left:64%;transform:translateX(-64%)}
+.frame>*{position:absolute;inset:0;width:100%;height:100%}img{object-fit:cover;opacity:0;transition:opacity 1.2s}.wet .rainveil{background:rgba(12,16,26,.18)}</style></head>
+<body><div class="scene" id="scene"><div class="frame"><img id="sceneA" alt=""><img id="sceneB" alt=""><canvas id="sky"></canvas><span class="rainveil"></span></div></div><script>
+const NATIVE_UI = false, $ = id => document.getElementById(id), esc = x => x, mem = {};
+const LS = { get: (k, d) => k in mem ? mem[k] : d, set: (k, v) => { mem[k] = v; } };
+const Engine = { playing: false }; let _b = 0, _e = 0, _avg = 0.1;
+const Wave = { beat: () => _b, energy: () => _e };
+function LV(p, a, e) { Engine.playing = p; if (a > _avg * 1.18 && a > 0.02) _b = 1; else _b *= 0.8; _avg = _avg * 0.94 + a * 0.06; _e = _e * 0.7 + Math.min(1, e) * 0.3; }
+const Scene = (() => {
+  const LAT = 48.7758, LNG = 9.1829, IW = 1672, IH = 941;
+  const META = {"t":{"sabah":[1195,359,400,452,958,414,446,470],"gunduz":[1197,381,428,495,962,444,484,505],"gunbatimi":[1194,358,404,465,957,414,450,475],"aksam":[1194,357,403,460,957,410,450,474],"gece":[1195,354,406,463,956,413,452,478],"kapali-sabah":[1193,350,404,461,957,413,452,475],"kapali-gunduz":[1193,350,403,465,956,413,455,476],"kapali-aksam":[1192,350,406,461,957,410,452,477],"kapali-gece":[1195,350,406,463,956,413,452,477]},"l":{"aksam":[163,559,685,551,1489,574,1587,568,407,461,1267,768,1529,638,866,577,919,589,342,672,755,772,1598,584,1300,522,1375,849,1103,806,145,714,636,592,134,709,1329,600,1271,534,674,529,1504,760,1252,532,1436,643,534,808,751,546,1101,556,879,578,1099,564,1280,622,1274,616,1332,847,1536,683,730,520,1270,636,709,560,1242,524,1269,650,1056,574,921,572,909,659,385,699,1509,643,701,590,869,671,753,872,635,614,762,519,239,736,978,813,1001,617,1003,594,1548,683,145,555,1538,543,778,567,1376,554,833,535,713,592,141,553,1465,561,1587,613,1190,504,1434,638,1001,594,745,865,1096,519,266,744,904,565,1498,583,1258,532,1473,832,424,673,711,525,166,556,927,572,1563,547,718,580,1070,769,771,775,386,567,950,753,1208,801,325,669,1508,620,754,745,773,748,507,530,1535,532,390,768,1392,587,1187,640,259,446,544,729,141,708,1349,573,1331,570,1412,568,913,608,1623,581,1492,671,427,472,227,730,397,770,530,532,758,523,419,624,1374,595,1437,521,890,600,571,704,786,552,844,551,720,739,415,705,1086,521,803,536,1249,532,1507,668,733,555,880,676,233,735,951,780,404,452,882,768,1345,814,244,615,1336,609,1077,463,573,523,1206,658,998,609,555,710,1186,821,1339,535,428,494,1049,832,1404,569,1175,804,732,553,566,733,944,806,1224,520,815,602,1432,918,707,736,647,530,562,813,1151,518,533,554,897,564,1108,516,1453,868,208,543,191,575,1206,656,1005,592,1575,539,544,810,191,565,1617,464,1379,520,364,768,469,543,1401,683,663,657,452,626,1372,562,1403,559,1460,870,1632,627,754,523,178,658,507,570,1302,876,1636,558,349,673,1224,561,825,581,1458,830,1132,529,1056,512,1504,666,1628,463,1110,542,1571,657,1594,463,1154,458,392,769,1221,827,800,559,1544,806,707,541,1231,572,1645,669,1058,604,580,526,221,607,638,531,1035,552,731,869,1122,810,1417,627,913,550,1510,536,243,443,654,543,871,548,1609,547,780,540,1573,589,1423,572,1328,606,696,592,1043,826,528,804,1066,800,1455,527,1551,530,869,676,542,809,133,621,1252,540,875,749,1379,557,139,706,885,546,1370,606,839,535,900,540,1201,824,444,711,706,552,799,523,546,809,265,454,1495,635,1568,568,770,551,211,606,1326,523,737,577,202,579,1249,536,736,554,1035,794,1298,528,999,579,1477,528,176,626,858,542,1395,515,1638,713,354,674,505,576,1626,547,1429,609,1472,623,1488,830,194,578,1185,860,1363,578,1262,834,1403,599,1549,618,735,741,1580,605,1585,608,1522,535,863,577,1193,550,1528,563,1371,568,521,725,1037,581,391,472,1489,527,842,760,1016,762,1340,883],"gece":[1379,565,1339,537,1597,568,1244,532,1136,543,1200,553,1511,600,585,540,1671,548,1151,532,1590,549,1648,559,1255,532,843,566,1330,572,830,575,1487,531,874,676,772,523,1532,541,1406,581,1586,549,1630,548,1237,526,1623,546,1341,566,1293,615,1222,521,1113,524,903,565,928,573,845,554,1001,556,1507,535,798,560,1244,536,801,538,711,527,1326,523,1056,573,1223,517,1462,526,710,563,1598,548,929,547,724,557,1554,545,1460,540,930,642,983,585,195,577,856,555,698,620,1202,579,933,645,1346,559,1426,518,1268,526,1032,559,1134,518,1154,532,1110,543,1024,557,1386,590,1332,564,1588,589,1523,531,1508,536,756,523,1285,569,816,531,616,526,193,578,1607,559,1485,631,938,539,1509,539,840,574,1608,618,626,533,1374,521,1222,563,1619,547,820,539,1393,568,1400,516,1611,559,539,546,1055,550,1579,568,1228,568,705,554,1023,550,1303,569,1610,612,820,632,745,525,1623,549,1119,561,531,533,744,523,196,578,1603,559,1499,586,637,532,1324,526,1363,604,898,546,659,528,1578,547,722,577,1407,519,723,527,933,537,712,594,1159,541,1609,549,863,572,663,531,1270,567,925,621,1404,516,794,517,1414,653,1638,545,1331,598,753,524,204,567,1305,560,1626,568,1388,563,1285,565,1485,534,1498,601,838,578,1014,609,1268,533,684,551,1627,548,1293,559,1479,530,1241,526,656,545,1378,522,1426,561,1064,551,1040,602,721,556,1661,548,1301,573,1191,562,1100,558,878,646,1614,571,828,575,1384,635,783,538,628,534,766,523,1319,577,1476,529,1544,560,1431,520,573,525,892,674,1266,559,1204,582,972,579,876,674,1167,576,1640,559,668,531,1310,533,1239,526,1396,562,1590,544,1535,532,1591,587,1218,553,1534,545,1127,529,1166,519,864,579,925,535,1401,561,894,658,1158,532,1587,607,915,548,1046,558,1349,523,1556,572,736,525,901,648,1388,520,1027,555,1593,570,1096,567,739,523,1501,533,1367,603,1036,558,1587,568,1439,522,876,531,899,549,881,611,1120,525,1079,561,1113,541,1233,526,1420,571,865,583,1282,529,696,558,870,544,1495,540,1133,520,1597,571,1150,520,1042,548,995,553,1185,520,919,574,823,577,927,653,788,518,1119,543,1594,548,743,555,1336,536,708,542,1094,507,891,666,639,556,877,567,769,523,1054,534,1148,532,935,642,1000,580,1616,549,650,557,1062,555,879,578,1543,533,742,525,1374,595,1591,589,773,587,719,553,1602,548,1112,577,1515,542,1431,624,1568,589,636,546,1633,657,1223,552,1242,633,1295,527,588,527,991,555,812,526,1037,582,1582,548,1406,560,1016,578,1613,550,1647,546,878,678,858,544,874,534,1134,533,663,574,830,536,848,632,934,650,1009,558,1201,577],"kapali-aksam":[1633,657,1433,651,1233,457,1653,442,1448,465,1378,461,1426,651,1248,457,1349,524,1326,462,926,766,1556,572,711,465,1515,540,173,659,415,461,1024,455,1373,556,872,476,1582,456,554,499,600,481,1519,460,967,604,217,576,1421,573,1596,442,1047,466,1540,619,736,526,1022,467,1457,462,1355,593,1137,455,1385,529,725,460,572,484,876,674,1340,566,559,484,899,802,1500,460,1197,551,455,496,1139,456,619,496,789,518,695,558,898,747,705,554,1297,530,173,666,1032,560,1409,468,667,532,1313,524,921,766,1251,458,1553,544,1220,560,699,732,1056,550,212,581,704,553,1549,454,1254,459,1008,557,1284,569,182,660,1093,458,1226,456,225,472,1396,602,1587,445,926,763,1316,462,1399,570,712,489,217,604,1427,647,1224,457,1424,462,1399,562,795,523,1344,522,920,735,694,493,212,577,427,473,1434,468,529,480,787,471,1478,624,860,564,928,643,711,722,700,714,1201,548,956,577,734,555,1288,605,1391,466,651,445,774,489,423,486,998,611,1242,622,1539,618,1126,459,652,493,1328,599,1333,462,1052,465,929,834,913,772,1048,465,705,462,192,610,518,482,898,471,1358,594,1364,466,1584,449,781,463,405,462,201,472,778,470,1593,569,921,917,1050,466,1326,600,181,479,1415,463,779,484,435,458,1194,585,895,471,1021,455,1575,445,212,620,198,664,189,686,1555,545,945,452,404,453,824,482,1587,608,460,481,1528,462,1526,462,1563,458,504,453,695,615,1511,810,1132,456,951,605,704,555,772,470,187,714,1127,457,1384,571,182,723,1240,620,1600,449,908,763,1576,570,1539,613,189,721,1593,442,816,529,1508,845,725,462,1230,526,1279,449,1504,533,1465,462,1287,568,192,601,712,491,578,482,432,459,1236,458,1024,557,1554,447,964,608,742,458,745,458,1543,448,1010,559,715,492,236,477,1117,456,1196,550,1461,466,1596,452,1313,461,1023,471,1035,452,187,461,465,456,1230,457,653,489,1176,456,485,456,1645,545,732,441,905,733,1231,456,933,642,1246,624,812,529,1027,471,664,462,198,605,1588,587,1050,464,570,487,898,772,689,735,925,817,1529,568,1597,453,672,571,1381,460,1512,455,1603,612,1237,639,1407,520,200,473,1471,465,999,581,493,473,1222,563,1212,456,459,485,1552,569,597,483,729,565,1533,533,912,726,1612,453,1511,844,1534,568,1208,522,190,663,1386,464,929,547,1207,524,1119,560,1594,589,927,777,1246,622,911,831,1532,612,920,918,1562,456,1499,586,472,459,912,734,1591,606,736,464,921,919,1485,627,1180,456,963,612,197,638,1496,457,217,573,193,605,1346,560,1551,448,1535,451,1200,551,1628,450,1588,454,797,631,1522,862,1612,549,662,464,152,557],"kapali-gece":[1308,567,201,639,709,715,199,830,651,558,1592,606,1132,520,1660,547,1598,548,1079,514,705,854,722,527,1587,607,1040,603,1191,586,890,663,1406,519,698,620,935,925,703,799,879,578,210,604,489,699,928,752,628,535,1294,528,816,532,187,746,709,763,670,568,213,577,189,734,1326,608,1441,565,934,623,504,726,1028,583,176,557,819,582,1394,569,199,592,184,811,1349,572,184,765,1339,802,203,586,195,727,887,571,183,705,1286,608,1615,549,902,671,520,670,1573,543,1643,558,179,644,1219,562,899,803,911,830,1532,861,705,738,1633,544,815,604,857,543,159,623,204,676,198,815,709,542,1590,549,852,542,1576,546,1475,625,527,706,927,729,1333,839,195,713,1400,516,505,745,1622,547,1317,824,1606,559,664,569,1269,534,1338,795,1246,623,527,727,720,827,1089,514,1533,532,942,575,173,666,931,642,1274,872,919,842,191,575,1245,625,896,676,1479,530,1270,567,212,587,1327,904,1333,565,192,720,1198,638,915,547,1119,525,182,696,1233,523,1275,526,1186,521,175,692,886,644,1327,794,928,777,1264,533,1594,589,197,712,797,619,1333,904,1284,565,1608,612,509,704,1310,844,915,834,1559,610,1561,540,708,733,184,751,1316,909,1335,819,710,564,1287,617,1037,583,698,615,217,587,1014,608,963,612,204,597,830,574,1594,548,877,567,909,821,896,719,1637,544,735,526,1318,577,191,823,1356,525,1151,519,209,576,1583,546,193,718,729,525,1383,572,1577,569,217,576,999,581,1000,617,158,556,1056,550,1610,560,1327,601,911,727,175,700,929,737,1494,535,769,524,1539,532,1329,572,926,621,1148,532,187,780,939,641,709,563,1151,533,830,536,794,517,742,555,1097,510,723,704,1541,865,684,551,183,732,701,558,1324,604,192,611,1331,598,725,527,1542,560,889,664,1626,545,1248,532,518,698,1399,570,922,925,171,707,778,524,1613,571,717,722,1264,561,1630,547,816,529,1323,536,191,752,1505,608,1405,559,1609,548,763,523,1320,800,1311,877,917,671,840,535,1323,906,1421,573,189,757,1335,537,1481,530,840,574,1250,589,182,723,930,655,1379,566,1577,564,210,578,1363,604,786,554,1407,516,845,554,1119,561,1483,535,154,557,874,534,837,535,816,526,189,868,1302,529,813,532,511,771,588,529,1207,553,1557,542,697,737,1313,524,186,616,1457,564,925,536,637,532,727,860,867,570,1064,551,1333,808,908,721,570,524,1533,571,179,708,874,571,1325,603,589,525,185,747,1373,595,1537,853,1552,883,1360,569,209,591,200,745,215,581,1099,513,1220,560,1630,545,869,673,915,830,502,702,1476,538,1587,546,1283,619,827,538,823,556,520,705,895,657,158,625]}};
+  const SCENES = {
+    sabah: { n: 'sabah' }, gunduz: { n: 'gündüz', day: true }, gunbatimi: { n: 'gün batımı' }, aksam: { n: 'akşam', dusk: true }, gece: { n: 'gece', night: true },
+    'kapali-sabah': { n: 'kapalı sabah', oc: true }, 'kapali-gunduz': { n: 'kapalı gündüz', day: true, oc: true }, 'kapali-aksam': { n: 'kapalı akşam', dusk: true, oc: true }, 'kapali-gece': { n: 'kapalı gece', night: true, oc: true }
+  };
+  const PICK = { sabah: 'Sabah', gunduz: 'Gündüz', gunbatimi: 'Gün batımı', aksam: 'Akşam', gece: 'Gece', dolunay: 'Dolunay', kapali: 'Kapalı hava' };
+  const SEASONS = { sonbahar: true };   // yeni mevsim resimleri geldikçe buraya eklenecek
+  function season(d = new Date()) {
+    const m = d.getMonth(), s = m <= 1 || m === 11 ? 'kis' : m <= 4 ? 'ilkbahar' : m <= 7 ? 'yaz' : 'sonbahar';
+    return SEASONS[s] ? s : 'sonbahar';
+  }
+  const SEASON_N = { kis: 'kış', ilkbahar: 'ilkbahar', yaz: 'yaz', sonbahar: 'sonbahar' };
+  /* Güneş hesabı (SunCalc yöntemi) */
+  const rad = Math.PI / 180, J2000 = 2451545, J0 = 0.0009;
+  const toDays = ms => ms / 864e5 - 0.5 + 2440588 - J2000, fromJ = j => (j + 0.5 - 2440588) * 864e5;
+  function sun(date) {
+    const lw = -LNG * rad, phi = LAT * rad, d = toDays(date.getTime());
+    const n = Math.round(d - J0 - lw / (2 * Math.PI)), ds = J0 + lw / (2 * Math.PI) + n;
+    const M = rad * (357.5291 + 0.98560028 * ds), C = rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+    const L = M + C + rad * 102.9372 + Math.PI, dec = Math.asin(Math.sin(L) * Math.sin(rad * 23.4397));
+    const noon = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+    const at = h => { const w = Math.acos((Math.sin(h * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec))); const set = J2000 + J0 + (w + lw) / (2 * Math.PI) + n + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L); return [fromJ(noon - (set - noon)), fromJ(set)]; };
+    const [rise, set] = at(-0.833), [dawn, dusk] = at(-6);
+    return { rise, set, dawn, dusk };
+  }
+  function moonIllum(date) { const jd = date.getTime() / 864e5 + 2440587.5; let p = ((jd - 2451550.1) / 29.530588853) % 1; if (p < 0) p++; return (1 - Math.cos(2 * Math.PI * p)) / 2; }
+  function phase(now = new Date()) {
+    const t = now.getTime(), s = sun(now), m = 60000;
+    if (t < s.dawn || t > s.dusk + 25 * m) return 'gece';
+    if (t < s.rise) return 'aksam';               // şafak: mor-pembe gökyüzü
+    if (t < s.rise + 75 * m) return 'sabah';
+    if (t < s.set - 100 * m) return 'gunduz';
+    if (t < s.set + 10 * m) return 'gunbatimi';
+    return 'aksam';
+  }
+  const overcastOf = p => p === 'gece' ? 'kapali-gece' : p === 'sabah' ? 'kapali-sabah' : p === 'gunduz' ? 'kapali-gunduz' : (p === 'aksam' && new Date().getHours() < 12) ? 'kapali-sabah' : 'kapali-aksam';
+
+  /* Hava (Open-Meteo) */
+  const WX = c => c === 0 ? ['clear', 'açık'] : c === 1 ? ['clear', 'az bulutlu'] : c === 2 ? ['clear', 'parçalı bulutlu'] : c === 3 ? ['cloud', 'kapalı']
+    : c <= 48 ? ['fog', 'sisli'] : c <= 57 ? ['rain', 'çiseliyor'] : c <= 67 ? ['rain', 'yağmurlu'] : c <= 77 ? ['snow', 'karlı'] : c <= 82 ? ['rain', 'sağanak'] : c <= 86 ? ['snow', 'kar yağışlı'] : ['storm', 'fırtınalı'];
+  let wx = LS.get('gp-wx', null), mode = LS.get('gp-scene', 'auto'), wxOn = LS.get('gp-wx-on', true), cur = null, curFile = null, front = 'B', kind = null, imgTok = 0;
+  async function fetchWx(force) {
+    if (!wxOn) return;
+    if (!force && wx && Date.now() - wx.at < 15 * 60000) return;
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LNG}&current=temperature_2m,weather_code,is_day&timezone=Europe%2FBerlin`);
+      const c = (await r.json()).current;
+      wx = { t: Math.round(c.temperature_2m), code: c.weather_code, at: Date.now() }; LS.set('gp-wx', wx); apply();
+    } catch (e) {}
+  }
+  const wxKind = () => wxOn && wx && Date.now() - wx.at < 3 * 3600000 ? WX(wx.code)[0] : null;
+
+  /* ---------- Canlı katman (resim koordinatlarında çizilir) ---------- */
+  const cv = $('sky'), g = cv.getContext('2d');
+  cv.width = IW; cv.height = IH;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let wide = matchMedia('(min-width:920px)').matches, sceneH = 400;
+  matchMedia('(min-width:920px)').addEventListener('change', e => wide = e.matches);
+  let running = false, last = 0, drops = [], splashes = [], flash = 0, nextBolt = 0, fogT = 0, lights = [], stars = [];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function seedFx() {
+    const k = kind;
+    drops = [];
+    if (k === 'rain' || k === 'storm') for (let i = 0; i < (k === 'storm' ? 320 : 230); i++) drops.push({ x: rnd(-200, IW), y: rnd(-IH, IH), z: Math.random() < 0.35 ? 1 : 0, l: rnd(12, 26) });
+    if (k === 'snow') for (let i = 0; i < 200; i++) drops.push({ x: rnd(0, IW), y: rnd(0, IH), z: Math.random(), p: rnd(0, 6.28) });
+    const L = META.l[cur] || [];
+    lights = []; for (let i = 0; i < L.length; i += 2) lights.push({ x: L[i], y: L[i + 1], p: rnd(0, 6.28), s: rnd(0.4, 1.6), off: 0 });
+    stars = []; if (cur === 'gece') for (let i = 0; i < 70; i++) stars.push({ x: rnd(0, IW), y: rnd(0, IH * 0.42), p: rnd(0, 6.28), b: Math.random() < 0.2 });
+  }
+  function glow(x, y, r, c, a) {
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(1, `rgba(${c},0)`);
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  /* Fernsehturm ışık oyunu: aşağıdan yukarı kayar, sepette döner, aşağı iner */
+  function towerShow(t, T) {
+    const [cx, top, head, base] = T, L = 15000, s = (t % L) / 1000;
+    const ease = u => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    const hy = head + 1;
+    g.globalCompositeOperation = 'lighter';
+    let y = null, rot = null;
+    if (s < 4) y = base - (base - hy) * ease(s / 4);
+    else if (s < 9.5) { y = hy; rot = (s - 4) / 1.3; }
+    else if (s < 13.5) y = hy + (base - hy) * ease((s - 9.5) / 4);
+    if (y != null) {
+      // iz
+      const trail = s < 4 ? 1 : s >= 9.5 ? -1 : 0;
+      for (let k = 1; k <= 6 && trail; k++) { g.fillStyle = `rgba(255,232,180,${0.16 - k * 0.022})`; g.fillRect(cx - 2, y + trail * k * 2, 5, 2); }
+      if (rot == null) {
+        g.fillStyle = 'rgba(255,244,214,.95)'; g.fillRect(cx - 2, y - 1, 5, 3);
+        glow(cx, y, 10, '255,226,160', 0.55);
+      } else {
+        // sepet aydınlık, ışık bandı kendi ekseninde döner
+        const ph = rot % 1, front = Math.sin(ph * Math.PI * 2);
+        const bx = cx + Math.cos(ph * Math.PI * 2) * 4.5;
+        g.fillStyle = 'rgba(255,230,170,.35)'; g.fillRect(cx - 4, head - 2, 9, 5);
+        if (front > -0.2) { g.fillStyle = `rgba(255,248,225,${(0.55 + 0.45 * front).toFixed(2)})`; g.fillRect(Math.round(bx) - 1, head - 3, 2, 7); }
+        glow(cx, head, 13 + 3 * Math.max(0, front), '255,220,150', 0.35 + 0.25 * Math.max(0, front));
+      }
+    }
+    // tepedeki kırmızı ikaz ışığı
+    const on = (t % 1500) < 750;
+    if (on) { g.fillStyle = 'rgba(255,60,60,1)'; g.fillRect(cx - 1, top - 1, 2, 2); glow(cx, top, 4, '255,40,40', 0.6); }
+    g.globalCompositeOperation = 'source-over';
+  }
+  let beatOn = LS.get('gp-beat', true);
+  function towerBeat(t, T) {
+    const [cx, top, head, base] = T, b = Wave.beat(), en = Wave.energy();
+    g.globalCompositeOperation = 'lighter';
+    // gövde boyunca vuruşla yükselen ışık
+    const hgt = base - head, lit = hgt * Math.min(1, 0.25 + en * 0.9);
+    for (let y = base; y > base - lit; y -= 3) { const a = (0.05 + 0.25 * b) * (1 - (base - y) / hgt * 0.4); g.fillStyle = `rgba(255,214,150,${a.toFixed(3)})`; g.fillRect(cx - 1, y, 3, 2); }
+    // sepet
+    g.fillStyle = `rgba(255,238,200,${(0.35 + 0.6 * b).toFixed(2)})`; g.fillRect(cx - 4, head - 2, 9, 5);
+    glow(cx, head, 10 + 26 * b, '255,215,140', 0.25 + 0.55 * b);
+    if (b > 0.55) glow(cx, head, 46 * b, '255,90,140', 0.18 * b);
+    if ((t % 1500) < 750) { g.fillStyle = 'rgba(255,60,60,1)'; g.fillRect(cx - 1, top - 1, 2, 2); glow(cx, top, 4, '255,40,40', 0.6); }
+    g.globalCompositeOperation = 'source-over';
+  }
+  function fmtLights(t, T) {
+    const [, , , , fx, ftop, fplat] = T;
+    g.globalCompositeOperation = 'lighter';
+    const on = ((t + 600) % 1500) < 750;
+    if (on) { g.fillStyle = 'rgb(255,60,60)'; g.fillRect(fx - 1, ftop - 1, 2, 2); glow(fx, ftop, 4, '255,40,40', 0.6); }
+    if (((t + 1100) % 1500) < 750) { g.fillStyle = 'rgba(255,70,70,.9)'; g.fillRect(fx - 5, fplat - 1, 1, 1); g.fillRect(fx + 5, fplat - 1, 1, 1); glow(fx, fplat, 7, '255,50,50', 0.35); }
+    g.globalCompositeOperation = 'source-over';
+  }
+  let moonOn = false, moonCv = null;
+  function drawMoon(t) {
+    if (!moonCv) {
+      moonCv = document.createElement('canvas'); moonCv.width = moonCv.height = 64; const m = moonCv.getContext('2d');
+      const R = 15, c = 32;
+      for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+        const d = Math.hypot(x, y); if (d > R) continue;
+        const n = (Math.sin(x * 1.7 + y * 0.9) + Math.sin(x * 0.6 - y * 1.3)) * 6;
+        const shade = 236 - (d / R) * 30 + n - ((x + 4) * (x + 4) + (y - 3) * (y - 3) < 18 ? 22 : 0) - ((x - 6) * (x - 6) + (y + 5) * (y + 5) < 10 ? 18 : 0);
+        m.fillStyle = `rgb(${shade | 0},${(shade - 4) | 0},${(shade - 22) | 0})`; m.fillRect(c + x, c + y, 1, 1);
+      }
+    }
+    const x = wide ? 1300 : 1128, y = wide ? 200 : 296;
+    g.globalCompositeOperation = 'lighter'; glow(x, y, 56, '200,210,255', 0.18); glow(x, y, 24, '255,250,230', 0.25); g.globalCompositeOperation = 'source-over';
+    g.imageSmoothingEnabled = false; g.drawImage(moonCv, x - 48, y - 48, 96, 96); g.imageSmoothingEnabled = true;
+  }
+  /* Canlı manzara: ara sıra yoldan araba geçer, gökyüzünden uçak süzülür, kuşlar uçar */
+  let lifeOn = LS.get('gp-life', true), movers = [], lifeT = [];
+  const CAR = [
+    '..........dddddddddddd..............',
+    '........ddwwwwwwdwwwwwwdd...........',
+    '......ddwwwwwwwwdwwwwwwwwdd.........',
+    '....ddbbbbbbbbbbbbbbbbbbbbbbdd......',
+    '..ddbbbbbbbbbbbbbbbbbbbbbbbbbbbddd..',
+    '.kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbl.',
+    '.kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbl.',
+    '.dbbbbcccccccccccccccccccccccccbbbd.',
+    '.ddbbtttttbbbbbbbbbbbbbbbbtttttbbdd.',
+    '..ddtrrrrrtddddddddddddddtrrrrrtdd..',
+    '....trrrrrt..............trrrrrt....',
+    '.....ttttt................ttttt.....'];
+  const VAN = [
+    '...dddddddddddddddddddddddddd.......',
+    '..dwwwwwdwwwwwwdwwwwwwdwwwwwwdd.....',
+    '..dwwwwwdwwwwwwdwwwwwwdwwwwwwwwd....',
+    '..dbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbd..',
+    '..dbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbd.',
+    '.kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbl.',
+    '.kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbl.',
+    '.dbbbbcccccccccccccccccccccccccbbbd.',
+    '.ddbbtttttbbbbbbbbbbbbbbbbtttttbbdd.',
+    '..ddtrrrrrtddddddddddddddtrrrrrtdd..',
+    '....trrrrrt..............trrrrrt....',
+    '.....ttttt................ttttt.....'];
+  const PAINT = ['#c9ccd2', '#26292f', '#ecebe6', '#a8222a', '#efe4c2', '#2c4c86', '#3d5a40', '#7a7f87'];
+  const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); return `rgb(${Math.round((n >> 16) * k)},${Math.round(((n >> 8) & 255) * k)},${Math.round((n & 255) * k)})`; };
+  const spriteCache = new Map();
+  function sprite(map, color, dark, taxi) {
+    const key = map[0] + color + dark + taxi; if (spriteCache.has(key)) return spriteCache.get(key);
+    const W = map[0].length, H = map.length + (taxi ? 2 : 0), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const k = dark ? 0.42 : 1, col = { b: shade(color, k), d: shade(color, 0.45 * k), w: dark ? '#1b2530' : '#7d9db5', t: '#151515', r: dark ? '#55585d' : '#b9bcc2', c: dark ? '#6b6e73' : '#e6e8ea', l: dark ? '#fff6d0' : '#f1f1e8', k: dark ? '#ff2a2a' : '#c0302c' };
+    const oy = taxi ? 2 : 0;
+    if (taxi) { x.fillStyle = dark ? '#ffd86a' : '#f2c84b'; x.fillRect(15, 0, 6, 2); }
+    map.forEach((row, y) => [...row].forEach((ch, i) => { if (ch === '.') return; x.fillStyle = col[ch] || col.b; x.fillRect(i, y + oy, 1, 1); }));
+    spriteCache.set(key, c); return c;
+  }
+  // şerit çizgileri (resim koordinatı): uzak şerit sola doğru gider, yakın şerit bize doğru gelir
+  const LANES = [{ a: [1320, 952], b: [-300, 640], s0: 1.25, s1: 0.72, dir: -1 }, { a: [-300, 712], b: [760, 1000], s0: 0.85, s1: 1.4, dir: 1 }];
+  function spawn(kind) {
+    const now = performance.now();
+    if (kind === 'car') {
+      const free = LANES.filter(L => !movers.some(m => m.lane === L && now - m.t0 < 4500)); if (!free.length) return;
+      const lane = free.length > 1 ? (Math.random() < 0.6 ? free[0] : free[1]) : free[0], van = Math.random() < 0.2, color = PAINT[Math.floor(Math.random() * PAINT.length)], taxi = !van && Math.random() < 0.15;
+      movers.push({ k: 'car', lane, map: van ? VAN : CAR, color: taxi ? '#efe4c2' : color, taxi, t0: now, dur: rnd(5500, 8500) });
+    } else if (kind === 'plane') {
+      const ltr = Math.random() < 0.5;
+      movers.push({ k: 'plane', t0: now, dur: rnd(32000, 45000), x0: ltr ? -80 : IW + 80, x1: ltr ? IW + 80 : -80, y0: rnd(70, 230), dy: rnd(-40, 30), trail: [] });
+    } else if (kind === 'birds') {
+      const ltr = Math.random() < 0.5, n = 3 + Math.floor(Math.random() * 5);
+      movers.push({ k: 'birds', t0: now, dur: rnd(14000, 20000), x0: ltr ? -60 : IW + 60, x1: ltr ? IW + 60 : -60, y0: rnd(150, 380), n, ph: Math.random() * 6 });
+    }
+    setRun();
+  }
+  function schedule(kind, a, b) {
+    clearTimeout(lifeT[kind]);
+    lifeT[kind] = setTimeout(() => { if (lifeOn && !document.hidden && !$('scene').hidden) { const sc = cur && SCENES[cur]; if (kind !== 'birds' || (sc && !sc.night)) spawn(kind); } schedule(kind, a, b); }, rnd(a, b));
+  }
+  function lifeStart() { schedule('car', 12000, 40000); schedule('plane', 50000, 170000); schedule('birds', 40000, 120000); }
+  function drawLife(t, sc) {
+    if (!movers.length) return;
+    const now = performance.now(), dark = !!(sc && (sc.night || sc.dusk)) || kind === 'rain' || kind === 'storm' || kind === 'fog';
+    const veil = sc && sc.night ? 1 : sc && sc.dusk ? 0.6 : 0;
+    movers = movers.filter(m => {
+      const u = (now - m.t0) / m.dur; if (u > 1) return false;
+      if (m.k === 'car') {
+        const L = m.lane, x = L.a[0] + (L.b[0] - L.a[0]) * u, y = L.a[1] + (L.b[1] - L.a[1]) * u, sc2 = L.s0 + (L.s1 - L.s0) * u;
+        const spr = sprite(m.map, m.color, veil > 0.5, m.taxi), PX = 4 * sc2, w = spr.width * PX, h = spr.height * PX;
+        const ang = Math.atan2(L.b[1] - L.a[1], L.b[0] - L.a[0]) + (L.dir < 0 ? Math.PI : 0);
+        g.save(); g.translate(x, y); g.rotate(ang); if (L.dir < 0) g.scale(-1, 1);
+        g.imageSmoothingEnabled = false;
+        // gölge
+        g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(-w / 2, -2 * PX, w, 3 * PX);
+        g.drawImage(spr, -w / 2, -h + PX, w, h);
+        if (dark) { // farlar ve stop lambaları
+          g.globalCompositeOperation = 'lighter';
+          const hx = w / 2 - PX, hy = -h + PX + 5.5 * PX;
+          const beam = g.createLinearGradient(hx, hy, hx + 70 * sc2 * 2.2, hy);
+          beam.addColorStop(0, 'rgba(255,245,200,.55)'); beam.addColorStop(1, 'rgba(255,245,200,0)');
+          g.fillStyle = beam; g.beginPath(); g.moveTo(hx, hy - PX); g.lineTo(hx + 150 * sc2, hy - 9 * sc2 * 2); g.lineTo(hx + 150 * sc2, hy + 14 * sc2 * 2); g.lineTo(hx, hy + PX); g.fill();
+          glow(0, 0, 0, '0,0,0', 0);
+          const rg = g.createRadialGradient(-w / 2 + PX, hy, 0, -w / 2 + PX, hy, 9 * PX); rg.addColorStop(0, 'rgba(255,40,40,.6)'); rg.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = rg; g.fillRect(-w / 2 - 9 * PX, hy - 9 * PX, 18 * PX, 18 * PX);
+          g.globalCompositeOperation = 'source-over';
+        }
+        g.restore();
+      } else if (m.k === 'plane') {
+        const x = m.x0 + (m.x1 - m.x0) * u, y = m.y0 + m.dy * u, dir = m.x1 > m.x0 ? 1 : -1, P = 3;
+        if (!dark) { m.trail.push([x - dir * 20, y + 1]); if (m.trail.length > 120) m.trail.shift(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); m.trail.forEach(([a, b], i) => { if (i % 3) return; g.globalAlpha = i / m.trail.length * 0.6; i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); g.globalAlpha = 1; }
+        g.save(); g.translate(x, y); g.scale(dir, 1);
+        g.fillStyle = dark ? 'rgba(30,30,40,.95)' : '#eef1f5';
+        g.fillRect(-10 * P, -1 * P, 20 * P, 2 * P); g.fillRect(8 * P, -1 * P, 3 * P, 1 * P);          // gövde, burun
+        g.fillRect(-2 * P, -1 * P, 5 * P, 1 * P); g.fillRect(-4 * P, 1 * P, 6 * P, 1 * P);              // kanat
+        g.fillRect(-10 * P, -4 * P, 2 * P, 3 * P);                                                        // kuyruk
+        if (!dark) { g.fillStyle = '#7d9db5'; for (let i = -6; i < 7; i += 2) g.fillRect(i * P, -0.6 * P, P * 0.8, P * 0.6); }
+        g.restore();
+        if (dark) { g.globalCompositeOperation = 'lighter'; const bl = (t % 1200) < 120, st = (t % 1800) < 80;
+          g.fillStyle = 'rgba(255,40,40,.95)'; g.fillRect(x - dir * 4, y + 3, 3, 3); g.fillStyle = 'rgba(40,255,90,.95)'; g.fillRect(x + dir * 2, y + 3, 3, 3);
+          if (bl) glow(x, y - 3, 10, '255,60,60', 0.8); if (st) glow(x - dir * 28, y - 6, 12, '255,255,255', 0.9);
+          g.globalCompositeOperation = 'source-over'; }
+      } else if (m.k === 'birds') {
+        const cx = m.x0 + (m.x1 - m.x0) * u, cy = m.y0 + Math.sin(u * 6) * 12, dir = m.x1 > m.x0 ? 1 : -1;
+        g.strokeStyle = sc && sc.dusk ? 'rgba(30,20,25,.85)' : 'rgba(40,40,50,.8)'; g.lineWidth = 2.2;
+        for (let i = 0; i < m.n; i++) {
+          const bx = cx - dir * (i * 16), by = cy + Math.abs(i - (m.n - 1) / 2) * 10 + (i % 2) * 4, f = Math.sin(t / 130 + i + m.ph) * 5;
+          g.beginPath(); g.moveTo(bx - 7, by - f); g.lineTo(bx, by); g.lineTo(bx + 7, by - f); g.stroke();
+        }
+      }
+      return true;
+    });
+    if (!movers.length) setRun();
+  }
+  /* Stuttgart'ın özel günleri: Weihnachtsmarkt ışıkları, Silvester havai fişeği, Wasen dönme dolabı */
+  let force = null, forceUntil = 0, sparks = [], nextBurst = 0;
+  function special() {
+    if (force && Date.now() < forceUntil) return force;
+    const d = new Date(), m = d.getMonth(), day = d.getDate(), h = d.getHours();
+    if ((m === 11 && day === 31 && h >= 18) || (m === 0 && day === 1 && h < 2)) return 'silvester';
+    if ((m === 10 && day >= 26) || (m === 11 && day <= 23)) return 'xmas';
+    if ((m === 8 && day >= 24) || (m === 9 && day <= 12) || (m === 3 && day >= 17) || (m === 4 && day <= 10)) return 'wasen';
+    return null;
+  }
+  const GARLANDS = [[880, 602, 1040, 598], [1040, 598, 1190, 590], [1190, 590, 1340, 596], [1340, 596, 1480, 604]];
+  const BULB = ['255,214,120', '255,90,90', '120,230,140', '255,180,80', '130,180,255'];
+  function xmas(t) {
+    g.globalCompositeOperation = 'lighter';
+    glow(1180, 600, 260, '255,190,110', 0.16);
+    GARLANDS.forEach(([x1, y1, x2, y2], gi) => {
+      const n = 10;
+      g.strokeStyle = 'rgba(40,30,20,.6)'; g.lineWidth = 1.5; g.beginPath(); for (let i = 0; i <= 20; i++) { const u = i / 20; g.lineTo(x1 + (x2 - x1) * u, y1 + (y2 - y1) * u + Math.sin(u * Math.PI) * 22); } g.stroke();
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, x = x1 + (x2 - x1) * u, y = y1 + (y2 - y1) * u + Math.sin(u * Math.PI) * 22;
+        const c = BULB[(i + gi) % BULB.length], a = 0.45 + 0.5 * Math.max(0, Math.sin(t / 380 + i * 1.7 + gi));
+        g.fillStyle = `rgba(${c},${a.toFixed(2)})`; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); glow(x, y, 14, c, 0.18 + 0.25 * a);
+      }
+    });
+    // küçük yılbaşı ağacı
+    const tx = 1265, ty = 575, TH = 95, TW = 38;
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgba(30,95,50,.95)'; g.beginPath(); g.moveTo(tx, ty - TH); g.lineTo(tx - TW, ty); g.lineTo(tx + TW, ty); g.fill();
+    g.fillStyle = 'rgba(70,40,25,.95)'; g.fillRect(tx - 5, ty, 10, 12);
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 22; i++) { const u = (i + 1) / 23, yy = ty - TH + u * TH, xx = tx + Math.sin(i * 2.3) * u * TW * 0.85; const c = BULB[i % BULB.length], a = 0.5 + 0.5 * Math.sin(t / 300 + i); g.fillStyle = `rgba(${c},${a.toFixed(2)})`; g.beginPath(); g.arc(xx, yy, 3, 0, 7); g.fill(); glow(xx, yy, 10, c, 0.2 * a); }
+    g.fillStyle = 'rgba(255,230,140,1)'; g.beginPath(); g.arc(tx, ty - TH - 3, 6, 0, 7); g.fill(); glow(tx, ty - TH - 3, 26, '255,220,120', 0.6);
+    g.globalCompositeOperation = 'source-over';
+  }
+  function wheel(t) {
+    const cx = 1500, cy = 470, R = 62, n = 20, rot = t / 9000;
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = 'rgba(255,220,180,.35)'; g.lineWidth = 2;
+    for (let i = 0; i < n; i += 2) { const a = rot + i / n * Math.PI * 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
+    for (let i = 0; i < n; i++) {
+      const a = rot + i / n * Math.PI * 2, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+      const hue = (t / 20 + i * 22) % 360, c = `hsl(${hue},90%,65%)`;
+      g.fillStyle = c; g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill();
+      g.strokeStyle = c; g.globalAlpha = 0.5; g.beginPath(); g.arc(cx, cy, R, a, a + Math.PI * 2 / n); g.stroke(); g.globalAlpha = 1;
+    }
+    glow(cx, cy, R + 40, '255,170,220', 0.2);
+    g.globalCompositeOperation = 'source-over';
+    g.strokeStyle = 'rgba(60,45,55,.95)'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx - 34, cy + R + 30); g.lineTo(cx, cy); g.lineTo(cx + 34, cy + R + 30); g.stroke();
+    g.globalCompositeOperation = 'source-over';
+  }
+  function fireworks(t, dt) {
+    const d = new Date(), peak = (d.getMonth() === 11 && d.getHours() === 23 && d.getMinutes() >= 55) || (d.getMonth() === 0 && d.getHours() === 0 && d.getMinutes() < 40) || force === 'silvester';
+    if (t > nextBurst) {
+      nextBurst = t + (peak ? rnd(250, 900) : rnd(3000, 9000));
+      const x = rnd(650, 1600), y = rnd(120, 330), hue = Math.floor(rnd(0, 360)), cnt = Math.floor(rnd(60, 95)), sp = rnd(4.5, 7);
+      for (let i = 0; i < cnt; i++) { const a = Math.random() * Math.PI * 2, v = sp * (0.6 + Math.random() * 0.6); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, hue: hue + rnd(-20, 20), tw: Math.random() < 0.3 }); }
+      sparks.push({ x, y, flash: 1 });
+    }
+    g.globalCompositeOperation = 'lighter';
+    const k = dt / 33;
+    sparks = sparks.filter(p => {
+      if (p.flash) { glow(p.x, p.y, 160, '255,240,220', 0.45 * p.flash); p.flash -= 0.12 * k; return p.flash > 0; }
+      p.x += p.vx * k; p.y += p.vy * k; p.vy += 0.07 * k; p.vx *= 0.965; p.vy *= 0.965; p.life -= 0.014 * k;
+      if (p.life <= 0) return false;
+      const a = p.life * (p.tw ? (0.4 + 0.6 * Math.random()) : 1);
+      g.fillStyle = `hsla(${p.hue},95%,${55 + 25 * p.life}%,${a.toFixed(2)})`; g.beginPath(); g.arc(p.x, p.y, 3.2 + 1.5 * p.life, 0, 7); g.fill();
+      return true;
+    });
+    g.globalCompositeOperation = 'source-over';
+  }
+  function frame(t) {
+    if (!running) return;
+    requestAnimationFrame(frame);
+    if (document.hidden || window.PAUSE || $('scene').hidden) return;
+    if (t - last < 40) return; // ~25 fps yeter, pil dostu
+    if (!wide && window.scrollY > sceneH) { last = t; return; }
+    const dt = last ? Math.min(80, t - last) : 33; last = t;
+    g.clearRect(0, 0, IW, IH);
+    const sc = SCENES[cur], T = META.t[cur];
+    // ay (sadece açık gecede ve ay yeterince doluyken)
+    if (cur === 'gece' && moonOn) drawMoon(t);
+    // yıldızlar
+    if (stars.length && !kind) for (const s of stars) { const a = 0.15 + 0.6 * Math.max(0, Math.sin(t / 700 + s.p)); g.fillStyle = `rgba(255,250,235,${a.toFixed(2)})`; g.fillRect(s.x, s.y, s.b ? 2 : 1, s.b ? 2 : 1); }
+    // şehir ışıkları
+    if (lights.length) {
+      g.globalCompositeOperation = 'lighter';
+      for (const L of lights) {
+        if (L.off > 0) { L.off -= dt; continue; }
+        if (Math.random() < 0.0004 * dt / 33) { L.off = rnd(1500, 6000); continue; }
+        const a = 0.18 + 0.42 * (0.5 + 0.5 * Math.sin(t / 1000 * L.s + L.p));
+        g.fillStyle = `rgba(255,205,130,${a.toFixed(2)})`; g.fillRect(L.x - 1, L.y - 1, 3, 3);
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
+    // kuleler
+    if (T && (sc.night || sc.dusk)) { if (beatOn && Engine.playing) towerBeat(t, T); else towerShow(t, T); fmtLights(t, T); }
+    drawLife(t, sc);
+    const spc = special();
+    if (spc && (sc.night || sc.dusk || force)) { if (spc === 'xmas') xmas(t); else if (spc === 'wasen') wheel(t); else if (spc === 'silvester') fireworks(t, dt); }
+    // sis
+    if (kind === 'fog') {
+      fogT += dt / 1000;
+      for (let i = 0; i < 4; i++) {
+        const y = 400 + i * 70, x = ((fogT * (8 + i * 4)) % (IW * 2)) - IW;
+        const gr = g.createLinearGradient(0, y - 60, 0, y + 60); gr.addColorStop(0, 'rgba(220,224,230,0)'); gr.addColorStop(0.5, `rgba(220,224,230,${sc.night ? 0.10 : 0.22})`); gr.addColorStop(1, 'rgba(220,224,230,0)');
+        g.fillStyle = gr; g.fillRect(x, y - 60, IW * 2, 120);
+      }
+    }
+    // yağmur
+    if (kind === 'rain' || kind === 'storm') {
+      const sp = kind === 'storm' ? 1.5 : 1;
+      g.lineWidth = 1; g.lineCap = 'round';
+      for (const d of drops) {
+        const v = (d.z ? 1.25 : 0.8) * sp * dt;
+        d.y += v; d.x += v * 0.16;
+        if (d.y > IH) { if (d.z && Math.random() < 0.5) splashes.push({ x: d.x, y: rnd(700, IH - 10), a: 1 }); d.y = rnd(-80, -10); d.x = rnd(-200, IW); }
+        g.strokeStyle = d.z ? 'rgba(210,222,242,.6)' : 'rgba(190,205,230,.32)'; g.lineWidth = d.z ? 1.6 : 1;
+        g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x - d.l * 0.16, d.y - d.l * (d.z ? 1.3 : 0.8)); g.stroke();
+      }
+      g.fillStyle = 'rgba(215,228,245,.55)';
+      splashes = splashes.filter(s => (s.a -= dt / 260) > 0);
+      for (const s of splashes) { g.globalAlpha = s.a; g.fillRect(s.x - 3, s.y, 2, 1); g.fillRect(s.x + 1, s.y - 1, 2, 1); g.fillRect(s.x - 1, s.y - 2, 1, 1); }
+      g.globalAlpha = 1;
+    }
+    // kar
+    if (kind === 'snow') {
+      for (const d of drops) {
+        d.y += (0.03 + d.z * 0.05) * dt; d.x += Math.sin(t / 1400 + d.p) * 0.25;
+        if (d.y > IH) { d.y = -4; d.x = rnd(0, IW); }
+        g.fillStyle = `rgba(255,255,255,${(0.5 + d.z * 0.45).toFixed(2)})`; const s = d.z > 0.6 ? 5 : 3; g.fillRect(d.x, d.y, s, s);
+      }
+    }
+    // şimşek
+    if (kind === 'storm') {
+      if (!nextBolt) nextBolt = t + rnd(4000, 11000);
+      if (t > nextBolt) { flash = 1; nextBolt = t + rnd(5000, 14000); setTimeout(() => flash = 0.8, 160); }
+      if (flash > 0) { g.fillStyle = `rgba(235,240,255,${(flash * 0.45).toFixed(2)})`; g.fillRect(0, 0, IW, IH); flash -= dt / 180; }
+    }
+  }
+  function setRun() {
+    const sc = cur && SCENES[cur];
+    const need = !reduce && sc && (sc.night || sc.dusk || kind === 'rain' || kind === 'storm' || kind === 'snow' || kind === 'fog' || (force && Date.now() < forceUntil) || movers.length > 0);
+    if (need && !running) { running = true; last = 0; requestAnimationFrame(frame); }
+    else if (!need && running) { running = false; g.clearRect(0, 0, IW, IH); }
+    if (reduce) { g.clearRect(0, 0, IW, IH); const T = cur && META.t[cur]; if (T && sc && (sc.night || sc.dusk)) { g.fillStyle = 'rgb(255,60,60)'; g.fillRect(T[0] - 1, T[1] - 1, 2, 2); g.fillRect(T[4] - 1, T[5] - 1, 2, 2); } }
+  }
+
+  function apply() {
+    const box = $('scene');
+    document.documentElement.classList.toggle('has-scene', mode !== 'off');
+    if (mode === 'off') { box.hidden = true; running = false; label(); return; }
+    box.hidden = false;
+    kind = wxKind();
+    const ss = season();
+    let name;
+    if (mode === 'auto') { const p = phase(); name = kind && kind !== 'clear' ? overcastOf(p) : p; }
+    else if (mode === 'kapali') name = overcastOf(phase());
+    else if (mode === 'dolunay') name = 'gece';
+    else name = SCENES[mode] ? mode : phase();
+    moonOn = name === 'gece' && (mode === 'dolunay' || moonIllum(new Date()) > 0.6);
+    if (kind === 'clear') kind = null;
+    const file = `stg-${ss}-${name}.webp`;
+    if (file !== curFile) {
+      const a = $('sceneA'), b = $('sceneB'), shown = front === 'A' ? a : b, next = shown === a ? b : a, tok = ++imgTok;
+      next.onload = () => { if (tok !== imgTok) return; next.style.opacity = 1; shown.style.opacity = 0; front = next === a ? 'A' : 'B'; };
+      next.src = file; cur = name; curFile = file;
+    }
+    sceneH = box.offsetHeight || 400;
+    const sc = SCENES[cur];
+    box.className = 'scene' + (sc.day ? ' day' : '') + (sc.night ? ' night' : '') + (kind === 'rain' || kind === 'storm' ? ' wet' : '') + (kind === 'snow' ? ' snowy' : '');
+    seedFx(); setRun(); label();
+    if (typeof Media !== 'undefined') Media.meta();
+  }
+  function label() {
+    const el = $('wx'); if (!el && !NATIVE_UI) return;
+    const parts = [];
+    if (wxOn && wx) parts.push(wx.t + '°');
+    const k = wxKind();
+    if (k && k !== 'clear') parts.push(WX(wx.code)[1] + (cur && SCENES[cur].night ? ' gece' : ''));
+    else if (cur && mode !== 'off') parts.push(moonOn ? 'dolunay' : SCENES[cur].n);
+    label.t = parts.join(' · '); if (!el) return;
+    el.innerHTML = '<small>Stuttgart</small>' + esc(parts.join(' · ') || 'sevdası');
+  }
+  function info() {
+    const s = sun(new Date()), f = ms => new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    return { rise: f(s.rise), set: f(s.set), moon: Math.round(moonIllum(new Date()) * 100), season: SEASON_N[season()], scene: cur ? (moonOn ? 'dolunay gecesi' : SCENES[cur].n) : '-', wx: wx && wxOn ? `${wx.t}°C, ${WX(wx.code)[1]}` : null };
+  }
+  return {
+    PICK, info, get meta() { return META; }, get cur() { return cur; },
+    start() { apply(); fetchWx(); lifeStart(); setInterval(() => { apply(); fetchWx(); }, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { apply(); fetchWx(); } }); },
+    get mode() { return mode; }, get wxOn() { return wxOn; }, get wxKind() { return wxKind(); },
+    setMode(m) { mode = m; LS.set('gp-scene', m); curFile = null; apply(); },
+    setWx(v) { wxOn = v; LS.set('gp-wx-on', v); if (v) fetchWx(true); apply(); },
+    get artUrl() { return curFile; }, get beatOn() { return beatOn; }, lifeTest(k) { if (NATIVE_UI) nui('sceneLife', k); spawn(k); }, get lifeOn() { return lifeOn; }, setLife(v) { lifeOn = v; LS.set('gp-life', v); if (!v) { movers = []; setRun(); } },
+    preview(k) { force = k; forceUntil = Date.now() + 60000; sparks = []; nextBurst = 0; setRun(); setTimeout(setRun, 60500); }, get special() { return special(); }, setBeat(v) { beatOn = v; LS.set('gp-beat', v); },
+    // IPA: aynı manzara Swift ekranlarının içindeki manzara.html'de çalışır, ayarlar buradan gider
+    state() { return { mode, wxOn, wx, lifeOn, beatOn, force: Date.now() < forceUntil ? force : null, forceUntil, label: label.t || '' }; },
+    sync(o) { mode = o.mode; wxOn = o.wxOn; if (o.wx) wx = o.wx; beatOn = o.beatOn; if (lifeOn && !o.lifeOn) movers = []; lifeOn = o.lifeOn; if (o.force) { if (force !== o.force) { sparks = []; nextBurst = 0; } force = o.force; } forceUntil = o.forceUntil || 0; apply(); },
+    describe() { const i = info(); return `Stuttgart'ta şu an ${i.season}, ${i.scene}${i.wx ? ', hava ' + i.wx : ''}. Bugün gün doğumu ${i.rise}, batımı ${i.set}. Ay %${i.moon} dolu.`; }
+  };
+})();
+function S(o) { Scene.sync(o); }
+Scene.start();
+</script></body></html>

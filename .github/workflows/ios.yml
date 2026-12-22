@@ -24,7 +24,7 @@ jobs:
 
       - name: Proje oluştur
         working-directory: ios
-        run: xcodegen generate
+        run: python3 ci/manzara.py && xcodegen generate
 
       - name: Derle (imzasız)
         working-directory: ios

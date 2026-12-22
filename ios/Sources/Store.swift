@@ -33,6 +33,9 @@ final class Store: ObservableObject {
     @Published var editing: Song?
     @Published var ready = false
     @Published var coverTick = 0
+    @Published var sceneOn = UserDefaults.standard.object(forKey: "manzaraAcik") as? Bool ?? true
+    @Published var sceneLabel = ""
+    private(set) var sceneJSON = UserDefaults.standard.string(forKey: "manzara") ?? ""
     private(set) var byId: [String: Song] = [:]
     var js: (String) -> Void = { _ in }
     var goHome: () -> Void = {}
@@ -66,6 +69,10 @@ final class Store: ObservableObject {
         case "toast": if let s = v as? String { say(s) }
         case "tab": if let s = v as? String, let t = AppTab(rawValue: s) { if tab != t { tab = t }; showPlayer = false }
         case "player": showPlayer = true
+        case "scene": if let d = v as? [String: Any], let j = try? JSONSerialization.data(withJSONObject: d), let s = String(data: j, encoding: .utf8) {
+            sceneJSON = s; UserDefaults.standard.set(s, forKey: "manzara"); let o = d["mode"] as? String != "off"; UserDefaults.standard.set(o, forKey: "manzaraAcik"); if o != sceneOn { sceneOn = o }
+            sceneLabel = d["label"] as? String ?? ""; SceneWeb.home.push(); SceneWeb.player.push() }
+        case "sceneLife": if let k = v as? String, ["car", "plane", "birds"].contains(k) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { SceneWeb.player.run("Scene.lifeTest('\(k)')") } }
         case "cover": if let d = v as? [String: Any], let id = d["id"] as? String, let ver = d["ver"] as? String { Covers.shared.got(id: id, ver: ver, b64: d["d"] as? String ?? "") ; coverTick += 1 }
         default: break
         }

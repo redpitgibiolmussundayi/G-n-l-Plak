@@ -38,6 +38,8 @@ struct PlayerView: View {
     @EnvironmentObject var store: Store
     @State private var queue = false
     @State private var config = false
+    @AppStorage("calmaEkrani") private var look = "manzara"
+    private var scenic: Bool { look == "manzara" && store.sceneOn }
     var body: some View {
         let s = store.current
         GeometryReader { g in
@@ -45,6 +47,7 @@ struct PlayerView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
                         main(s, g.size).frame(minHeight: g.size.height - 54)
+                            .background(alignment: .top) { if scenic { PlayerScene().frame(width: g.size.width, height: g.size.height * 0.56) } }
                         SoundDesk(config: $config).padding(.horizontal, 16).padding(.bottom, 40).id("ses")
                     }
                 }
@@ -59,11 +62,17 @@ struct PlayerView: View {
     private func main(_ s: Song?, _ sz: CGSize) -> some View {
         let art = min(sz.width - 56, sz.height * 0.40)
         return VStack(spacing: 0) {
+            if scenic {
+                Color.clear.frame(height: sz.height * 0.40)
+                Spacer(minLength: 8)
+            } else {
             Spacer(minLength: 28)
             Cover(song: s, small: false, radius: 14).frame(width: art, height: art).shadow(color: .black.opacity(0.45), radius: 28, y: 16)
-                .scaleEffect(store.playing ? 1 : 0.86).animation(.spring(response: 0.45, dampingFraction: 0.72), value: store.playing)
+                .scaleEffect(store.playing ? 1 : 0.86).animation(.spring(response: 0.45, dampingFraction: 0.72), value: store.playing).onTapGesture { flip() }
             Spacer(minLength: 16)
-            HStack(alignment: .center) {
+            }
+            HStack(alignment: .center, spacing: 14) {
+                if scenic { Cover(song: s, small: false, radius: 10).frame(width: 68, height: 68).shadow(color: .black.opacity(0.5), radius: 10, y: 5).onTapGesture { flip() } }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(s?.title ?? "Şarkı seç").font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.75)
                     Text(store.now.busy.isEmpty ? (s?.artist ?? "") : store.now.busy).font(.title3).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
@@ -91,6 +100,7 @@ struct PlayerView: View {
             Spacer(minLength: 4)
         }
     }
+    private func flip() { guard store.sceneOn else { return }; Haptic.light(); withAnimation(.snappy) { look = look == "manzara" ? "kapak" : "manzara" } }
     private func side(_ i: String, on: Bool, _ l: String, _ a: @escaping () -> Void) -> some View { Button { Haptic.light(); a() } label: { Image(systemName: i).font(.body.weight(.semibold)).foregroundStyle(on ? Color.neon : .white.opacity(0.6)).frame(width: 44, height: 44) }.accessibilityLabel(l).accessibilityAddTraits(on ? .isSelected : []) }
 }
 
@@ -272,9 +282,11 @@ struct DeskConfig: View {
     @AppStorage("masaGizli") private var hidden = ""
     @AppStorage("adimTon") private var stepTon = 0.1
     @AppStorage("adimTempo") private var stepTempo = 1.0
+    @AppStorage("calmaEkrani") private var look = "manzara"
     var body: some View {
         NavigationStack {
             List {
+                Section { Picker("Çalma ekranı", selection: $look) { Text("Stuttgart manzarası").tag("manzara"); Text("Büyük kapak").tag("kapak") } } footer: { Text("Çalarken kapağa dokununca da değişir. Manzaranın saati ve havası Ben sekmesinde.") }
                 Section("+ ve − kaçar kaçar gitsin") {
                     Picker("Ton", selection: $stepTon) { ForEach([0.01, 0.05, 0.1, 0.25, 0.5, 1], id: \.self) { Text(String(format: "%.2f", $0).replacingOccurrences(of: ".", with: ",")).tag($0) } }
                     Picker("Tempo", selection: $stepTempo) { ForEach([0.01, 0.1, 0.5, 1, 2, 5], id: \.self) { Text(rateText($0 / 100)).tag($0) } }

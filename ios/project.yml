@@ -12,6 +12,24 @@ targets:
       - path: DSP
         excludes: ['**/*.txt', 'signalsmith-linear/platform/**']
       - Resources
+      - path: ../stg-sonbahar-aksam.webp
+        buildPhase: resources
+      - path: ../stg-sonbahar-gece.webp
+        buildPhase: resources
+      - path: ../stg-sonbahar-gunbatimi.webp
+        buildPhase: resources
+      - path: ../stg-sonbahar-gunduz.webp
+        buildPhase: resources
+      - path: ../stg-sonbahar-kapali-aksam.webp
+        buildPhase: resources
+      - path: ../stg-sonbahar-kapali-gece.webp
+        buildPhase: resources
+      - path: ../stg-sonbahar-kapali-gunduz.webp
+        buildPhase: resources
+      - path: ../stg-sonbahar-kapali-sabah.webp
+        buildPhase: resources
+      - path: ../stg-sonbahar-sabah.webp
+        buildPhase: resources
     info:
       path: Info.plist
       properties:
