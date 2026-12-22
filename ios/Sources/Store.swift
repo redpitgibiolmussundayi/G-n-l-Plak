@@ -9,9 +9,10 @@ struct Song: Codable, Identifiable, Equatable {
 struct ListRow: Codable, Equatable { var t: String; var a: String; var id: String?; var img: String? }
 struct SongList: Codable, Identifiable, Equatable { var id: String, name: String, image: String, spotify: Bool; var rows: [ListRow] }
 struct Preset: Codable, Identifiable, Equatable { var id: String, n: String, d: String }
-struct MyPreset: Codable, Identifiable, Equatable { var id = UUID().uuidString, name: String, data: Data }
+struct MyPreset: Codable, Identifiable, Equatable { var id: String; var name: String; var data: Data; init(name: String, data: Data) { id = UUID().uuidString; self.name = name; self.data = data } }
 struct NowState: Codable, Equatable {
-    var cur = "", loading = "", busy = "", shuffle = false, `repeat` = "off", radio = false, radioText = "", sleep = 0, connected = false, songFx = true
+    var cur = "", loading = "", busy = "", shuffle = false, `repeat` = "off", radio = false, radioText = "", sleep = 0, connected = false
+    var songFx: Bool? = true      // eski web sürümü göndermezse de çözülsün
     var next: [String] = [], mine: [String] = [], view = "lib", full = false
 }
 enum AppTab: String, Hashable { case lib, lists, sb, pool, acct; var web: Bool { self == .sb || self == .pool || self == .acct } }

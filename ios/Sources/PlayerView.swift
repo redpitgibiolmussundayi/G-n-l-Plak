@@ -262,7 +262,7 @@ struct SoundDesk: View {
             tog("Ön amfi", "Sesi elle yükselt ya da kıs", "preOn"); if store.on("preOn") { slide("Kazanç", "pre", -12...12, 0) { String(format: "%+.1f dB", $0).replacingOccurrences(of: ".", with: ",") } }
             tog("Şarkıların sesini eşitle", nil, "normOn")
             slide("Şarkı geçişi", "xfade", 0...12, 4) { String(format: "%.1f sn", $0).replacingOccurrences(of: ".", with: ",") }
-            Toggle(isOn: Binding(get: { store.now.songFx }, set: { store.now.songFx = $0; store.act("songFx", [$0]) })) { VStack(alignment: .leading) { Text("Her şarkının ayarını hatırla"); Text("Kapalıyken aynı ses ayarı bütün şarkılarda kalır").font(.caption).foregroundStyle(.white.opacity(0.6)) } }
+            Toggle(isOn: Binding(get: { store.now.songFx ?? true }, set: { store.now.songFx = $0; store.act("songFx", [$0]) })) { VStack(alignment: .leading) { Text("Her şarkının ayarını hatırla"); Text("Kapalıyken aynı ses ayarı bütün şarkılarda kalır").font(.caption).foregroundStyle(.white.opacity(0.6)) } }
         }
     }
     private func chip(_ t: String, on: Bool, _ a: @escaping () -> Void) -> some View { Button { Haptic.light(); a() } label: { Text(t).font(.subheadline.weight(.medium)).padding(.horizontal, 14).padding(.vertical, 9).background(on ? Color.neon : .white.opacity(0.12), in: Capsule()) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }
