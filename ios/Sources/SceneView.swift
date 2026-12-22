@@ -48,10 +48,12 @@ struct SceneHeader: View {
     @EnvironmentObject var store: Store
     @ObservedObject var pos: ScrollPos
     var dim = false
+    private var shift: CGFloat { pos.y * CGFloat(-0.7) }
+    private var fade: Double { if dim { return 0.25 }; let k: Double = 1.0 - Double(pos.y) / 230.0; return k < 0 ? 0 : k }
     var body: some View {
         if store.sceneOn {
             SceneRep(who: .home).frame(height: 350).overlay(alignment: .top) { LinearGradient(colors: [Color.bg.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom).frame(height: 170) }
-                .offset(y: -max(0, pos.y) * 0.7).opacity(dim ? 0.25 : max(0, 1 - max(0, pos.y) / 230)).allowsHitTesting(false).accessibilityHidden(true)
+                .offset(y: shift).opacity(fade).allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 }
