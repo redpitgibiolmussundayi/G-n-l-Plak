@@ -35,7 +35,8 @@ final class SceneSlot: UIView {
     private func beat() {       // Fernsehturm çalan şarkının vuruşuyla parlar
         let s = Store.shared; if who === SceneWeb.home { if s.showPlayer != hid { hid = s.showPlayer; who.run("window.PAUSE=\(hid)") }; if hid { return } }
         guard s.playing || was, UIApplication.shared.applicationState == .active else { return }; was = s.playing
-        let l = s.player.levels(); who.run(String(format: "LV(%@,%.3f,%.3f)", s.playing ? "true" : "false", l[0], (l[0] + l[1] + l[2] + l[3]) / 2))
+        let l: [Float] = s.player.levels(); let all: Float = l.reduce(Float(0), +) * 0.5
+        who.run(String(format: "LV(%@,%.3f,%.3f)", s.playing ? "true" : "false", Double(l[0]), Double(all)))
     }
 }
 private struct SceneRep: UIViewRepresentable { let who: SceneWeb; func makeUIView(context: Context) -> SceneSlot { SceneSlot(who) }; func updateUIView(_ v: SceneSlot, context: Context) {} }
