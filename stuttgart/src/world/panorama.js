@@ -59,13 +59,19 @@ const FT={x:680,y:-2447,z:237};
  {const pr=[];for(let i=0;i<=12;i++){const t=i/12;pr.push(new THREE.Vector2(2.6+2.8*Math.pow(1-t,2.2),t*136));}g.add(new THREE.Mesh(new THREE.LatheGeometry(pr,24),con));}
  c(6.4,5.2,3,135,al);[0,1,2,3].forEach(i=>{const r=6.6+i*.35;c(r,r-.2,1.1,138+i*3.2,al);c(r-.15,r-.15,2.1,139.1+i*3.2,gl);});c(7.6,7.6,.5,150.8,al);c(4.6,4.6,3,151.3,al);c(5.2,5.2,.3,154.3,al);
  for(let i=0;i<8;i++){const r=1.05-i*.1;c(r-.08,r,7.6,154.6+i*7.75,i%2?wh:rd,8);}
- const la=new THREE.Mesh(new THREE.SphereGeometry(1.2,8,6),new THREE.MeshBasicMaterial({color:0xff3020}));la.position.y=216;g.add(la);api.lamp=la;g.position.set(FT.x,FT.z,-FT.y);g.name='fernsehturm';scene.add(g);api.turm=g;
+ // gece ışıkları: sepetin camları içeriden yanar; direkte kırmızı uçak uyarı ışıkları. Parıltılar uzakta da en az birkaç piksel kalır.
+ {const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.22,'rgba(255,255,255,.75)');q.addColorStop(.5,'rgba(255,255,255,.18)');q.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=q;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(cv);
+  const isik=(y,c,m,px,r)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,color:c,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));s.position.y=y;s.userData.noAO=true;g.add(s);return {s,m,px,r};};
+  api.isik=[isik(145,0xffc67a,30,13),isik(155,0xff2a18,5,6,1),isik(185,0xff2a18,5,6,1),isik(216,0xff2a18,7,9,1)];api.cam=gl;}g.position.set(FT.x,FT.z,-FT.y);g.name='fernsehturm';scene.add(g);api.turm=g;
  g.traverse(o=>{if(o.isMesh){o.userData.sabitGolge=true;o.userData.noAO=true;}});
  const old=window.EXT_CHUNK_FIX;window.EXT_CHUNK_FIX=function(id,d){if(old)old(id,d);const far=(x,y)=>Math.abs(x-FT.x)>40||Math.abs(y-FT.y)>40,b=ENT.get(id).bounds;
   if(d.L){const rc=d.rc,k=[],R=[];d.L.forEach((e,i)=>{if(e[1]>150&&!far(e[4]+b[0],e[5]+b[2]))return;k.push(e);if(rc)R.push(rc.substr(i*6,6));});d.L=k;if(rc)d.rc=R.join('');}
   if(d.buildings)for(const q of d.buildings)if(q.h>150&&q.fp&&q.fp[0]&&!far(q.fp[0][0],q.fp[0][1])){q.w=[];q.r=[];}};})();
+const _w=new THREE.Vector3();
+function turmIsik(nt){if(!api.isik)return;api.cam.emissive.setRGB(1,.66,.30);api.cam.emissiveIntensity=1.5*nt;const k=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,renderer.domElement.clientHeight),yan=.72+.28*Math.sin(performance.now()/650);
+ for(const l of api.isik){l.s.visible=nt>.15;if(!l.s.visible)continue;l.s.getWorldPosition(_w);const d=camera.position.distanceTo(_w);l.s.scale.setScalar(Math.max(l.m,l.px*k*d));l.s.material.opacity=Math.min(1,nt)*(l.r?yan:.62);}}
 let bi=0,ts=0;
 (function loop(){requestAnimationFrame(loop);const on=api.on&&!!__settings.ext&&!(typeof UBAHN_STATION!=='undefined'&&UBAHN_STATION.underground);root.visible=on;if(api.turm)api.turm.visible=!!__settings.ext;if(!on)return;
- const nt=(typeof NIGHT!=='undefined'&&NIGHT.U&&NIGHT.U.uNight)?NIGHT.U.uNight.value:0;api.U.value=nt;api.lamp.visible=nt>.3;
+ const nt=(typeof NIGHT!=='undefined'&&NIGHT.U&&NIGHT.U.uNight)?NIGHT.U.uNight.value:0;api.U.value=nt;turmIsik(nt);
  if(bi<cells.length){build(cells[bi++]);ts=0;return;}const n=performance.now();if(n<ts)return;ts=n+400;for(const c of cells)sync(c);})();
 return api;})();
