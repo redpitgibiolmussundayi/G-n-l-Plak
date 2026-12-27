@@ -236,7 +236,7 @@ function renderTraffic(){
  lightMesh.count=li;lightMesh.instanceMatrix.needsUpdate=true;lightMesh.instanceColor.needsUpdate=true;
  glowMesh.count=gOn?gi:0;if(gOn){glowMesh.instanceMatrix.needsUpdate=true;glowMesh.instanceColor.needsUpdate=true;}}
 function glowAdd(i,m,k,r,g,b,size){tmpV.setFromMatrixPosition(m);tmpS.set(size,size,size);const q=camera.quaternion;_gm.compose(tmpV,q,tmpS);tmpS.set(1,1,1);glowMesh.setMatrixAt(i,_gm);tmpC.setRGB(r*k,g*k,b*k);glowMesh.setColorAt(i,tmpC);}
-SL.cars=CARS;SL.kit={CAR_BODY,CAR_TYPES,roadMat,lightMat,pickCol,lightPos};   // ana_trafik.js kullanır
+SL.cikar=removeCar;SL.yer=c=>laneAt(c.lane,c.s,{});SL.cars=CARS;SL.kit={CAR_BODY,CAR_TYPES,roadMat,lightMat,pickCol,lightPos};   // ana_trafik.js kullanır
 
 /* =====================================================================================================
  2) YAYALAR

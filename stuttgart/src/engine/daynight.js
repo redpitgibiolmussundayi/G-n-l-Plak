@@ -219,14 +219,14 @@ float ntWetUp=0.0;
  const glowMat=new THREE.ShaderMaterial({uniforms:{uFog:{value:0.0009},uK:{value:1}},
   vertexShader:`attribute vec3 iPos;attribute vec4 iCol;varying vec2 vUv;varying vec4 vCol;varying float vD;uniform float uFog;
 void main(){vUv=position.xy;vCol=iCol;vec4 mv=viewMatrix*vec4(iPos,1.0);float d=-mv.z;vD=d;
- float s=max(0.9,d*0.022)*iCol.a;mv.xy+=position.xy*s;mv.z+=min(0.8,d*0.3);gl_Position=projectionMatrix*mv;}`,
+ float s=max(0.9,min(d,260.0)*0.022)*iCol.a;mv.xy+=position.xy*s;mv.z+=min(0.8,d*0.3);gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`varying vec2 vUv;varying vec4 vCol;varying float vD;uniform float uFog,uK;
 void main(){float r=length(vUv);if(r>1.0)discard;
  float core=exp(-r*r*28.0)*1.5,halo=exp(-r*4.0)*0.3;
  vec2 a=abs(vUv);float ray=exp(-a.y*80.0)*exp(-a.x*3.5)+exp(-a.x*80.0)*exp(-a.y*4.5);
  vec2 b=abs(mat2(0.866,0.5,-0.5,0.866)*vUv);ray+=0.5*exp(-b.y*90.0)*exp(-b.x*5.0);
- float f=exp(-vD*uFog*0.6);
- gl_FragColor=vec4(vCol.rgb*(core+halo*f+ray*0.22*f)*uK,1.0);}`,
+ float f=exp(-vD*max(uFog,0.0012)*0.6),z=mix(1.0,0.05,smoothstep(220.0,900.0,vD));   // uzakta yüzlerce lamba üst üste binip beyaz patlamasın
+ gl_FragColor=vec4(vCol.rgb*(core+halo*f+ray*0.22*f)*uK*z,1.0);}`,
   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
  function buildGlow(){
   const g=new THREE.InstancedBufferGeometry();const b=new THREE.PlaneGeometry(2,2);g.index=b.index;g.attributes.position=b.attributes.position;

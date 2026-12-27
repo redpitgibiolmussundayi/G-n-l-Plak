@@ -44,3 +44,5 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 #load b{display:block;letter-spacing:.32em;font-size:22px;margin-bottom:8px}#load span{color:var(--muted);font-size:13px}
 #load .bar{width:240px;height:4px;background:#3a4234;border-radius:2px;margin:14px auto 0;overflow:hidden}#load .bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .2s}
 #err{left:50%;top:50%;transform:translate(-50%,-50%);background:#1d221b;border:1px solid var(--line);border-radius:12px;padding:18px;display:none;max-width:420px;font-size:14px}
+
+#hint{bottom:46px} /* atıf yazısının üstüne binmesin */

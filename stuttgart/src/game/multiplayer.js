@@ -1,5 +1,5 @@
 // Çok oyunculu (kapalı beta). Artifact'ın "room" özelliğiyle sayfayı aynı anda açanlar birbirini görür.
-// Paylaşılan durum (presence): {n:isim, x,y,z, a:yön, s:hız, c:renk no, j:giriş zamanı, t:saat, r:yağmur, m:mesaj, k:mesaj no, o:oyunda mı, h:kamera modunda (görünmez), w:oda sahibi, e:son admin komutları [{k,h:hedef|'*',t:'tp'|'don'|'coz',x,y,z}]}
+// Paylaşılan durum (presence): {n:isim, x,y,z, a:yön, s:hız, c:renk no, j:giriş zamanı, t:saat, r:yağmur, m:mesaj, k:mesaj no, o:oyunda mı, v:[araba türü no, renk], h:kamera modunda (görünmez), w:oda sahibi, e:son admin komutları [{k,h:hedef|'*',t:'tp'|'don'|'coz',x,y,z}]}
 // Admin = odayı kuran; yoksa odaya ilk giren. Komut ancak admin sayılan oyuncudan gelirse uygulanır (arkadaş odası düzeyinde güven).
 // Gelen her şey GÜVENİLMEZ veri: sayılar denetlenir, yazılar sadece textContent / canvas ile çizilir.
 // Claude dışında (GitHub Pages) aynı işi oda koduyla src/game/oda.js yapar.
@@ -87,9 +87,9 @@ function etiket(n,c){const cv=document.createElement('canvas');cv.width=256;cv.h
 function kur(p){p.root=new THREE.Group();p.root.name='oyuncu';p.root.visible=false;scene.add(p.root);p.tag=etiket(p.n,p.c);p.root.add(p.tag);
  const r=new THREE.Mesh(new THREE.RingGeometry(.5,.62,28),new THREE.MeshBasicMaterial({color:COL[p.c],transparent:true,opacity:.8}));r.rotation.x=-Math.PI/2;r.position.y=.05;p.ring=r;p.root.add(r);
  if(typeof GERCEK!=='undefined'&&GERCEK.yukle)GERCEK.yukle('assets/characters/kenan.glb').then(M=>{if(p.gone)return;p.M=M;const c=new THREE.Color(COL[p.c]);   // aynı model, ceket rengi oyuncuya göre
-   for(const m of M.meshes){m.material=m.material.clone();if(/body/.test(m.material.name))m.material.color.lerp(c,.55);}p.root.add(M.model);}).catch(()=>yedek(p));else yedek(p);}
+   for(const m of M.meshes){m.material=m.material.clone();if(/body/.test(m.material.name))m.material.color.lerp(c,.55);}p.root.add(M.model);M.model.visible=!p.arac;}).catch(()=>yedek(p));else yedek(p);}
 function yedek(p){if(p.gone)return;const m=new THREE.Mesh(new THREE.CylinderGeometry(.24,.28,1.75,12),new THREE.MeshLambertMaterial({color:COL[p.c]}));m.position.y=.88;p.root.add(m);}
-function sil(p){p.gone=true;if(!p.root)return;scene.remove(p.root);p.tag.material.map.dispose();p.tag.material.dispose();if(p.M)p.M.meshes.forEach(m=>{for(const k of ['map','normalMap'])if(m.material[k])m.material[k].dispose();m.geometry.dispose();m.material.dispose();});}
+function sil(p){p.gone=true;if(!p.root)return;if(p.ar)SUR.sil(p.ar);scene.remove(p.root);p.tag.material.map.dispose();p.tag.material.dispose();if(p.M)p.M.meshes.forEach(m=>{for(const k of ['map','normalMap'])if(m.material[k])m.material[k].dispose();m.geometry.dispose();m.material.dispose();});}
 const admin=()=>{let a={id:ben,w:sahip?1:0,j:joined,o:playing};for(const p of others())if(p.w>a.w||(p.w===a.w&&p.j<a.j))a=p;return a;},benAdmin=()=>admin().id===ben&&playing;
 function emir(h,t,x,y,z){komutNo=Math.max(komutNo+1,Date.now());komut.push({k:komutNo,h,t,...(t==='tp'?{x:rr(x,10),y:rr(y,10),z:z==null?null:rr(z,10)}:{})});komut=komut.slice(-6);me.e=komut;push(true);}
 function uygula(p){for(const c of p.yeni||[]){if(!c||!num(c.k,0,1e16)||c.k<=p.ek)continue;p.ek=c.k;if(admin().id!==p.id||(c.h!=='*'&&c.h!==ben))continue;
@@ -100,7 +100,7 @@ function al(q){if(q.sameTab)ben=q.peer;if(q.sameTab||q.kind==='agent')return;con
  if(!p){if(api.peers.size>=12)return;p={id:q.peer,n,c,ek:Array.isArray(d.e)?Math.max(0,...d.e.map(v=>v&&num(v.k,0,1e16)?v.k:0)):0,x:d.x,y:d.y,z:d.z,a:0,v:0,k:num(d.k,0,1e16)?d.k:0};api.peers.set(q.peer,p);kur(p);}
  if(p.n!==n||p.c!==c){p.n=n;p.c=c;p.root.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose();p.tag=etiket(n,c);p.root.add(p.tag);p.ring.material.color.set(COL[c]);}
  p.tx=d.x;p.ty=d.y;p.tz=d.z;p.ta=num(d.a,-1e4,1e4)?d.a:0;p.s=num(d.s,0,30)?d.s:0;p.j=num(d.j,0,1e14)?d.j:Infinity;p.t=num(d.t,0,24)?d.t:null;p.r=num(d.r,0,1)?d.r:null;
- p.h=d.h===1;p.w=d.w===1?1:0;p.yeni=Array.isArray(d.e)?d.e.slice(0,6):[];
+ p.h=d.h===1;{const v=Array.isArray(d.v)&&window.SUR&&SUR.TUR[d.v[0]]&&num(d.v[1],0,0xffffff)?d.v[0]+'_'+Math.floor(d.v[1]):'';if(v!==(p.arac||'')){if(p.ar){p.root.remove(p.ar);SUR.sil(p.ar);p.ar=null;}p.arac=v;if(v){p.ar=SUR.govde(SUR.TUR[d.v[0]],Math.floor(d.v[1]));p.ar.rotation.y=-Math.PI/2;p.root.add(p.ar);}if(p.M)p.M.model.visible=!v;p.ring.visible=!v;}}p.w=d.w===1?1:0;p.yeni=Array.isArray(d.e)?d.e.slice(0,6):[];
  const o=d.o===1;if(o&&!p.o&&playing)satir(n,'oyuna girdi');p.o=o;
  if(num(d.k,0,1e16)&&d.k>p.k){p.k=d.k;const m=str(d.m,80);if(m&&playing)satir(n,m);}
  if(playing&&o)uygula(p);}
@@ -110,16 +110,16 @@ function ayril(id){const p=api.peers.get(id);if(!p)return;api.peers.delete(id);i
 let sonG=0,sonD='';const rr=(v,k)=>Math.round(v*k)/k;
 function push(z){if(!room)return;const n=performance.now();if(!z&&n-sonG<90)return;const S=__settings,
  d={n:me.n,c:me.c,j:joined,o:playing?1:0,x:rr(P.x,100),y:rr(P.y,100),z:rr(hero.position.y,100),a:rr(P.a,100),s:rr(Math.abs(P.spd||0),10),t:rr(((S.time%24)+24)%24,100),r:rr(Math.min(1,Math.max(0,S.rain||0)),10)};
- if(MOD.kam)d.h=1;if(sahip)d.w=1;if(me.e)d.e=me.e;if(me.m){d.m=me.m;d.k=msgNo;}const j=JSON.stringify(d);if(!z&&j===sonD)return;sonD=j;sonG=n;room.presence(d).catch(()=>{});}
+ if(MOD.kam)d.h=1;if(window.SUR&&SUR.ici){d.v=[SUR.TUR.indexOf(SUR.araba.tur),SUR.araba.g.userData.renk];d.s=0;}if(sahip)d.w=1;if(me.e)d.e=me.e;if(me.m){d.m=me.m;d.k=msgNo;}const j=JSON.stringify(d);if(!z&&j===sonD)return;sonD=j;sonG=n;room.presence(d).catch(()=>{});}
 
 /* ---------- her kare ---------- */
 let lt=performance.now(),sonSaat=0;
 (function dongu(){requestAnimationFrame(dongu);const n=performance.now(),dt=Math.min(.1,(n-lt)/1000);lt=n;if(!room)return;push(false);
  const cs=typeof CUTSCENE!=='undefined'&&CUTSCENE.active;
- for(const p of api.peers.values()){const uz=Math.hypot(p.tx-p.x,p.ty-p.y),k=uz>12?1:Math.min(1,dt*9);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.z+=(p.tz-p.z)*k;
+ for(const p of api.peers.values()){const uz=Math.hypot(p.tx-p.x,p.ty-p.y),k=uz>30?1:Math.min(1,dt*9);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.z+=(p.tz-p.z)*k;
   let da=(p.ta-p.a)%(2*Math.PI);if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;p.a+=da*Math.min(1,dt*10);
   p.root.position.set(p.x,p.z,-p.y);p.root.rotation.y=p.a+Math.PI/2;const u=camera.position.distanceTo(p.root.position);p.root.visible=!!p.o&&!p.h&&!cs&&u<400;
-  const b=Math.max(1,u/14);p.tag.scale.set(1.7*b,.425*b,1);p.tag.position.y=1.9+.22*b;if(p.M&&p.root.visible)GERCEK.yuru(p.M,dt,p.s);}
+  const b=Math.max(1,u/14);p.tag.scale.set(1.7*b,.425*b,1);p.tag.position.y=(p.arac?1.6:1.9)+.22*b;if(p.M&&p.root.visible)GERCEK.yuru(p.M,dt,p.s);if(p.ar)SUR.isik(p.ar,false);}
  // saat ve yağmur: en önce girenin dünyası geçerli
  if(playing&&n-sonSaat>2000){sonSaat=n;let h=null;for(const p of others())if(p.j<joined&&(!h||p.j<h.j))h=p;
   if(h&&h.t!=null){const S=__settings;let f=Math.abs(S.time%24-h.t);f=Math.min(f,24-f);if(f>.05||(h.r!=null&&Math.abs((S.rain||0)-h.r)>.05)){S.time=h.t;if(h.r!=null)S.rain=h.r;__applySettings();}}ciz();}
