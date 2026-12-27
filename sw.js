@@ -21,6 +21,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
   if (!same && !CDN.includes(url.hostname)) return;
+  if (same && url.pathname.includes('/stuttgart/')) return; // oyun ayrı: önbelleğe karışmasın
   if (!same && /onnxruntime-web|piper-wasm/.test(url.pathname)) return; // spiker sesi kendi önbelleğinde
   if (same && url.pathname.endsWith('version.json')) return; // hep canlı
   if (same && url.pathname.endsWith('samples.json')) return; // enstrüman listesi hep canlı

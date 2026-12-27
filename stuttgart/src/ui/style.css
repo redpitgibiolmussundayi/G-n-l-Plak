@@ -1,0 +1,46 @@
+/* Stuttgart Open World — oyun arayüzü (HUD) stilleri. Sahibi: arayuz ajanı */
+:root{--panel:#1d221b;--panel2:#262c23;--line:#3a4234;--lime:#d9ef8c;--text:#f1f0e6;--muted:#b9bcae}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0f120e;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text)}
+#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;background:#9fb6c8}
+#stage canvas{display:block;width:100%!important;height:100%!important}
+.ui{position:absolute;pointer-events:none}
+#top{left:0;right:0;top:0;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:linear-gradient(#1d221bee,#1d221b00)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:9px;background:var(--lime);display:grid;place-items:center}
+.brand b{display:block;letter-spacing:.32em;font-size:15px}
+.brand small{display:block;letter-spacing:.42em;font-size:10px;color:var(--muted);margin-top:2px}
+.btn{pointer-events:auto;cursor:pointer;border:1px solid var(--line);background:#262c23dd;color:var(--text);border-radius:8px;padding:8px 14px;font-size:14px}
+.btn:hover{border-color:var(--lime)}
+#zone{left:22px;top:74px;width:290px;background:#1d221bea;border:1px solid var(--line);border-radius:14px;padding:15px 17px}
+#zone .k{color:var(--lime);font-size:11px;letter-spacing:.3em;font-weight:600}
+#zone h1{font-size:28px;letter-spacing:-.02em;margin:6px 0 2px}
+#zone h1 i{color:var(--lime);font-style:normal}
+#zone p{color:var(--muted);font-size:13px}
+#zone .row{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:11px;padding-top:9px;font-size:13px}
+.bars{display:flex;gap:4px;margin-top:5px}.bars span{width:22px;height:4px;border-radius:2px;background:#454c3e}.bars span.on{background:var(--lime)}
+#mode{right:22px;top:74px;background:#1d221bea;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:11px;letter-spacing:.25em;font-weight:600;display:flex;align-items:center;gap:8px}
+#mode:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lime)}
+#mini{right:22px;bottom:22px;width:224px;background:#1d221bea;border:1px solid var(--line);border-radius:14px;padding:10px}
+#mini .h{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.25em;font-weight:600;margin-bottom:8px}
+#mini .h b{color:var(--lime)}
+#mini canvas{width:204px;height:164px;border-radius:8px;display:block;background:#3b4535}
+#mini .lg{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:7px}
+#mini .lg span:before{content:"";display:inline-block;width:8px;height:8px;margin-right:5px}
+#mini .lg .y:before{border-radius:50%;background:var(--lime)}#mini .lg .o:before{transform:rotate(45deg);background:#e9a35a}
+#attr{left:22px;bottom:12px;font-size:11px;color:#2f3329;background:#ffffffb8;padding:3px 8px;border-radius:6px}
+#hint{left:50%;bottom:26px;transform:translateX(-50%);background:#1d221bea;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--muted);transition:opacity .8s;white-space:nowrap}
+#hint b{color:var(--text)}
+#toast{left:50%;top:76px;transform:translate(-50%,-20px);opacity:0;background:var(--lime);color:#1d221b;border-radius:12px;padding:12px 18px;max-width:460px;transition:all .35s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast b{display:block;font-size:15px}#toast span{font-size:13px}
+#help{inset:0;background:#0c0f0bcc;display:none;place-items:center;pointer-events:auto}
+#help.show{display:grid}
+#help .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 26px;min-width:340px}
+#help h2{font-size:18px;margin-bottom:12px}
+#help table{border-collapse:collapse;font-size:14px}#help td{padding:6px 18px 6px 0}
+kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 7px;font-family:inherit;font-size:12px}
+#load{inset:0;background:#1d221b;display:grid;place-items:center;text-align:center;pointer-events:auto}
+#load b{display:block;letter-spacing:.32em;font-size:22px;margin-bottom:8px}#load span{color:var(--muted);font-size:13px}
+#load .bar{width:240px;height:4px;background:#3a4234;border-radius:2px;margin:14px auto 0;overflow:hidden}#load .bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .2s}
+#err{left:50%;top:50%;transform:translate(-50%,-50%);background:#1d221b;border:1px solid var(--line);border-radius:12px;padding:18px;display:none;max-width:420px;font-size:14px}

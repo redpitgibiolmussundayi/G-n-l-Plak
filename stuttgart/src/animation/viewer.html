@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- Animasyon ajanı test sahnesi: http://localhost:8000/src/animation/viewer.html?speed=1.4&cam=34&t=3
+     cam: front | 34 | side | back | game ; speed m/s ; t = simülasyon süresi (s) ; slope = eğim (m/m) -->
+<html><head><meta charset="utf-8"><title>Karakter test</title>
+<style>html,body{margin:0;background:#888;overflow:hidden}canvas{display:block}#i{position:fixed;left:8px;top:6px;font:13px sans-serif;color:#fff;text-shadow:0 1px 2px #000}</style></head>
+<body><div id="i"></div>
+<script src="../../lib/three.min.js"></script>
+<script>
+const Q=new URLSearchParams(location.search),SPEED=+(Q.get('speed')||0),CAM=Q.get('cam')||'34',T=+(Q.get('t')||2),SLOPE=+(Q.get('slope')||0),RUN=Q.get('run')==='1';
+const hAt=(x,y)=>SLOPE*y; // y = kuzey (= -z)
+</script>
+<script src="character.js"></script>
+<script>
+const W=1280,H=720;
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(W,H);renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fb3c8);
+scene.add(new THREE.HemisphereLight(0xcfe0ff,0x6b5a48,0.9));
+const sun=new THREE.DirectionalLight(0xfff1dc,2.2);sun.position.set(6,10,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sc=sun.shadow.camera;sc.left=sc.bottom=-4;sc.right=sc.top=4;sc.near=1;sc.far=40;sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.02;scene.add(sun);scene.add(sun.target);
+// zemin: 1 m ızgaralı (ayak kayması görmek için)
+const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.fillStyle='#8d8a84';c.fillRect(0,0,256,256);
+c.strokeStyle='#5d5a55';c.lineWidth=3;c.strokeRect(0,0,256,256);c.strokeStyle='#77746f';c.lineWidth=1;for(let i=1;i<4;i++){c.beginPath();c.moveTo(i*64,0);c.lineTo(i*64,256);c.moveTo(0,i*64);c.lineTo(256,i*64);c.stroke();}
+const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(200,200);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;
+const gg=new THREE.PlaneGeometry(200,200,1,1);gg.rotateX(-Math.PI/2);
+if(SLOPE){const p=gg.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,SLOPE*(-p.getZ(i)));gg.computeVertexNormals();}
+const gm=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({map:tx,roughness:0.95}));gm.receiveShadow=true;scene.add(gm);
+const ch=createCharacter(CHARACTER_PRESETS.kenan);scene.add(ch.object3D);
+const crowd=[];if(Q.get('crowd')){const L=[{skin:'#e0b49a',hair:'#7a5a3a',beard:0,jacket:'#6b6f74',shirt:'#3b5f8a',pants:'#3a4f6e',shoes:'#e8e8e8',height:1.72},
+ {skin:'#8a5a40',hair:'#120e0c',beard:0.9,jacket:'#2e3a2a',shirt:'#d8cfc0',pants:'#1e1e22',shoes:'#3a2a1e',height:1.84},
+ {skin:'#d9a88a',hair:'#2a1c14',beard:0.2,jacket:'#7a2e2a',shirt:'#f0f0f0',pants:'#c8b89a',shoes:'#5a3a22',height:1.76}];
+ L.forEach((o,i)=>{const c=createCharacter(o);c.object3D.position.set((i+1)*0.9*(i%2?-1:1)*1.0,0,-0.6*(i+1));scene.add(c.object3D);crowd.push(c);});}
+const cam=new THREE.PerspectiveCamera(+(Q.get('fov')||(CAM==='game'?55:30)),W/H,0.05,500);
+// karakter +x yönünde (doğu) değil: kuzeye (-z dünya) yürüsün diye kökü döndür
+const dir=Q.get('dir')?+Q.get('dir'):Math.PI;ch.object3D.rotation.y=dir; // yerel +z → dünya yönü
+const fwd=new THREE.Vector3(Math.sin(dir),0,Math.cos(dir));
+let x=0,z=0,t=0;const dt=1/60;
+function place(){ch.object3D.position.set(x,hAt(x,-z),z);ch.object3D.updateMatrixWorld(true);}
+function step(){x+=fwd.x*SPEED*dt;z+=fwd.z*SPEED*dt;place();ch.update(dt,SPEED,RUN,null);for(const c of crowd){c.object3D.updateMatrixWorld(true);c.update(dt,0,false,null);}t+=dt;}
+place();for(let i=0;i<Math.round(T/dt);i++)step();
+function setCam(){const p=ch.object3D.position,f=fwd,r=new THREE.Vector3(f.z,0,-f.x);
+ const off={front:[0,1.15,4.2,0],'34':[2.3,1.25,3.4,0],side:[0,1.0,0,4.6],back:[0,1.4,-4.2,0],face:[0.25,1.68,0.9,0],game:[0,7,-11,0]}[CAM]||[2.3,1.2,3.4,0];
+ const look=Q.get('ly')?+Q.get('ly'):CAM==='face'?1.66:CAM==='game'?1.5:0.95;
+ cam.position.copy(p).addScaledVector(f,off[2]).addScaledVector(r,off[0]+off[3]);cam.position.y=p.y+off[1];
+ cam.lookAt(p.x,p.y+look,p.z);sun.target.position.copy(p);sun.position.copy(p).add(new THREE.Vector3(6,10,7));}
+setCam();renderer.render(scene,cam);
+document.getElementById('i').textContent=`hız ${SPEED} m/s  t=${T}s  üçgen ${renderer.info.render.triangles}  draw ${renderer.info.render.calls}`;
+window.__step=(n)=>{for(let i=0;i<n;i++)step();setCam();renderer.render(scene,cam);};
+window.__ready=true;
+</script></body></html>

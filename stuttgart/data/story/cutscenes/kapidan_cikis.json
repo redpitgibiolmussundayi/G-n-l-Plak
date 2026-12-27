@@ -1,0 +1,155 @@
+{
+  "id": "kapidan_cikis",
+  "title": "Kapıdan Çıkış",
+  "source": "docs/senaryo/ana-hikaye-taslak.md (bölüm 2, 7 ikonik sahne 1, bölüm 9 adım 1)",
+  "duration": 88.5,
+  "notes": "Oyunun açılışı. Kenan Schlossplatz U-Bahn girişinden (Bolzstraße tarafı, Königsbau kuzey ucu) çıkar, 40 €'suna bakar, Jubiläumssäule'ye yürür, Concordia'ya bakar. Efe Dayı'nın sesi (flashback). Başlık: EHRENWORT. Sonunda kontrol oyuncuda, aynı yerde.",
+
+  "anchors": {
+    "concordia": [-87.2, 82.2, 28.2],
+    "column_mid": [-87.2, 82.2, 12],
+    "column_base": [-87.2, 82.2, 2],
+    "square_center": [-75, 72, 2]
+  },
+
+  "actors": {
+    "kenan": { "ref": "player" }
+  },
+
+  "props": {
+    "bag":   { "type": "plastic_bag", "actor": "kenan", "bone": "RightHand", "hang": true, "offset": [-0.035, -0.085, 0.0], "keep": true },
+    "notes": { "type": "banknotes", "count": 2, "value": 20, "currency": "EUR", "actor": "kenan", "bone": "LeftHand", "offset": [-0.028, -0.13, 0.01], "rot": [0, -90, 90], "visible": false }
+  },
+
+  "poses": {
+    "shield_eyes":  { "LeftShoulder": [0, 0, 12], "LeftUpperArm": [-89, -32, 31], "LeftLowerArm": [-100, 4, 0], "LeftHand": [3, 16, -36], "Head": [-5, -4, 0] },
+    "reach_pocket": { "LeftUpperArm": [17, -25, 7], "LeftLowerArm": [-78, 4, 0], "LeftHand": [54, 21, 2] },
+    "money_look":   { "LeftUpperArm": [-2, -36, 8], "LeftLowerArm": [-81, 13, 0], "LeftHand": [5, 56, -30], "Neck": [14, 0, 0], "Head": [26, 8, 0] }
+  },
+
+  "camera": [
+    { "t": 0.0,  "pos": {"ubahn": "bolzstrasse", "u": 10.0, "v": -0.3, "dz": 1.65}, "target": {"ubahn": "bolzstrasse", "u": -2.0, "v": 0.6, "dz": 0.9}, "fov": 50 },
+    { "t": 8.5,  "pos": {"ubahn": "bolzstrasse", "u": 8.4, "v": -0.1, "dz": 1.45}, "target": {"ubahn": "bolzstrasse", "u": -5.5, "v": 0.6, "dz": 2.4}, "fov": 46, "ease": "sine" },
+
+    { "t": 8.5,  "cut": true, "pos": {"ubahn": "bolzstrasse", "u": -5.6, "v": -0.6, "dz": 1.85}, "target": {"ubahn": "bolzstrasse", "u": 0.2, "v": 1.0, "dz": 0.9}, "fov": 45 },
+    { "t": 12.5, "pos": {"ubahn": "bolzstrasse", "u": -7.0, "v": 0.6, "dz": 1.8}, "target": {"ubahn": "bolzstrasse", "u": -2.6, "v": 0.95, "dz": 1.2}, "fov": 44 },
+    { "t": 16.5, "pos": {"ubahn": "bolzstrasse", "u": -9.6, "v": 2.2, "dz": 1.55}, "target": {"ubahn": "bolzstrasse", "u": -5.8, "v": 1.2, "dz": 1.45}, "fov": 42, "ease": "inOut" },
+
+    { "t": 16.5, "cut": true, "pos": {"rel": "kenan", "at": 20.5, "p": [0.35, 2.5, 1.6]}, "target": {"rel": "kenan", "at": 20.5, "p": [0, 0, 1.6]}, "fov": 38 },
+    { "t": 22.8, "pos": {"rel": "kenan", "at": 20.5, "p": [0.3, 2.05, 1.62]}, "target": {"rel": "kenan", "at": 20.5, "p": [0, 0, 1.62]}, "fov": 36, "ease": "linear" },
+
+    { "t": 22.8, "cut": true, "pos": {"rel": "kenan", "at": 23, "p": [0.55, -1.5, 1.75]}, "target": "column_mid", "fov": 45 },
+    { "t": 27.5, "pos": {"rel": "kenan", "at": 23, "p": [-1.2, -5.5, 7.5]}, "target": [-90, 88, 4], "fov": 48 },
+    { "t": 32.5, "pos": {"rel": "kenan", "at": 23, "p": [-2.5, -11, 16]}, "target": "square_center", "fov": 50 },
+
+    { "t": 32.5, "cut": true, "pos": {"rel": "kenan", "at": 34, "p": [-0.7, 0.95, 1.02]}, "target": {"rel": "kenan", "at": 34, "p": [0.02, 0.15, 1.36]}, "fov": 40 },
+    { "t": 39.5, "pos": {"rel": "kenan", "at": 34, "p": [-0.6, 0.85, 1.05]}, "target": {"rel": "kenan", "at": 34, "p": [0.02, 0.15, 1.36]}, "fov": 38, "ease": "linear" },
+
+    { "t": 39.5, "cut": true, "pos": {"rel": "kenan", "p": [2.4, 1.2, 1.55]}, "target": {"rel": "kenan", "p": [0, 1.0, 1.45]}, "fov": 40 },
+    { "t": 47.5, "pos": {"rel": "kenan", "p": [2.3, 0.6, 1.5]}, "target": {"rel": "kenan", "p": [0, 1.0, 1.45]}, "fov": 40, "ease": "linear" },
+
+    { "t": 47.5, "cut": true, "pos": {"rel": "kenan", "p": [0.7, -3.2, 1.35]}, "target": {"rel": "kenan", "p": [0, 10, 3.0]}, "fov": 50 },
+    { "t": 56.8, "pos": {"rel": "kenan", "p": [0.9, -4.6, 0.9]}, "target": {"rel": "kenan", "p": [0, 8, 5]}, "fov": 55, "ease": "linear" },
+    { "t": 62.5, "pos": {"rel": "kenan", "at": 57, "p": [1.1, -6.6, 0.5]}, "target": "concordia", "fov": 58 },
+
+    { "t": 62.5, "cut": true, "pos": {"rel": "kenan", "at": 57, "p": [1.25, 0.4, 1.5]}, "target": {"rel": "kenan", "at": 57, "p": [0, 0.3, 1.74]}, "fov": 36 },
+    { "t": 71.0, "pos": {"rel": "kenan", "at": 57, "p": [1.05, 0.35, 1.52]}, "target": {"rel": "kenan", "at": 57, "p": [0, 0.3, 1.74]}, "fov": 34, "ease": "linear" },
+
+    { "t": 71.0, "cut": true, "pos": {"rel": "kenan", "at": 57, "p": [0.8, -3.0, 1.6]}, "target": {"rel": "kenan", "at": 57, "p": [0, 6, 6]}, "fov": 50 },
+    { "t": 74.5, "pos": [-97.3, 94.7, 14], "target": [-87.2, 82.2, 18], "fov": 48 },
+    { "t": 77.5, "pos": [-106, 105.5, 27], "target": [-87.2, 82.2, 24], "fov": 46 },
+    { "t": 84.0, "pos": [-118, 118, 46], "target": "square_center", "fov": 55 },
+    { "t": 88.5, "gameplay": true, "fov": 50 }
+  ],
+
+  "tracks": [
+    { "t": 0.0,  "actor": "kenan", "do": "place", "at": {"ubahn": "bolzstrasse", "u": 6.0, "v": 0.7}, "heading": 64 },
+    { "t": 1.2,  "actor": "kenan", "do": "walk", "speed": 1.1, "path": [
+        {"at": {"ubahn": "bolzstrasse", "u": 4.0, "v": 0.8}, "speed": 1.05},
+        {"at": {"ubahn": "bolzstrasse", "u": 3.2, "v": 0.8}, "speed": 0.78},
+        {"at": {"ubahn": "bolzstrasse", "u": -4.4, "v": 0.9}, "speed": 0.78},
+        {"at": {"ubahn": "bolzstrasse", "u": -5.4, "v": 0.85}, "speed": 1.0},
+        {"at": {"ubahn": "bolzstrasse", "u": -6.8, "v": 1.6}, "speed": 0.9},
+        {"at": [-133.4, 152.95], "speed": 0.8},
+        {"at": [-132.5, 152.35], "speed": 0.5}
+    ]},
+    { "t": 19.3, "actor": "kenan", "do": "turn", "heading": -45, "dur": 0.9 },
+    { "t": 19.4, "actor": "kenan", "pose": "shield_eyes", "in": 0.7, "hold": 3.2, "out": 0.8 },
+
+    { "t": 33.0, "actor": "kenan", "pose": "reach_pocket", "in": 0.5, "hold": 0.25, "out": 0.35 },
+    { "t": 33.6, "actor": "kenan", "pose": "money_look", "in": 0.6, "hold": 3.6, "out": 0.6 },
+    { "t": 33.8, "prop": "notes", "visible": true },
+    { "t": 38.1, "actor": "kenan", "pose": "reach_pocket", "in": 0.4, "hold": 0.3, "out": 0.5 },
+    { "t": 38.45, "prop": "notes", "visible": false },
+
+    { "t": 39.5, "actor": "kenan", "do": "place", "at": [-104.8, 105.5], "face": [-103.5, 103] },
+    { "t": 39.7, "actor": "kenan", "do": "walk", "speed": 1.35, "path": [[-103.5, 103], [-97, 94], [-92.3, 88.5]] },
+    { "t": 57.0, "actor": "kenan", "look": "concordia", "in": 1.6, "hold": 12.0, "out": 1.5, "maxPitch": 46 }
+  ],
+
+  "subtitles": [
+    { "t": 0.4,  "dur": 3.8, "style": "sfx", "text": "[U-Bahn raylardan uzaklaşıyor]" },
+    { "t": 13.2, "dur": 3.2, "style": "sfx", "text": "[Yukarıdan şehrin sesi: kalabalık, uzakta tramvay çanı]" },
+    { "t": 65.0, "dur": 4.6, "who": "Efe Dayı", "text": "Bir şehir bir günde sevilmez, Kenan'ım." }
+  ],
+
+  "effects": [
+    { "t": 0.0,  "type": "letterbox", "to": 1, "dur": 0 },
+    { "t": 0.0,  "type": "fade", "to": 1, "dur": 0 },
+    { "t": 1.8,  "type": "fade", "to": 0, "dur": 2.4 },
+    { "t": 62.8, "type": "flashback", "to": 1, "dur": 1.6 },
+    { "t": 64.2, "type": "vignette", "to": 0.82, "dur": 1.2 },
+    { "t": 69.6, "type": "vignette", "to": 0, "dur": 1.0 },
+    { "t": 70.2, "type": "flashback", "to": 0, "dur": 1.3 },
+    { "t": 77.0, "type": "title", "text": "EHRENWORT", "sub": "Biz bu şehri bir günde sevmedik.", "subAt": 1.6, "in": 1.4, "hold": 5.2, "out": 1.2 },
+    { "t": 85.5, "type": "letterbox", "to": 0, "dur": 2.0 }
+  ],
+
+  "audio": [
+    { "t": 0.0,  "sfx": "ubahn_rumble", "dur": 11, "vol": 0.6 },
+    { "t": 12.0, "sfx": "city", "dur": 76, "vol": 0.6 },
+    { "t": 62.8, "sfx": "heartbeat_low", "dur": 8, "vol": 0.6 }
+  ],
+
+  "end": {
+    "camera": { "yawBehind": true, "pitch": 0.42, "dist": 11 },
+    "hint": "<b style=\"color:#f1f0e6\">WASD</b> ile yürü · <b style=\"color:#f1f0e6\">Shift</b> koş · <b style=\"color:#f1f0e6\">Fare</b> kamera",
+    "hintSec": 7
+  },
+
+  "crowd": {
+    "seed": 1846,
+    "persist": true,
+    "speed": [1.05, 1.5],
+    "height": [1.62, 1.92],
+    "routes": [
+      { "id": "promenade_nord", "n": 3, "half": 1.8, "pts": [[-125, 163], [-100, 161], [-75, 157], [-55, 152]] },
+      { "id": "diagonal_nw",    "n": 4, "half": 1.5, "pts": [[-128, 152], [-117.5, 130.5], [-110.5, 116.5], [-103.5, 103], [-97, 94], [-80, 92], [-60, 94.5], [-38, 95.8]] },
+      { "id": "diagonal_sw",    "n": 3, "half": 1.4, "pts": [[-170, 65], [-150, 70.8], [-140, 74], [-130, 76.5], [-118, 80.5], [-104, 83], [-99, 73.5], [-86, 69], [-79, 66], [-74, 52], [-67, 28]] },
+      { "id": "pavillon_ost",   "n": 2, "half": 1.2, "pts": [[-146.5, 107.8], [-132, 101.5], [-125, 108], [-117, 113.5], [-110.5, 116.5]] },
+      { "id": "promenade_sued", "n": 2, "half": 1.4, "pts": [[-165, 48], [-140, 41], [-114, 34.5]] },
+      { "id": "brunnen_nord",   "n": 3, "half": 1.0, "circle": [-74.2, 110.5, 12.0] },
+      { "id": "brunnen_sued",   "n": 2, "half": 1.0, "circle": [-100, 54.2, 12.0] }
+    ],
+    "idle": [
+      { "at": [-62.5, 112.0], "heading": 180 },
+      { "at": [-63.6, 112.0], "heading": 0 },
+      { "at": [-113.0, 48.0], "heading": 30 },
+      { "at": [-112.0, 48.6], "heading": 210 }
+    ],
+    "looks": [
+      { "skin": "#e8c0a0", "hair": "#b08a50", "beard": 0.0, "brow": "#8a6a40", "jacket": "#7a1f22", "shirt": "#f0eee8", "pants": "#2e3440", "shoes": "#e8e8e8", "sole": "#dddddd" },
+      { "skin": "#c69072", "hair": "#151210", "beard": 0.6, "brow": "#151210", "jacket": "#3d4a3a", "shirt": "#c9c3b6", "pants": "#3a3530", "shoes": "#2a2420" },
+      { "skin": "#f1d0b5", "hair": "#8a8580", "beard": 0.3, "brow": "#7a7570", "jacket": "#b9a586", "shirt": "#ffffff", "pants": "#4a4a50", "shoes": "#3a2a20" },
+      { "skin": "#8d5a3b", "hair": "#120e0c", "beard": 0.2, "brow": "#120e0c", "jacket": "#2b2b2e", "shirt": "#d84c2c", "pants": "#22252c", "shoes": "#f2f2f2", "sole": "#e0e0e0" },
+      { "skin": "#e0b08f", "hair": "#4a3020", "beard": 0.0, "brow": "#3a2418", "jacket": "#d9b02a", "shirt": "#2b2f3a", "pants": "#3b4a6a", "shoes": "#5a4030" },
+      { "skin": "#d6a587", "hair": "#2a1d16", "beard": 0.9, "brow": "#2a1d16", "jacket": "#555b63", "shirt": "#e2e6ea", "pants": "#1f2125", "shoes": "#141414" },
+      { "skin": "#f3d3bd", "hair": "#7a3a1e", "beard": 0.0, "brow": "#6a3018", "jacket": "#2f5f8f", "shirt": "#eaeaea", "pants": "#c8bda8", "shoes": "#6b4a2e" },
+      { "skin": "#5a3825", "hair": "#0d0a08", "beard": 0.4, "brow": "#0d0a08", "jacket": "#8a6d4a", "shirt": "#f5f0e5", "pants": "#3e3a36", "shoes": "#1a1410" },
+      { "skin": "#e9c4a6", "hair": "#c9a36a", "beard": 0.0, "brow": "#9a7a50", "jacket": "#e6e1d6", "shirt": "#7a96b8", "pants": "#2c3a55", "shoes": "#ffffff", "sole": "#eeeeee" },
+      { "skin": "#b8825f", "hair": "#3a2a20", "beard": 0.5, "brow": "#3a2a20", "jacket": "#40284a", "shirt": "#d9d4cc", "pants": "#2a2a2a", "shoes": "#3a3a3a" },
+      { "skin": "#edc7aa", "hair": "#5e5a56", "beard": 0.7, "brow": "#4e4a46", "jacket": "#1f3b2c", "shirt": "#efe7d8", "pants": "#56524c", "shoes": "#2b2119" },
+      { "skin": "#d1a080", "hair": "#1d1714", "beard": 0.0, "brow": "#1d1714", "jacket": "#a8452e", "shirt": "#f1efe9", "pants": "#3d4654", "shoes": "#d8d8d8", "sole": "#cccccc" }
+    ]
+  }
+}

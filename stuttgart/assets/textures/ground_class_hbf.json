@@ -1,0 +1,17 @@
+{
+ "bounds": [
+  -150.0,
+  300.0,
+  380.0,
+  900.0
+ ],
+ "mpp": 0.2,
+ "px": [
+  2250,
+  2600
+ ],
+ "origin": "EPSG:25832 E513300 N5402775",
+ "channels": "R=stone G=grass B=gravel asphalt=rest",
+ "credit": "Datengrundlage: LGL, www.lgl-bw.de (DOP20) \u00b7 dl-de/by-2-0",
+ "source": "DOP20 513_5403 Bildflug 848 (2026-05-24)"
+}

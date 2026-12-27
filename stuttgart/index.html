@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Stuttgart Open World</title>
+<link rel="stylesheet" href="src/ui/style.css">
+</head>
+<body>
+<div id="stage">
+  <div class="ui" id="top">
+    <div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d221b" stroke-width="2"><path d="M12 2l10 10-10 10L2 12z"/><path d="M12 7l5 5-5 5-5-5z"/></svg></div><div><b>STUTTGART</b><small>OPEN WORLD · 3D</small></div></div>
+    <div class="btn" id="helpBtn">? &nbsp;Kontroller</div>
+  </div>
+  <div class="ui" id="zone"><div class="k">— KEŞİF BÖLGESİ</div><h1 id="zname">Schlossplatz<i>.</i></h1><p id="zsub">Stuttgart'ın tam kalbi.</p>
+    <div class="row"><div>Keşif noktaları<div class="bars" id="bars"></div></div><b id="cnt" style="color:var(--lime)">0 / 3</b></div></div>
+  <div class="ui" id="mode">SERBEST KEŞİF</div>
+  <div class="ui" id="mini"><div class="h"><span>MİNİ HARİTA</span><b>N ↑</b></div><canvas id="mm" width="408" height="328"></canvas><div class="lg"><span class="y">Sen</span><span class="o">Keşif noktası</span></div></div>
+  <div class="ui" id="attr">Datengrundlage: LGL, www.lgl-bw.de (LoD2, DOP20, DGM1) · dl-de/by-2-0 · Yollar: © OpenStreetMap contributors</div>
+  <div class="ui" id="hint"><b>WASD</b> yürü · <b>Shift</b> koş · <b>Fare sürükle</b> / <b>Q E</b> kamera · <b>Tekerlek</b> zoom · <b>H</b> kontroller</div>
+  <div class="ui" id="toast"><b id="tt"></b><span id="ts"></span></div>
+  <div class="ui" id="help"><div class="card"><h2>Kontroller</h2><table>
+    <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> / oklar</td><td>Yürü</td></tr>
+    <tr><td><kbd>Shift</kbd></td><td>Koş</td></tr>
+    <tr><td>Fare sürükle / <kbd>Q</kbd> <kbd>E</kbd></td><td>Kamerayı döndür</td></tr>
+    <tr><td>Tekerlek / <kbd>+</kbd> <kbd>-</kbd></td><td>Yakınlaştır / uzaklaştır</td></tr>
+    <tr><td><kbd>H</kbd></td><td>Bu pencereyi aç/kapat</td></tr></table>
+    <p style="color:var(--muted);font-size:12px;margin-top:14px;max-width:320px">Binalar LGL 3D verisinden (LoD2), zemin ve çatılar 2025 havadan fotoğrafından (DOP20), arazi yükseklikleri DGM1'den. Ağaçlar fotoğraftan otomatik bulundu. Spor araba: “CarConcept”, © Darmstadt Graphics Group GmbH (Eric Chadwick), CC-BY 4.0, değiştirildi. Karakterler: Microsoft Rocketbox, MIT.</p></div></div>
+  <div class="ui" id="load"><div><b>STUTTGART</b><span id="lmsg">Şehir kuruluyor…</span><div class="bar"><i id="lbar"></i></div></div></div>
+  <div class="ui" id="err"></div>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="data/map.js"></script>
+<script src="data/map_ext.js"></script>
+<script src="src/engine/core.js"></script>
+<script src="data/yol_profil.js"></script>
+<script src="src/engine/yol_zemin.js"></script>
+<script src="src/world/raylar.js"></script>
+<script src="src/engine/hizlandirma.js"></script>
+<script src="src/engine/lighting.js"></script>
+<script src="src/engine/daynight.js"></script>
+<script src="src/textures/facade.js"></script>
+<script src="src/engine/geometry.js"></script>
+<script src="src/engine/buildings.js"></script>
+<script src="src/textures/ground_detail.js"></script>
+<script src="src/textures/zemin_v2.js"></script>
+<script src="src/textures/hbf_zemin.js"></script>
+<script src="src/world/yollar.js"></script>
+<script src="src/engine/terrain.js"></script>
+<script src="src/engine/ext_world.js"></script>
+<script src="data/cannstatt_on.js"></script>
+<script src="data/cannstatt_su.js"></script>
+<script src="src/world/koenig_on.js"></script>
+<script src="src/world/panorama.js"></script>
+<script src="src/world/trees.js"></script>
+<script src="src/landmarks/schlossplatz.js"></script>
+<script src="src/landmarks/ubahn_stations.js"></script>
+<script src="src/landmarks/umgebung.js"></script>
+<script src="src/landmarks/hbf.js"></script>
+<script src="src/landmarks/hbf_umgebung.js"></script>
+<script src="src/landmarks/hbf_untergrund.js"></script>
+<script src="src/landmarks/hbf_halle.js"></script>
+<script src="src/landmarks/lbbw.js"></script>
+<script src="src/landmarks/koenigstrasse.js"></script>
+<script src="src/landmarks/cannstatt.js"></script>
+<script src="src/landmarks/cannstatt_orte.js"></script>
+<script src="src/landmarks/cannstatt_halte.js"></script>
+<script src="src/landmarks/cannstatt_bahnhof.js"></script>
+<script src="src/landmarks/cannstatt_gleise.js"></script>
+<script src="src/landmarks/cannstatt_neckar.js"></script>
+<script src="src/animation/character.js"></script>
+<script src="src/game/player.js"></script>
+<script src="src/game/collision.js"></script>
+<script src="src/game/discovery.js"></script>
+<script src="src/game/camera.js"></script>
+<script src="src/ui/minimap.js"></script>
+<script src="src/engine/post.js"></script>
+<script src="src/engine/render_plus.js"></script>
+<script src="src/cinematics/cutscene.js"></script>
+<script src="data/transit/transit.js"></script>
+<script src="src/world/araba_modelleri.js"></script>
+<script src="src/world/strassenleben.js"></script>
+<script src="src/world/tuneller.js"></script>
+<script src="src/world/tabela.js"></script>
+<script src="src/world/ana_trafik.js"></script>
+<script src="src/world/bahn_modelle.js"></script>
+<script src="src/world/bahnverkehr.js"></script>
+<script src="src/world/hbf_leben.js"></script>
+<script src="src/animation/gercek_karakter.js"></script>
+<script src="src/main.js"></script>
+<script src="src/game/admin.js"></script>
+<script src="src/ui/touch.js"></script>
+<script src="src/game/oda.js"></script>
+<script src="src/game/multiplayer.js"></script>
+</body>
+</html>
