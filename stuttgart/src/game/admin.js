@@ -57,7 +57,7 @@ let hold=null;
 function snap(z){for(let r=0;r<=9;r+=.6)for(let k=0;k<(r?14:1);k++){const a=k/14*6.2832,x=hold.x+Math.cos(a)*r,y=hold.y+Math.sin(a)*r;P.x=x;P.y=y;hero.position.y=z;const g=groundH(x,y);
   if(Math.abs(g-z)<.35&&!origBlocked(x+.02,y)&&!origBlocked(x-.02,y)&&!origBlocked(x,y+.02))return true;}P.x=hold.x;P.y=hold.y;return false;}
 const surfZ=(x,y)=>{const h=hAt(x,y),d=window.YOLLAR&&YOLLAR.deckH?YOLLAR.deckH(x,y,null):null;return d!==null&&d>h?d+.05:h;};   // köprü üstü
-function tp(x,y,z,dx,dy,dist){P.x=x;P.y=y;P.spd=0;camCur=null;
+function tp(x,y,z,dx,dy,dist){if(window.MOD&&MOD.isinla(x,y,z,dx,dy))return;P.x=x;P.y=y;P.spd=0;camCur=null;
   if(dx||dy){const a=Math.atan2(dy,dx);P.a=a;camYaw=a+Math.PI;camPitch=z!=null?.16:.24;camDist=dist||9;}
   hold={x,y,z:z==null?null:z,t:performance.now()};if(z==null)hero.position.y=surfZ(x,y);
   if(typeof toast==='function'&&Math.hypot(x+80,y-75)>350)toast('Yükleniyor…','Bu bölgenin haritası birkaç saniyede gelir.');}
@@ -67,7 +67,7 @@ function holdStep(){if(!hold)return;const dt=performance.now()-hold.t;
   if(ok){hold=null;camCur=null;}else{P.x=hold.x;P.y=hold.y;hero.position.y=hold.z;if(dt>45000)hold=null;}}
 
 /* tam harita: 2,8 × 2,8 km hava fotoğrafı (ext_overview.jpg), sürükle / iki parmak / tekerlek, dokun → git */
-const MG=MAP_EXT.grid,MX=MG.x0,MY=MG.y1,IW=MG.cols*128,IH=MG.rows*128,MS=MG.cell/128;let mapEl=null,mapOpen=false,redraw=()=>{};
+const MG=MAP_EXT.grid,MX=MG.x0,MY=MG.y1,IW=MG.cols*128,IH=MG.rows*128,MS=MG.cell/128;let mapEl=null,mapOpen=false,secim=null,redraw=()=>{};
 const PINS=[['Hbf',...hbfToWorld(23,0)],['Gleise 1–16',...hbfToWorld(-48,-230)],['LBBW',-10,838],['Schlossplatz',-87,82],['Neues Schloss',26,31],['Königsbau',-150,125],['Charlottenplatz',131,-190],['Marienplatz',-930,-1525],['Olgaeck',392,-1010],['Bad Cannstatt',2640,2850],['Neckar köprüsü',2160,2420],['Pragsattel',94,3640],['Feuerbach',-1240,4090],['Degerloch',-820,-3050]];
 {const b=MAP_EXT.bounds;for(let i=PINS.length-1;i>=0;i--)if(PINS[i][1]<b[0]||PINS[i][1]>b[1]||PINS[i][2]<b[2]||PINS[i][2]>b[3])PINS.splice(i,1);}
 function buildMap(){const el=document.createElement('div');el.id='amap';el.innerHTML='<canvas></canvas><p>Haritada bir yere dokun</p><button class="tb x">Kapat ✕</button><button class="tb go">Buraya git</button><small>Datengrundlage: LGL, www.lgl-bw.de · dl-de/by-2-0 · Yollar © OpenStreetMap contributors</small>';document.body.appendChild(el);
@@ -85,10 +85,10 @@ function buildMap(){const el=document.createElement('div');el.id='amap';el.inner
    if(pts.size===2){mv=99;const [p,q]=[...pts.values()],l=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pd)zoom(l/pd,(p[0]+q[0])/2,(p[1]+q[1])/2);pd=l;}});
   const up=e=>{const had=pts.delete(e.pointerId);pd=0;if(had&&!pts.size&&mv<9&&e.type==='pointerup'){sel=from(e.clientX,e.clientY);go.style.display='block';redraw();}};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
   c.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?.87:1.15,e.clientX,e.clientY);},{passive:false});
-  el.querySelector('.x').onclick=()=>openMap(false);go.onclick=()=>{const s=sel;sel=null;go.style.display='none';openMap(false);if(s)tp(s[0],s[1],null);};
+  el.querySelector('.x').onclick=()=>{secim=null;openMap(false);};go.onclick=()=>{const s=sel;sel=null;go.style.display='none';openMap(false);const f=secim;secim=null;if(s){if(f)f(s[0],s[1]);else tp(s[0],s[1],null);}};
   addEventListener('resize',()=>{if(mapOpen)redraw();});
   el.center=()=>{W=innerWidth;H=innerHeight;k=Math.max(W/IW,H/IH,1.6);const [a,b]=to(P.x,P.y);ox+=W/2-a;oy+=H/2-b;sel=null;go.style.display='none';};return el;}
-function openMap(v){if(!mapEl)mapEl=buildMap();mapOpen=v;mapEl.style.display=v?'block':'none';if(v){show(false);mapEl.center();redraw();}}
+function openMap(v){if(!mapEl)mapEl=buildMap();if(v){mapEl.querySelector('.go').textContent='Buraya git';mapEl.querySelector('p').textContent='Haritada bir yere dokun';}mapOpen=v;mapEl.style.display=v?'block':'none';if(v){show(false);mapEl.center();redraw();}}
 
 d.addEventListener('click',e=>{const b=e.target;if(b.tagName!=='BUTTON')return;
   if(b.dataset.tp!==undefined){const s=ALL[+b.dataset.tp];tp(...s.slice(1));if(document.body.classList.contains('touch'))show(false);}
@@ -117,5 +117,5 @@ let lx=null,ly=null,fr=0,ft=performance.now(),fps=0;
     $a('admTv').textContent=t.toFixed(1);if(document.activeElement!==$a('admT'))$a('admT').value=t;
     $a('admRain').classList.toggle('on',(S().rain||0)>0);for(const b of d.querySelectorAll('[data-q]'))b.classList.toggle('on',b.dataset.q===S().quality);}
   requestAnimationFrame(loop);})(performance.now());
-window.__adm={tp,ALL,openMap,show,get holding(){return !!hold;}};
+window.__adm={sec(ad,f){openMap(true);secim=f;mapEl.querySelector('.go').textContent=ad;mapEl.querySelector('p').textContent=ad+': haritada bir yere dokun';},tp,ALL,openMap,show,get holding(){return !!hold;}};
 })();

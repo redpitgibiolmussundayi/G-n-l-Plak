@@ -11,6 +11,7 @@ const fwd=new THREE.Vector2();
 window.__g={hAt,P,get camPitch(){return camPitch},set camPitch(v){camPitch=v},perf:()=>({...perfStat,time:+__settings.time.toFixed(2),rain:__settings.rain,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,pr:renderer.getPixelRatio()}),ext:EXT_WORLD,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camDist(){return camDist},set camDist(v){camDist=v},renderer};
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
  if(typeof CUTSCENE!=='undefined'&&CUTSCENE.frame(dt,t)){updJets(t);NIGHT.update(dt,true);renderFrame();requestAnimationFrame(frame);return;}   // ara sahne: kontrol ve kamera sinematikte; saat durur (sahne __settings.time'ı kendisi ayarlayabilir)
+ if(window.MOD&&MOD.kam){MOD.kare(dt);EXT_WORLD.update(dt);NIGHT.update(dt,false);updateSun(camTarget);updJets(t);renderFrame();drawMini();requestAnimationFrame(frame);return;}   // kamera modu (src/game/modlar.js)
  if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
  let ix=0,iy=0;if(keys.KeyW||keys.ArrowUp)iy+=1;if(keys.KeyS||keys.ArrowDown)iy-=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;
  if(typeof TOUCH!=='undefined'&&TOUCH.on&&(TOUCH.ix||TOUCH.iy)){ix=TOUCH.ix;iy=TOUCH.iy;}
@@ -24,17 +25,17 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now
   moved+=P.spd*dt;if(moved>25)$('hint').style.opacity=0;}
  P.ph+=dt*P.spd*1.9;const sw=Math.sin(P.ph)*Math.min(1,P.spd/4)*(run?0.95:0.7);
  legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw*0.85;armR.rotation.x=sw*0.85;
- const gh=groundH(P.x,P.y);hero.position.set(P.x,gh+Math.abs(Math.cos(P.ph))*0.06*Math.min(1,P.spd/4),-P.y);hero.rotation.y=P.a+Math.PI/2;torso.rotation.x=run&&P.spd>6?0.15:0.04;
+ const gh=window.MOD?MOD.zemin(groundH(P.x,P.y),dt):groundH(P.x,P.y);hero.position.set(P.x,gh+Math.abs(Math.cos(P.ph))*0.06*Math.min(1,P.spd/4),-P.y);hero.rotation.y=P.a+Math.PI/2;torso.rotation.x=run&&P.spd>6?0.15:0.04;
  for(const s of SPOTS)if(!found.includes(s.id)&&Math.hypot(P.x-s.p[0],P.y-s.p[1])<6){found.push(s.id);try{localStorage.setItem('sow3d_found',JSON.stringify(found));}catch(e){}updBars();toast('Keşfedildi: '+s.name,s.txt);}
  for(const m of markers){m.d.rotation.y=t*1.6;m.d.position.y=2.6+Math.sin(t*2.4)*0.25;}
  let z=ZONES.find(z=>Math.hypot(P.x-z.p[0],P.y-z.p[1])<z.r)||{n:'Stuttgart-Mitte',s:'Şehir merkezi.'};
  if(z.n!==zoneName){zoneName=z.n;$('zname').innerHTML='';$('zname').append(z.n);const i=document.createElement('i');i.textContent='.';$('zname').append(i);$('zsub').textContent=z.s;}
  camTarget.set(P.x,gh+1.5,-P.y);
- const want=new THREE.Vector3(P.x+Math.cos(camYaw)*Math.cos(camPitch)*camDist,gh+1.5+Math.sin(camPitch)*camDist,-(P.y+Math.sin(camYaw)*Math.cos(camPitch)*camDist));
+ if(!(window.MOD&&MOD.goz(gh))){const want=new THREE.Vector3(P.x+Math.cos(camYaw)*Math.cos(camPitch)*camDist,gh+1.5+Math.sin(camPitch)*camDist,-(P.y+Math.sin(camYaw)*Math.cos(camPitch)*camDist));
  const dir=want.clone().sub(camTarget);const len=dir.length();dir.normalize();ray.set(camTarget,dir);ray.far=len;
  const hit=ray.intersectObjects([walls,roofs,ground].concat(EXT_WORLD.rayMeshes(P.x,P.y,90)),false)[0];if(hit)want.copy(camTarget).addScaledVector(dir,Math.max(2,hit.distance-0.6));
  if(!camCur)camCur=want.clone();else camCur.lerp(want,Math.min(1,dt*10));
- camera.position.copy(camCur);camera.lookAt(camTarget);
+ camera.position.copy(camCur);camera.lookAt(camTarget);}
  EXT_WORLD.update(dt);   // genişletilmiş harita: chunk yükle/boşalt (src/engine/ext_world.js)
  NIGHT.update(dt,false);
  updateSun(camTarget);

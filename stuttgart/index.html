@@ -18,11 +18,14 @@
   <div class="ui" id="mode">SERBEST KEŞİF</div>
   <div class="ui" id="mini"><div class="h"><span>MİNİ HARİTA</span><b>N ↑</b></div><canvas id="mm" width="408" height="328"></canvas><div class="lg"><span class="y">Sen</span><span class="o">Keşif noktası</span></div></div>
   <div class="ui" id="attr">Datengrundlage: LGL, www.lgl-bw.de (LoD2, DOP20, DGM1) · dl-de/by-2-0 · Yollar: © OpenStreetMap contributors</div>
-  <div class="ui" id="hint"><b>WASD</b> yürü · <b>Shift</b> koş · <b>Fare sürükle</b> / <b>Q E</b> kamera · <b>Tekerlek</b> zoom · <b>H</b> kontroller</div>
+  <div class="ui" id="hint"><b>WASD</b> yürü · <b>Shift</b> koş · <b>Boşluk</b> zıpla · <b>V</b> 1. şahıs · <b>C</b> kamera modu · <b>Fare sürükle</b> / <b>Q E</b> kamera · <b>Tekerlek</b> zoom · <b>H</b> kontroller</div>
   <div class="ui" id="toast"><b id="tt"></b><span id="ts"></span></div>
   <div class="ui" id="help"><div class="card"><h2>Kontroller</h2><table>
     <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> / oklar</td><td>Yürü</td></tr>
     <tr><td><kbd>Shift</kbd></td><td>Koş</td></tr>
+    <tr><td><kbd>Boşluk</kbd></td><td>Zıpla</td></tr>
+    <tr><td><kbd>V</kbd></td><td>1. şahıs / 3. şahıs</td></tr>
+    <tr><td><kbd>C</kbd></td><td>Kamera modu (<kbd>E</kbd> yukarı, <kbd>Q</kbd> aşağı)</td></tr>
     <tr><td>Fare sürükle / <kbd>Q</kbd> <kbd>E</kbd></td><td>Kamerayı döndür</td></tr>
     <tr><td>Tekerlek / <kbd>+</kbd> <kbd>-</kbd></td><td>Yakınlaştır / uzaklaştır</td></tr>
     <tr><td><kbd>H</kbd></td><td>Bu pencereyi aç/kapat</td></tr></table>
@@ -92,6 +95,7 @@
 <script src="src/main.js"></script>
 <script src="src/game/admin.js"></script>
 <script src="src/ui/touch.js"></script>
+<script src="src/game/modlar.js"></script>
 <script src="src/game/oda.js"></script>
 <script src="src/game/multiplayer.js"></script>
 </body>

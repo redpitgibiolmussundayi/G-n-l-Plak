@@ -56,7 +56,7 @@ window.__fullView=true;resize();
 let cut=null;
 (function loop(){const a=typeof CUTSCENE!=='undefined'&&CUTSCENE.active,loading=getComputedStyle($('load')).display!=='none',c=!!a&&!loading;
   if(c!==cut){cut=c;document.body.classList.toggle('cut',c);skip.style.display=c?'':'none';}
-  if(!a){const f=camera.aspect<1?68:50;if(Math.abs(camera.fov-f)>.01){camera.fov=f;camera.updateProjectionMatrix();}}
+  if(!a){const f=window.MOD_FOV||(camera.aspect<1?68:50);if(Math.abs(camera.fov-f)>.01){camera.fov=f;camera.updateProjectionMatrix();}}
   const l=!a&&typeof HBF_UG!=='undefined'&&HBF_UG.get&&HBF_UG.get();lift.style.display=l?'':'none';
   requestAnimationFrame(loop);})();
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const x=$('err');x.style.display='block';x.textContent='Telefonun grafik belleği doldu. Sayfayı yenile.';});

@@ -8,7 +8,7 @@ const rid=n=>{const u=crypto.getRandomValues(new Uint8Array(n));let s='';for(con
 let lib=null;const yukle=()=>lib||(lib=new Promise((ok,no)=>{if(window.mqtt)return ok();const s=document.createElement('script');s.src='lib/mqtt.min.js';s.onload=()=>ok();s.onerror=()=>{lib=null;no(new Error('Bağlantı dosyası yüklenemedi'));};document.head.appendChild(s);}));
 const sha=s=>crypto.subtle.digest('SHA-256',te.encode(s));
 async function ac(kod,ki){await yukle();const konu='stuttgartow/v1/'+[...new Uint8Array(await sha('konu|'+kod))].slice(0,12).map(v=>v.toString(16).padStart(2,'0')).join(''),key=await crypto.subtle.importKey('raw',await sha('anahtar|'+kod),'AES-GCM',false,['encrypt','decrypt']);
- const ben=rid(10),peers=new Map(),R={kod,durum:{}};let fP=()=>{},fC=()=>{},bag=false,kapali=false,sira=0,sonG=0,kirli=false;
+ const ben=rid(10),peers=new Map(),R={kod,ben,durum:{}};let fP=()=>{},fC=()=>{},bag=false,kapali=false,sira=0,sonG=0,kirli=false;
  const c=mqtt.connect(KOPRU[ki],{clientId:'sow_'+rid(12),keepalive:30,reconnectPeriod:2500,connectTimeout:7000,clean:true});
  async function yolla(o){if(!bag)return;const iv=crypto.getRandomValues(new Uint8Array(12)),e=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(Object.assign({i:ben,q:++sira},o))))),m=new Uint8Array(12+e.length);m.set(iv);m.set(e,12);try{c.publish(konu,m,{qos:0});}catch(_){}}
  const dur=()=>{sonG=Date.now();kirli=false;return yolla({p:R.durum});};
