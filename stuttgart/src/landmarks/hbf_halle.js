@@ -348,16 +348,11 @@ const HBF_GLEISE=(function(){
   rect(-119.8,28.7,WK,WW-.3,HZ);S.surfaces[S.surfaces.length-1].entry=true;   // Querbahnsteig; batı ucu açık (Çıkış D, LBBW tarafı)
   rect(28.2,39.4,WK,-168.9,HZ);rect(34.9,39.4,-185,-182,HZ);rect(39,46.6,-185,-178.3,HZ);   // Vorraum (Südsteg ağzı) ve Schlossgartensteg'e giden köşe
   HBF.platforms.forEach((p,k)=>{S.surfaces.push({peron:k,a:[p.u,-182],du:0,dw:-1,L:1,hw:0,za:p.z,zb:p.z});
-   const O=(u0,u1,w0,w1)=>S.obstacles.push([u0,u1,w0,w1]),um=p.u;
-   for(let w=-272.2;w>-312;w-=10.6)O(um-0.33,um+0.33,w-0.33,w+0.33);
-   for(let w=-318;w>-400;w-=11.5)O(um-0.2,um+0.2,w-0.2,w+0.2);
-   for(const w of [-205,-262,-372])for(const d of [-1.05,1.05])O(um+d-0.25,um+d+0.25,w-1.1,w+1.1);
-   for(const w of [-219,-276,-356]){const u=um+(k%2?1.5:-1.5);O(u-0.4,u+0.4,w-0.4,w+0.4);}
-   for(const w of [-232,-318])O(um-2.05,um-1.75,w-0.15,w+0.15);
-   for(const w of [-226,-330])O(um+1.5,um+1.7,w-0.1,w+0.1);
-   O(um-0.85,um+2.65,-341,-332);});
-  // salon kolonları (hbf_oben_salon.js)
-  for(const [u,v,r] of HBF_SALON.yer().engel){const l=loc(...HBF_OBEN.xy(u,v));S.obstacles.push([l[0]-r,l[0]+r,l[1]-r,l[1]+r]);}
+  });
+  // salon ve alçak çatı kolonları, lamba direkleri (hbf_oben_salon.js, hbf_oben_dach.js)
+  for(const [u,v,r] of HBF_SALON.yer().engel.concat(HBF_DACH.yer().engel)){const l=loc(...HBF_OBEN.xy(u,v));S.obstacles.push([l[0]-r,l[0]+r,l[1]-r,l[1]+r]);}
+  // eşyalar, kabinler, levha direkleri (hbf_oben_moebel.js)
+  for(const [a,b,c,d] of HBF_MOEBEL.yer2().engel){const p=loc(...HBF_OBEN.xy(a,c)),q=loc(...HBF_OBEN.xy(b,d));S.obstacles.push([Math.min(p[0],q[0]),Math.max(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[1],q[1])]);}
   // perondaki tel direkleri (raylar.js)
   if(window.RAYLAR&&RAYLAR.D)for(let i=0,m=RAYLAR.D.masten;i<m.length;i+=4)if(HBF_OBEN.peron(m[i],m[i+1])>=0){const l=loc(m[i],m[i+1]);S.obstacles.push([l[0]-.3,l[0]+.3,l[1]-.3,l[1]+.3]);}
   S.route=S.pts.map(p=>[p.u,p.w]).concat([[34,-174]]);
@@ -545,8 +540,8 @@ const HBF_GLEISE=(function(){
   // peron saçağının altında kamera çatının üstünde kalmasın: yükseklik ve yatay mesafe sınırlanır
   if(Math.abs(hz-HBF.platforms[0].z)>.5)return;
   const l=loc(P.x,P.y);if(l[1]>-167||l[1]<-431||l[0]<-122||l[0]>47)return;
-  // salonda tavan yüksek: baş kısımda makas altı, kutuda kiriş altı, eski saçakta 3,6 m; oyuncunun ve kameranın yerinden alçak olanı
-  const tv=q=>{const u=-181.5-q;return u<13?4.9:u<80?5.6:3.6;},top=hz+Math.min(tv(l[1]),tv(loc(cam.position.x,-cam.position.z)[1]));if(cam.position.y<=top)return;
+  // salonda tavan yüksek: baş kısımda makas altı, kutuda kiriş altı, alçak çatıda 3,35 m, açık peronda sınır yok; oyuncunun ve kameranın yerinden alçak olanı
+  const tv=(x,y)=>{const [u,v]=HBF_OBEN.uv(x,y);return u<13?4.9:u<81?5.6:HBF_DACH.unter(u,v)?3.35:99;},top=hz+Math.min(tv(P.x,P.y),tv(cam.position.x,-cam.position.z));if(cam.position.y<=top)return;
   T.set(P.x,hz+1.5,-P.y);const dx=cam.position.x-T.x,dz=cam.position.z-T.z,d=Math.hypot(dx,dz),k=d>9?9/d:1;
   cam.position.set(T.x+dx*k,top,T.z+dz*k);cam.lookAt(T);cam.updateMatrixWorld();if(typeof HIZ!=='undefined'&&HIZ.cullInstances)HIZ.cullInstances();};
  return S;})();

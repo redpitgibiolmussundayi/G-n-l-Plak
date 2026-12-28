@@ -35,10 +35,10 @@ function bauen(){const D=O.D.salon,PT=O.D.kot.peron,N=S.yer(),yuz=O.yuz,UP=[0,0,
   const a=f(s),b=f(UE);
   for(const i of [0,1]){const g=i?1:-1,y=i?.3:-.3;yuz(sac,[V(s-.15,a[i]+y,ZS-.06),V(UE+.15,b[i]+y,ZS-.06),V(UE+.15,b[i]+y,ZS+.22),V(s-.15,a[i]+y,ZS+.22)],nV(g),[0,0,20,0,20,.1,0,.1]);
    camV(s,UE,a[i],b[i],ZB+.15,ZS,nV(g));kir('ana',[s,a[i],ZB],[UE,b[i],ZB],.26,.34,YD);kir('ince',[s,a[i],7.62],[UE,b[i],7.62],.1,.12,YS);kir('ince',[s,a[i],ZS-.08],[UE,b[i],ZS-.08],.16,.16,YD);}
-  // alınlar: önde baş kısmın üstünde, arkada eski saçağın üstüne kadar inen sütlü cam (foto 1341)
-  camE(s,a[0],a[1],ZB+.1,ZS,ZS+.4,nU(-1));camE(UE,b[0],b[1],4.7,ZS,ZS+.4,nU(1));
-  kir('ince',[UE,b[0],4.72],[UE,b[1],4.72],.16,.2,YD);kir('ince',[UE,b[0],ZB],[UE,b[1],ZB],.12,.16,YS);kir('ince',[s,a[0],ZS-.05],[s,a[1],ZS-.05],.12,.14,YS);
-  for(const i of [0,1])kir('ince',[UE,b[i],4.65],[UE,b[i],ZS],.16,.16,YD);
+  // alınlar: önde baş kısmın üstünde, arkada alçak çatının üstüne kadar inen sütlü cam (foto 1341)
+  camE(s,a[0],a[1],ZB+.1,ZS,ZS+.4,nU(-1));camE(UE,b[0],b[1],4.28,ZS,ZS+.4,nU(1));
+  kir('ince',[UE,b[0],4.36],[UE,b[1],4.36],.16,.2,YD);kir('ince',[UE,b[0],ZB],[UE,b[1],ZB],.12,.16,YS);kir('ince',[s,a[0],ZS-.05],[s,a[1],ZS-.05],.12,.14,YS);
+  for(const i of [0,1])kir('ince',[UE,b[i],4.28],[UE,b[i],ZS],.16,.16,YD);
   for(const u of F){const q=f(u),m=mid(u),pk=O.kenar(k,u),c=[pk[0]+DX,pk[1]-DX];
    kir('ana',[u,q[0],ZB],[u,q[1],ZB],.24,.36,YD);                                 // enine ana kiriş: kolonların başı, levhalar buna asılı
    for(const i of [0,1]){const g=i?1:-1;kir('ana',[u,c[i],0],[u,c[i],ZB-.18],.32,.36,YS);kir('ana',[u,q[i],ZB],[u,q[i],ZS],.2,.24,YS);kir('ince',[u,q[i],ZS-.12],[u,m,ZS+.24],.16,.24,YD);
@@ -95,10 +95,11 @@ function bauen(){const D=O.D.salon,PT=O.D.kot.peron,N=S.yer(),yuz=O.yuz,UP=[0,0,
  M.sac.castShadow=M.cam.castShadow=true;   // büyük çatı gölgesini sac verir; sütlü cam da güneşi keser (net ışık lekesi geçirmez), çubuk ve ince kiriş gölgesiz
  // ---- instance'lar: birim kutu, iki nokta arasına gerilir
  const c0=O.xy(37,73),kure=new THREE.Sphere(new THREE.Vector3(c0[0],PT+4,-c0[1]),104),X=new THREE.Vector3(),YY=new THREE.Vector3(),Z=new THREE.Vector3(),UPV=new THREE.Vector3(0,1,0),m4=new THREE.Matrix4(),col=new THREE.Color();
- const inst=(ad,mt,cast)=>{const l=L[ad],g=new THREE.BoxBufferGeometry(1,1,1),im=new THREE.InstancedMesh(g,mt,l.length);g.boundingSphere=kure;
+ const staebe=S.staebe=(ad,l,mt,kure,cast)=>{const g=new THREE.BoxBufferGeometry(1,1,1),im=new THREE.InstancedMesh(g,mt,l.length);g.boundingSphere=kure;
   l.forEach(([a,b,w,h,c],i)=>{X.set(b[0]-a[0],b[2]-a[2],-(b[1]-a[1]));const n=X.length();X.divideScalar(n);if(Math.abs(X.y)>.97)Z.set(eu[0],0,-eu[1]).cross(X).normalize();else Z.crossVectors(X,UPV).normalize();YY.crossVectors(Z,X).normalize();
    m4.makeBasis(X.clone().multiplyScalar(n),YY.clone().multiplyScalar(h),Z.clone().multiplyScalar(w));m4.setPosition((a[0]+b[0])/2,(a[2]+b[2])/2,-(a[1]+b[1])/2);im.setMatrixAt(i,m4);im.setColorAt(i,col.set(c));});
-  im.name='salon-'+ad;im.castShadow=!!cast;im.receiveShadow=ad!=='lamba';im.matrixAutoUpdate=false;scene.add(im);M[ad]=im;O.tris+=12*l.length;return im;};
+  im.name=ad;im.castShadow=!!cast;im.receiveShadow=!/lamba/.test(ad);im.matrixAutoUpdate=false;scene.add(im);O.tris+=12*l.length;return im;};
+ const inst=(ad,mt,cast)=>{M[ad]=staebe('salon-'+ad,L[ad],mt,kure,cast);};
  inst('ince',mI);inst('ana',mI,true);inst('beton',mB,true);inst('lamba',mL);
  // gece: lamba ışığının peron ve adaya düşen kısmı (kendi dokusuyla toplanır, yalnız gece çizilir; nokta ışık açmaktan ucuz). ANNAHME: şiddet
  const zem=[[O.Y(),O.meshes[0].material.map],[O.Y(),O.meshes[1].material.map],[O.Y(),tD]],zc=zem.map(()=>[]),gu=u=>u<2?.55:u>90?0:u>76?(90-u)/14:1;

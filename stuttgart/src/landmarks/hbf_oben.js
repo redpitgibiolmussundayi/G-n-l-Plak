@@ -9,7 +9,7 @@ const HBF_OBEN=window.HBF_OBEN={ready:false,D:null,tris:0};
 const O=HBF_OBEN;let sn=0,cs=1,OX=0,OY=0,E=[];
 O.xy=(u,v)=>[OX+u*sn+v*cs,OY+u*cs-v*sn];O.uv=(x,y)=>[(x-OX)*sn+(y-OY)*cs,(x-OX)*cs-(y-OY)*sn];
 const ara=(L,u)=>{if(u<=L[0][0])return L[0][1];for(let i=1;i<L.length;i++)if(u<=L[i][0]){const a=L[i-1],b=L[i];return a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]);}return L[L.length-1][1];};
-O.kenar=(k,u)=>[ara(E[k].lo,u),ara(E[k].hi,u)];                                   // peron k (0–7), u'daki iki kenar v
+O.ara=ara;O.kenar=(k,u)=>[ara(E[k].lo,u),ara(E[k].hi,u)];                                   // peron k (0–7), u'daki iki kenar v
 O.mitte=(k,u)=>{const e=O.kenar(k,u);return O.xy(u,(e[0]+e[1])/2);};
 O.peron=(x,y)=>{if(!E.length)return -1;const [u,v]=O.uv(x,y);if(u<0||u>450||v<-8||v>147)return -1;for(let k=0;k<E.length;k++){const e=E[k];if(u<e.u0||u>e.u1)continue;if(v>=ara(e.lo,u)&&v<=ara(e.hi,u))return k;}return -1;};
 fetch('data/bahn/hbf_oben.json').then(r=>r.json()).then(D=>{const a=D.uv.azimut*Math.PI/180;sn=Math.sin(a);cs=Math.cos(a);OX=D.uv.x;OY=D.uv.y;

@@ -519,96 +519,24 @@ function stepHall(S){
  // dolgu/istinat duvarı: Trog ↔ Gleiskopf (zemin −4,5 → +1,7); Annahme
  {const lo=Math.min(G(u0,wA+1),G(0,wA+1),G(u1,wA+1))-1.0;boxL(cs,u0-12,u1+6,wA-2.2,wA+.6,lo,PT-.1,C.conc,{noTop:0,noBack:1});
   boxL(cs,u0-12,u1+6,wA-34,wA-2,Math.min(lo,-4.6),zr-.3,hex('#9a968c'),{noBack:1,noL:0,top:C.ballast});}
- // saçak yardımcıları: kelebek kesit (ortada alçak, ray kenarında yüksek)
- const wS=-263.4,SAL=HBF_OBEN.D?HBF_SALON.yer():null;   // u < 82: yüksek salon (hbf_oben_salon.js); eski saçak yalnız sonrası
- const zc=PT+4.7,ze=PT+5.9,HW=5.1,zAt=d=>zc+(ze-zc)*Math.abs(d)/HW;
+ const SAL=HBF_OBEN.D?HBF_SALON.yer():null;   // çatılar: hbf_oben_salon.js (u < 82) ve hbf_oben_dach.js
  const plats=[];
  for(let k=0;k<HALL.n;k++){const um=HBF_OBEN.D?hbfToLocal(...HBF_OBEN.mitte(k,66))[0]:u0+8+k*20;plats.push(um);   // eksen: gerçek peron ortası
-  /* ana bölüm: yeşil çelik */
-  for(const sd of [-1,1]){const ue=um+sd*HW;
-   Q(pl,[um,wS,zc],[um,wB,zc],[ue,wB,ze],[ue,wS,ze],panel,[0,0,-1]);                              // alt yüz (karton/ahşap renkli panel)
-   Q(pl,[um,wS,zc+.16],[um,wB,zc+.16],[ue,wB,ze+.16],[ue,wS,ze+.16],hex('#5f6466'),[0,0,1]);       // üst yüz
-   for(let w=wS-1.6;w>wB;w-=3.2)Q(pl,[um+sd*.3,w,zAt(.3)-.004],[um+sd*.3,w-.09,zAt(.3)-.004],[ue,w-.09,ze-.004],[ue,w,ze-.004],vary(panel,w,.0).map(v=>v*.72),[0,0,-1]);   // panel derzi
-   box(ue-.09,ue+.09,wS,wB,ze-.12,ze+.2,green,{bot:1});                                             // saçak kenar kirişi
-   // cam perde: yeşil çerçeve + sık dikme; üstünde sarımsı oluklu panel
-   Q(tg,[ue,wS,ze-1.75],[ue,wB,ze-1.75],[ue,wB,ze-.12],[ue,wS,ze-.12],hex('#c9d6d2'),[sd,0,0]);
-   box(ue-.05,ue+.05,wS,wB,ze-1.82,ze-1.72,green,{bot:1});
-   for(let w=wS;w>=wB;w-=.8)Q(pl,[ue+sd*.03,w,ze-1.75],[ue+sd*.03,w-.07,ze-1.75],[ue+sd*.03,w-.07,ze-.1],[ue+sd*.03,w,ze-.1],green,[sd,0,0]),Q(pl,[ue-sd*.03,w,ze-1.75],[ue-sd*.03,w-.07,ze-1.75],[ue-sd*.03,w-.07,ze-.1],[ue-sd*.03,w,ze-.1],green,[-sd,0,0]);
-   for(let w=wS,j=0;w>wB;w-=.8,j++){const wn=Math.max(wB,w-.8),c=mul(panelY,j%2?.86:1.02);Q(pl,[ue,w,ze+.2],[ue,wn,ze+.2],[ue,wn,ze+.85],[ue,w,ze+.85],c,[sd,0,0]);Q(pl,[ue-sd*.02,wn,ze+.2],[ue-sd*.02,w,ze+.2],[ue-sd*.02,w,ze+.85],[ue-sd*.02,wn,ze+.85],c,[-sd,0,0]);}
-   box(ue-.07,ue+.07,wS,wB,ze+.85,ze+.95,greenD,{bot:1});
-   // boyuna çift sıra floresan
-   for(let w=wS-2;w>wB+2;w-=3.4){const u=um+sd*2.3,z=zAt(2.3)-.16;Q(S.lamp,[u-.09,w,z],[u+.09,w,z],[u+.09,w-1.5,z],[u-.09,w-1.5,z],hex('#f4f7ee'),[0,0,-1]);box(u-.13,u+.13,w+.02,w-1.52,z+.005,z+.09,greyL);}}
-  // enine yeşil kirişler + boyuna orta kiriş + tek sıra dörtgen kolon
-  for(let w=wS-.2;w>wB;w-=6.4)for(const sd of [-1,1])barL(pl,[um,w,zc-.14],[um+sd*HW,w,ze-.14],.13,green);
-  box(um-.16,um+.16,wS,wB,zc-.3,zc-.02,green,{bot:1});
-  for(let w=-272.2;w>wB;w-=10.6){box(um-.25,um+.25,w+.25,w-.25,PT,zc-.28,hex('#5b6f5f'),{noTop:1});box(um-.33,um+.33,w+.33,w-.33,PT,PT+.22,hex('#7d7c74'));}
-  /* uç bölüm: sade açık gri */
-  const zg=PT+4.3;box(um-5.2,um+5.2,wB,wD,zg+.05,zg+.3,greyL,{bot:0,top:hex('#70757a')});
-  Q(pl,[um-5.2,wB,zg+.05],[um-5.2,wD,zg+.05],[um+5.2,wD,zg+.05],[um+5.2,wB,zg+.05],hex('#dcdeda'),[0,0,-1]);
-  for(const d of [-5.1,0,5.1])box(um+d-.12,um+d+.12,wB,wD,zg-.22,zg+.06,grey,{bot:1});
-  for(let w=wB-1.4;w>wD;w-=2.9)box(um-5.2,um+5.2,w,w-.14,zg-.14,zg+.05,greyL,{bot:1});
-  for(let w=wB-6;w>wD;w-=11.5)box(um-.17,um+.17,w+.17,w-.17,PT,zg-.2,grey,{noTop:1});
-  for(let w=wB-3;w>wD+3;w-=4.6){const u=um+2.4;Q(S.lamp,[u-.1,w,zg-.2],[u+.1,w,zg-.2],[u+.1,w-1.4,zg-.2],[u-.1,w-1.4,zg-.2],hex('#f4f7ee'),[0,0,-1]);}
   // tabelalar: LCD (iki yön), peron numaraları, uyarı üçgeni
   const sign=(u,w,z,wd,ht,uv)=>{Q(S.decal,[u-wd/2,w+.08,z],[u+wd/2,w+.08,z],[u+wd/2,w+.08,z+ht],[u-wd/2,w+.08,z+ht],[1,1,1],[0,1,0],uv);Q(S.decal,[u+wd/2,w-.08,z],[u-wd/2,w-.08,z],[u-wd/2,w-.08,z+ht],[u+wd/2,w-.08,z+ht],[1,1,1],[0,-1,0],uv);};
   // salonda levhalar gerçek kirişe asılı: önde baş kısmın makası, arkada son çerçeve
-  for(const [w,zt] of SAL?SAL.levha[k].map(a=>[-181.5-a[0],PT+a[1]]):[[wC-4.5,zc-.1],[-262,zc-.1]]){box(um-1.55,um+1.55,w+.07,w-.07,PT+2.95,PT+3.85,hex('#1b2150'),{bot:1});sign(um,w,PT+3.02,2.95,.75,DEC.lcd);for(const d of [-1.2,1.2])barL(pl,[um+d,w,PT+3.85],[um+d,w,zt],.03,C.steel);
+  for(const [w,zt] of SAL?SAL.levha[k].map(a=>[-181.5-a[0],PT+a[1]]):[]){box(um-1.55,um+1.55,w+.07,w-.07,PT+2.95,PT+3.85,hex('#1b2150'),{bot:1});sign(um,w,PT+3.02,2.95,.75,DEC.lcd);for(const d of [-1.2,1.2])barL(pl,[um+d,w,PT+3.85],[um+d,w,zt],.03,C.steel);
    for(const [d,n] of [[-3.3,2*k+1],[3.3,2*k+2]]){sign(um+d,w,PT+3.6,.45,.8,DEC.num(n-1));barL(pl,[um+d,w,PT+4.4],[um+d,w,zt],.025,C.steel);}}
-  for(const w of [-226,-330]){barL(pl,[um+1.6,w,PT],[um+1.6,w,PT+2.9],.055,hex('#6f857a'));sign(um+1.6,w,PT+2.05,.62,.56,DEC.warn);}
  }
- // raylar üstünden iki saçağı bağlayan yeşil kirişler
- for(let k=0;k+1<HALL.n;k++){const a=plats[k]+HW,b=plats[k+1]-HW;for(let w=-272.2;w>wB;w-=10.6)box(a,b,w+.14,w-.14,ze-.1,ze+.22,green,{bot:1});}
  // uzun beyaz çatı, Gleis 1 yanı (JSON: 308 × 8 m, u 12,9…320,9, peronun 5,8 m üstü ÖLÇÜM; altı bilinmiyor → kapalı kütle, ANNAHME). Service-Gebäude'nin önü boş kalır
  boxL(cs,-128.9,-121,-502,-194.6,PT-1.2,PT+5.8,hex('#c9c7c0'),{noBot:1,top:hex('#e4e6e6')});
- if(typeof STREET_LIGHTS!=='undefined'){for(const um of plats)for(let w=-270;w>wD;w-=26){const p=hbfToWorld(um,w);STREET_LIGHTS.push({x:p[0],y:p[1],z:PT+4.2,type:'white',i:.8});}
+ if(typeof STREET_LIGHTS!=='undefined'){
+  if(SAL)for(const [k,u,v] of HBF_DACH.yer().saeule.filter((a,i)=>i%4===0)){const p=HBF_OBEN.xy(u+1.2,v+.8);STREET_LIGHTS.push({x:p[0],y:p[1],z:PT+3.7,type:'white',i:.8});}   // alçak çatı altı
+  if(SAL)for(const [k,u,v] of HBF_DACH.yer().mast){const p=HBF_OBEN.xy(u,v);STREET_LIGHTS.push({x:p[0],y:p[1],z:PT+5.5,type:'sodium',i:.9});}   // açık peron: turuncuya yakın (foto 352, 332)
   if(SAL)for(const [u,v,z] of SAL.isik){const p=HBF_OBEN.xy(u,v);STREET_LIGHTS.push({x:p[0],y:p[1],z:PT+z,type:'white',i:1});}
   if(typeof NIGHT!=='undefined'&&NIGHT.rebuildLights)NIGHT.rebuildLights();}
  HBF.platforms=plats.map(um=>({u:um,w0:wA-2,w1:wE,z:PT}));
- hallFurniture(S,plats);
 }
-/* peron mobilyası: tekrarlananlar InstancedMesh (bank, küre çöp kutusu, saat gövdesi, Warteraum kabini); kadran/yazılar ortak dekal mesh'inde */
-function hallFurniture(S,plats){
- const PT=HALL.PT,part=()=>new Acc(),lbox=(ac,x0,x1,y0,y1,z0,z1,col,o)=>{o=o||{};const q=(a,b,c,d,n)=>ac.quad(a,b,c,d,col,n);
-  q([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],[0,1,0]);q([x1,y0,z0],[x0,y0,z0],[x0,y0,z1],[x1,y0,z1],[0,-1,0]);q([x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1],[-1,0,0]);q([x1,y1,z0],[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[1,0,0]);
-  if(!o.noTop)q([x0,y0,z1],[x0,y1,z1],[x1,y1,z1],[x1,y0,z1],[0,0,1]);};
- // yerel eksen: x = u yönü, y = −w yönü (peron boyunca)
- const bench=part(),wood=hex('#9a6a38'),leg=hex('#5b6468');
- for(let i=0;i<3;i++)lbox(bench,-.05+i*.17,.09+i*.17,-1.1,1.1,.42,.47,vary(wood,i,.12));
- for(let i=0;i<2;i++)lbox(bench,-.17,-.11,-1.1,1.1,.62+i*.2,.77+i*.2,vary(wood,i+5,.12));
- for(const y of [-.85,.85]){lbox(bench,-.19,-.11,y-.04,y+.04,0,1.0,leg);lbox(bench,-.11,.44,y-.04,y+.04,.34,.42,leg);lbox(bench,.36,.43,y-.04,y+.04,0,.34,leg);}
- const bin=part();{const N=12,prof=[[.22,0],[.42,.14],[.52,.42],[.48,.68],[.34,.86],[.001,.93]],c=hex('#3d4246');
-  for(let k=0;k<N;k++){const a0=k/N*PI*2,a1=(k+1)/N*PI*2;for(let i=0;i<prof.length-1;i++){const [r0,z0]=prof[i],[r1,z1]=prof[i+1];
-   bin.quad([Math.cos(a0)*r0,Math.sin(a0)*r0,z0],[Math.cos(a1)*r0,Math.sin(a1)*r0,z0],[Math.cos(a1)*r1,Math.sin(a1)*r1,z1],[Math.cos(a0)*r1,Math.sin(a0)*r1,z1],i===3?mul(c,1.7):c,[Math.cos((a0+a1)/2),Math.sin((a0+a1)/2),.4]);}}}
- const clock=part(),R=.43,N=20;   // kadran düzlemi y = sabit (tampon tarafına ve dışarı bakar)
- lbox(clock,-.05,.05,-.05,.05,0,3.5,hex('#6f857a'));lbox(clock,.04,.22,-.03,.03,3.0,3.06,hex('#6f857a'));
- for(let k=0;k<N;k++){const a0=k/N*PI*2,a1=(k+1)/N*PI*2,P=(a,y,r)=>[.62+Math.cos(a)*(r||R),y,3.02+Math.sin(a)*(r||R)],c=hex('#2f4a5c');
-  clock.quad(P(a0,-.13),P(a1,-.13),P(a1,.13),P(a0,.13),c,[Math.cos((a0+a1)/2),0,Math.sin((a0+a1)/2)]);}
- const cab=part(),g=hex('#8b9095'),gd=hex('#6d7277'),gl=hex('#cfdfe4');   // Warteraum 3,4 × 9 m, ön (tampon) yüz y = 0, dışa doğru +y
- lbox(cab,-1.7,1.7,0,9,2.45,3.05,g);lbox(cab,-1.75,1.75,-.05,9.05,3.05,3.14,gd);lbox(cab,-1.7,1.7,0,9,0,.18,gd);
- for(const x of [-1.7,-.62,.58,1.62])lbox(cab,x,x+.08,0,.08,.18,2.45,g);for(const x of [-1.7,1.62])for(let y=1.45;y<=9;y+=1.5)lbox(cab,x,x+.08,y-.08,y,.18,2.45,g);
- lbox(cab,-1.7,1.7,8.9,9,.18,2.45,g);for(let y=1.2;y<8.5;y+=1.6)lbox(cab,-.9,.9,y,y+.45,.45,.55,hex('#8a2f2a'));
- const sets={bench:{ac:bench,at:[]},bin:{ac:bin,at:[]},clock:{ac:clock,at:[]},cabin:{ac:cab,at:[]}};
- plats.forEach((um,k)=>{
-  for(const w of [-205,-262,-372]){sets.bench.at.push([um-1.05,w,0],[um+1.05,w,PI]);}
-  for(const w of [-219,-276,-356])sets.bin.at.push([um+(k%2?1.5:-1.5),w,0]);
-  for(const w of [-232,-318]){const u=um-1.9;sets.clock.at.push([u,w,0]);
-   for(const [d,sd] of [[.14,1],[-.14,-1]]){const cu=u+.62,r=.39,z=PT+3.02;for(let k=0;k<16;k++){const a0=k/16*PI*2,a1=(k+1)/16*PI*2,A=W3(cu,w+d,z),B=W3(cu+Math.cos(a0)*r*sd,w+d,z+Math.sin(a0)*r),D=W3(cu+Math.cos(a1)*r*sd,w+d,z+Math.sin(a1)*r),uc=.75,vc=.75,h=.22,w1=[1,1,1];
-     S.decal.tri(A,D,B,w1,w1,w1,[[uc,vc],[uc+Math.cos(a1)*h,vc+Math.sin(a1)*h],[uc+Math.cos(a0)*h,vc+Math.sin(a0)*h]]);}}}
-  const cw=-332;sets.cabin.at.push([um+.9,cw,0]);const cu=um+.9;
-  Q(S.decal,[cu-1.6,cw+.02,PT+2.5],[cu+1.0,cw+.02,PT+2.5],[cu+1.0,cw+.02,PT+3.0],[cu-1.6,cw+.02,PT+3.0],[1,1,1],[0,1,0],DEC.wait);
-  for(const [x0,x1] of [[-1.62,-.62],[-.54,.58],[.66,1.62]])Q(S.glow,[cu+x0,cw-.06,PT+.2],[cu+x1,cw-.06,PT+.2],[cu+x1,cw-.06,PT+2.45],[cu+x0,cw-.06,PT+2.45],hex('#6f8791'),[0,1,0]);
-  for(const sd of [-1,1])for(let y=0;y<6;y++){const w0=cw-y*1.5-.1,x=cu+sd*1.66;Q(S.glow,[x,w0,PT+.2],[x,w0-1.25,PT+.2],[x,w0-1.25,PT+2.45],[x,w0,PT+2.45],hex('#6f8791'),[sd,0,0]);}
- });
- SXI=sets;}
-let SXI=null;
-function buildInstances(mat){
- const M=new THREE.Matrix4(),q=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1),p=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
- for(const k in SXI){const {ac,at}=SXI[k];const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(ac.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(ac.n,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(ac.c,3));
-  const m=new THREE.InstancedMesh(geo,mat,at.length);
-  at.forEach(([u,w,rot],i)=>{const P=hbfToWorld(u,w);p.set(P[0],HALL.PT,-P[1]);q.setFromAxisAngle(Y,HBF_FRAME.ang+rot);M.compose(p,q,one);m.setMatrixAt(i,M);});
-  m.instanceMatrix.needsUpdate=true;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;   // r128: instance'lar için bounding sphere yok
-  scene.add(m);HBF.meshes['i_'+k]=m;HBF.tris+=ac.count()*at.length;HBF.stats['i_'+k]=Math.round(ac.count()*at.length);}
- SXI=null;}
 
 /* ---------- 9) Stuttgart 21 — Trog tavanı, Lichtaugen, çit, vinç ---------- */
 // DOP20'den ölçülen Lichtauge merkezleri (harita xy). 27 adet: 23 standart (Ø21) + 4 düz (Ø17,5). DOP20'de ek bir 24. standart kubbe (307,572) görünüyor;
@@ -780,7 +708,7 @@ function finish(){
  ms.dg=SX.dg.build(M2.dg,false,true);ms.win=SX.win.build(M2.win,false,true);ms.glow=SX.glow.build(M2.glow,false,true);ms.lamp=SX.lamp.build(M2.lamp,false,false);ms.tg=SX.tg.build(M2.tg,false,false);ms.decal=SX.decal.build(M2.decal,false,true);ms.fence=SX.fence.build(M2.fence,false,true);
  if(ms.tg)ms.tg.renderOrder=3;
  for(const k in SX)HBF.stats[k]=Math.round(SX[k].count());
- SX=null;if(SXI)buildInstances(M2.plain);HBF.ready=true;
+ SX=null;HBF.ready=true;
  console.log('hbf: model hazır —',Math.round(HBF.tris),'üçgen,',Object.values(ms).filter(Boolean).length,'mesh,',Math.round(HBF.ms),'ms');}
 function buildStep(){
  if(!SX){mats=makeMats();SX={};for(const k of ['stone','conc','plain','dg','tg','decal','fence','win','glow','lamp'])SX[k]=new Acc(k==='win');}
