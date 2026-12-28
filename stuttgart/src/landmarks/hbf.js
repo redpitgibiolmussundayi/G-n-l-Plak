@@ -510,55 +510,38 @@ function stepScaffold(S){
 /* ---------- 8) Kopfbahnhof: 8 ada peron, her birinde kendi alçak saçağı; rayların üstü AÇIK (1022, 310, 0000, 0001). Hol yok. ----------
  Peron/ray konumları: DOP20 (16 ray, 20 m aks). Saçak kesiti, kolon aralığı, mobilya yerleri: fotoğraftan tahmin (ANNAHME).
  wA = tampon tarafı; yeşil çelik ana bölüm w −184…−312, açık gri sade uç bölüm (Warteraum) −312…−400, sonrası açık peron. */
-const HALL={u0:-118,mod:20,n:8,w0:-168,w1:-312,wEnd:-430,PT:2.7};   // PT: peron üstü (ray 1,95; DGM1 platosu 1,7)
+const HALL={u0:-118,mod:20,n:8,w0:-168,w1:-312,wEnd:-430,PT:1.7};   // PT: peron üstü = DGM1 platosu; peron gövdesi, ray, tampon: hbf_oben.js + raylar.js
 function stepHall(S){
  const cs=S.conc,pl=S.plain,tg=S.tg,PT=HALL.PT,u0=HALL.u0,wA=HALL.w0,wB=HALL.w1,wE=HALL.wEnd,u1=u0+HALL.mod*HALL.n;
  const zr=PT-.76,wC=-184,wD=-400;
- const green=hex('#4f6b5e'),greenD=hex('#3f584c'),grey=hex('#9aa0a2'),greyL=hex('#c3c6c4'),panel=hex('#cdb993'),panelY=hex('#a8935f'),sleeper=hex('#4a4238'),weed=hex('#5d6b35');
- const flat=(a,b,wa,wb,z,col)=>Q(pl,[a,wa,z],[b,wa,z],[b,wb,z],[a,wb,z],col,[0,0,1]);
+ const green=hex('#4f6b5e'),greenD=hex('#3f584c'),grey=hex('#9aa0a2'),greyL=hex('#c3c6c4'),panel=hex('#cdb993'),panelY=hex('#a8935f');
  const box=(a,b,wa,wb,z0,z1,col,o)=>boxL(pl,a,b,wb,wa,z0,z1,col,o);                 // wa > wb (tampon → dışarı)
  // dolgu/istinat duvarı: Trog ↔ Gleiskopf (zemin −4,5 → +1,7); Annahme
  {const lo=Math.min(G(u0,wA+1),G(0,wA+1),G(u1,wA+1))-1.0;boxL(cs,u0-12,u1+6,wA-2.2,wA+.6,lo,PT-.1,C.conc,{noTop:0,noBack:1});
   boxL(cs,u0-12,u1+6,wA-34,wA-2,Math.min(lo,-4.6),zr-.3,hex('#9a968c'),{noBack:1,noL:0,top:C.ballast});}
- // ray yatağı (çakıl, ton değişimli) + travers + ray + tampon
- for(let k=0;k<=HALL.n;k++){const ub=u0+k*20,a=k===0?ub-.5:ub-4.5,b=k===HALL.n?ub+.5:ub+4.5;
-  for(let w=wA-2,j=0;w>wE;w-=13,j++)flat(a,b,w,Math.max(wE,w-13),zr-.1,vary(C.ballast,k*31+j,.16));
-  const tr=k===0?[ub+2.25]:k===HALL.n?[ub-2.25]:[ub-2.25,ub+2.25];
-  for(const tu of tr){for(let w=wA-3.2;w>wB+40;w-=.75)flat(tu-1.3,tu+1.3,w,w-.27,zr-.07,sleeper);
-   for(const d of [-.7175,.7175])boxL(pl,tu+d-.035,tu+d+.035,wE,wA-2.6,zr-.1,zr+.08,C.rail,{noBot:1,noBack:1,noL:1,noR:1,top:hex('#9a9893')});
-   for(const d of [-.75,.75]){box(tu+d-.09,tu+d+.09,wA-2.7,wA-3.0,zr-.1,zr+1.0,hex('#4b4f54'));barL(pl,[tu+d,wA-3,zr+.9],[tu+d,wA-4.4,zr],.07,hex('#4b4f54'));}
-   box(tu-1.05,tu+1.05,wA-2.95,wA-3.2,zr+.75,zr+1.1,hex('#5c6066'));box(tu-.2,tu+.2,wA-3.19,wA-3.24,zr+.82,zr+1.04,hex('#9d2e25'),{noTop:1});}
-  if(k>0&&k<HALL.n)for(let i=0;i<20;i++){const w=wA-6-rnd(k*71+i*3.1)*150,u=ub+(rnd(k*13+i*7.7)-.5)*7,r=.12+rnd(i*2.2+k)*.22;T3(pl,[u-r,w,zr-.06],[u+r,w+r*.6,zr-.06],[u,w-r*.3,zr+r],vary(weed,i+k*40,.3),[0,1,0]);}
- }
  // saçak yardımcıları: kelebek kesit (ortada alçak, ray kenarında yüksek)
- const zc=PT+4.7,ze=PT+5.9,HW=6.5,zAt=d=>zc+(ze-zc)*Math.abs(d)/HW;
+ const wS=-263.4,SAL=HBF_OBEN.D?HBF_SALON.yer():null;   // u < 82: yüksek salon (hbf_oben_salon.js); eski saçak yalnız sonrası
+ const zc=PT+4.7,ze=PT+5.9,HW=5.1,zAt=d=>zc+(ze-zc)*Math.abs(d)/HW;
  const plats=[];
- for(let k=0;k<HALL.n;k++){const a=u0+k*20+4.5,b=a+11,um=a+5.5;plats.push(um);
-  // peron gövdesi, asfalt yamaları, bordür, oluklu Leitstreifen
-  Q(cs,[a,wE,PT-1.4],[a,wA-2,PT-1.4],[a,wA-2,PT],[a,wE,PT],[.55,.52,.48],[-1,0,0]);Q(cs,[b,wA-2,PT-1.4],[b,wE,PT-1.4],[b,wE,PT],[b,wA-2,PT],[.55,.52,.48],[1,0,0]);
-  Q(cs,[a,wA-2,PT-1.4],[b,wA-2,PT-1.4],[b,wA-2,PT],[a,wA-2,PT],[.7,.68,.64],[0,1,0]);
-  const asp=hex('#85827c'),ix=[a+.6,a+1.4,um,b-1.4,b-.6];
-  for(let j=0,w=wA-2;w>wE;j++){const wn=Math.max(wE,w-6.5);for(let i=0;i<ix.length-1;i++)flat(ix[i],ix[i+1],w,wn,PT,vary(asp,k*97+j*5+i,.13));w=wn;}
-  for(const [e0,e1,s0,s1] of [[a,a+.6,a+.8,a+1.1],[b-.6,b,b-1.1,b-.8]]){for(let j=0,w=wA-2;w>wE;j++){const wn=Math.max(wE,w-3);flat(e0,e1,w,wn+.04,PT+.004,vary(hex('#8f8c85'),k*53+j,.12));flat(e0,e1,wn+.04,wn,PT+.004,hex('#4c4a46'));w=wn;}
-   flat(s0,s1,wA-2,wE,PT+.008,hex('#c2bca8'));for(const f of [.3,.62])flat(s0+f*.3-.018,s0+f*.3+.018,wA-2,wE,PT+.011,hex('#8d887a'));}
+ for(let k=0;k<HALL.n;k++){const um=HBF_OBEN.D?hbfToLocal(...HBF_OBEN.mitte(k,66))[0]:u0+8+k*20;plats.push(um);   // eksen: gerçek peron ortası
   /* ana bölüm: yeşil çelik */
   for(const sd of [-1,1]){const ue=um+sd*HW;
-   Q(pl,[um,wC,zc],[um,wB,zc],[ue,wB,ze],[ue,wC,ze],panel,[0,0,-1]);                              // alt yüz (karton/ahşap renkli panel)
-   Q(pl,[um,wC,zc+.16],[um,wB,zc+.16],[ue,wB,ze+.16],[ue,wC,ze+.16],hex('#5f6466'),[0,0,1]);       // üst yüz
-   for(let w=wC-1.6;w>wB;w-=3.2)Q(pl,[um+sd*.3,w,zAt(.3)-.004],[um+sd*.3,w-.09,zAt(.3)-.004],[ue,w-.09,ze-.004],[ue,w,ze-.004],vary(panel,w,.0).map(v=>v*.72),[0,0,-1]);   // panel derzi
-   box(ue-.09,ue+.09,wC,wB,ze-.12,ze+.2,green,{bot:1});                                             // saçak kenar kirişi
+   Q(pl,[um,wS,zc],[um,wB,zc],[ue,wB,ze],[ue,wS,ze],panel,[0,0,-1]);                              // alt yüz (karton/ahşap renkli panel)
+   Q(pl,[um,wS,zc+.16],[um,wB,zc+.16],[ue,wB,ze+.16],[ue,wS,ze+.16],hex('#5f6466'),[0,0,1]);       // üst yüz
+   for(let w=wS-1.6;w>wB;w-=3.2)Q(pl,[um+sd*.3,w,zAt(.3)-.004],[um+sd*.3,w-.09,zAt(.3)-.004],[ue,w-.09,ze-.004],[ue,w,ze-.004],vary(panel,w,.0).map(v=>v*.72),[0,0,-1]);   // panel derzi
+   box(ue-.09,ue+.09,wS,wB,ze-.12,ze+.2,green,{bot:1});                                             // saçak kenar kirişi
    // cam perde: yeşil çerçeve + sık dikme; üstünde sarımsı oluklu panel
-   Q(tg,[ue,wC,ze-1.75],[ue,wB,ze-1.75],[ue,wB,ze-.12],[ue,wC,ze-.12],hex('#c9d6d2'),[sd,0,0]);
-   box(ue-.05,ue+.05,wC,wB,ze-1.82,ze-1.72,green,{bot:1});
-   for(let w=wC;w>=wB;w-=.8)Q(pl,[ue+sd*.03,w,ze-1.75],[ue+sd*.03,w-.07,ze-1.75],[ue+sd*.03,w-.07,ze-.1],[ue+sd*.03,w,ze-.1],green,[sd,0,0]),Q(pl,[ue-sd*.03,w,ze-1.75],[ue-sd*.03,w-.07,ze-1.75],[ue-sd*.03,w-.07,ze-.1],[ue-sd*.03,w,ze-.1],green,[-sd,0,0]);
-   for(let w=wC,j=0;w>wB;w-=.8,j++){const wn=Math.max(wB,w-.8),c=mul(panelY,j%2?.86:1.02);Q(pl,[ue,w,ze+.2],[ue,wn,ze+.2],[ue,wn,ze+.85],[ue,w,ze+.85],c,[sd,0,0]);Q(pl,[ue-sd*.02,wn,ze+.2],[ue-sd*.02,w,ze+.2],[ue-sd*.02,w,ze+.85],[ue-sd*.02,wn,ze+.85],c,[-sd,0,0]);}
-   box(ue-.07,ue+.07,wC,wB,ze+.85,ze+.95,greenD,{bot:1});
+   Q(tg,[ue,wS,ze-1.75],[ue,wB,ze-1.75],[ue,wB,ze-.12],[ue,wS,ze-.12],hex('#c9d6d2'),[sd,0,0]);
+   box(ue-.05,ue+.05,wS,wB,ze-1.82,ze-1.72,green,{bot:1});
+   for(let w=wS;w>=wB;w-=.8)Q(pl,[ue+sd*.03,w,ze-1.75],[ue+sd*.03,w-.07,ze-1.75],[ue+sd*.03,w-.07,ze-.1],[ue+sd*.03,w,ze-.1],green,[sd,0,0]),Q(pl,[ue-sd*.03,w,ze-1.75],[ue-sd*.03,w-.07,ze-1.75],[ue-sd*.03,w-.07,ze-.1],[ue-sd*.03,w,ze-.1],green,[-sd,0,0]);
+   for(let w=wS,j=0;w>wB;w-=.8,j++){const wn=Math.max(wB,w-.8),c=mul(panelY,j%2?.86:1.02);Q(pl,[ue,w,ze+.2],[ue,wn,ze+.2],[ue,wn,ze+.85],[ue,w,ze+.85],c,[sd,0,0]);Q(pl,[ue-sd*.02,wn,ze+.2],[ue-sd*.02,w,ze+.2],[ue-sd*.02,w,ze+.85],[ue-sd*.02,wn,ze+.85],c,[-sd,0,0]);}
+   box(ue-.07,ue+.07,wS,wB,ze+.85,ze+.95,greenD,{bot:1});
    // boyuna çift sıra floresan
-   for(let w=wC-2;w>wB+2;w-=3.4){const u=um+sd*2.3,z=zAt(2.3)-.16;Q(S.lamp,[u-.09,w,z],[u+.09,w,z],[u+.09,w-1.5,z],[u-.09,w-1.5,z],hex('#f4f7ee'),[0,0,-1]);box(u-.13,u+.13,w+.02,w-1.52,z+.005,z+.09,greyL);}}
+   for(let w=wS-2;w>wB+2;w-=3.4){const u=um+sd*2.3,z=zAt(2.3)-.16;Q(S.lamp,[u-.09,w,z],[u+.09,w,z],[u+.09,w-1.5,z],[u-.09,w-1.5,z],hex('#f4f7ee'),[0,0,-1]);box(u-.13,u+.13,w+.02,w-1.52,z+.005,z+.09,greyL);}}
   // enine yeşil kirişler + boyuna orta kiriş + tek sıra dörtgen kolon
-  for(let w=wC-.2;w>wB;w-=6.4)for(const sd of [-1,1])barL(pl,[um,w,zc-.14],[um+sd*HW,w,ze-.14],.13,green);
-  box(um-.16,um+.16,wC,wB,zc-.3,zc-.02,green,{bot:1});
-  for(let w=wC-3.4;w>wB;w-=10.6){box(um-.25,um+.25,w+.25,w-.25,PT,zc-.28,hex('#5b6f5f'),{noTop:1});box(um-.33,um+.33,w+.33,w-.33,PT,PT+.22,hex('#7d7c74'));}
+  for(let w=wS-.2;w>wB;w-=6.4)for(const sd of [-1,1])barL(pl,[um,w,zc-.14],[um+sd*HW,w,ze-.14],.13,green);
+  box(um-.16,um+.16,wS,wB,zc-.3,zc-.02,green,{bot:1});
+  for(let w=-272.2;w>wB;w-=10.6){box(um-.25,um+.25,w+.25,w-.25,PT,zc-.28,hex('#5b6f5f'),{noTop:1});box(um-.33,um+.33,w+.33,w-.33,PT,PT+.22,hex('#7d7c74'));}
   /* uç bölüm: sade açık gri */
   const zg=PT+4.3;box(um-5.2,um+5.2,wB,wD,zg+.05,zg+.3,greyL,{bot:0,top:hex('#70757a')});
   Q(pl,[um-5.2,wB,zg+.05],[um-5.2,wD,zg+.05],[um+5.2,wD,zg+.05],[um+5.2,wB,zg+.05],hex('#dcdeda'),[0,0,-1]);
@@ -568,15 +551,17 @@ function stepHall(S){
   for(let w=wB-3;w>wD+3;w-=4.6){const u=um+2.4;Q(S.lamp,[u-.1,w,zg-.2],[u+.1,w,zg-.2],[u+.1,w-1.4,zg-.2],[u-.1,w-1.4,zg-.2],hex('#f4f7ee'),[0,0,-1]);}
   // tabelalar: LCD (iki yön), peron numaraları, uyarı üçgeni
   const sign=(u,w,z,wd,ht,uv)=>{Q(S.decal,[u-wd/2,w+.08,z],[u+wd/2,w+.08,z],[u+wd/2,w+.08,z+ht],[u-wd/2,w+.08,z+ht],[1,1,1],[0,1,0],uv);Q(S.decal,[u+wd/2,w-.08,z],[u-wd/2,w-.08,z],[u-wd/2,w-.08,z+ht],[u+wd/2,w-.08,z+ht],[1,1,1],[0,-1,0],uv);};
-  for(const w of [wC-4.5,-262]){box(um-1.55,um+1.55,w+.07,w-.07,PT+2.95,PT+3.85,hex('#1b2150'),{bot:1});sign(um,w,PT+3.02,2.95,.75,DEC.lcd);for(const d of [-1.2,1.2])barL(pl,[um+d,w,PT+3.85],[um+d,w,zc-.1],.03,C.steel);
-   for(const [d,n] of [[-3.3,2*k+1],[3.3,2*k+2]]){sign(um+d,w,PT+3.6,.45,.8,DEC.num(n-1));barL(pl,[um+d,w,PT+4.4],[um+d,w,zAt(d)],.025,C.steel);}}
+  // salonda levhalar gerçek kirişe asılı: önde baş kısmın makası, arkada son çerçeve
+  for(const [w,zt] of SAL?SAL.levha[k].map(a=>[-181.5-a[0],PT+a[1]]):[[wC-4.5,zc-.1],[-262,zc-.1]]){box(um-1.55,um+1.55,w+.07,w-.07,PT+2.95,PT+3.85,hex('#1b2150'),{bot:1});sign(um,w,PT+3.02,2.95,.75,DEC.lcd);for(const d of [-1.2,1.2])barL(pl,[um+d,w,PT+3.85],[um+d,w,zt],.03,C.steel);
+   for(const [d,n] of [[-3.3,2*k+1],[3.3,2*k+2]]){sign(um+d,w,PT+3.6,.45,.8,DEC.num(n-1));barL(pl,[um+d,w,PT+4.4],[um+d,w,zt],.025,C.steel);}}
   for(const w of [-226,-330]){barL(pl,[um+1.6,w,PT],[um+1.6,w,PT+2.9],.055,hex('#6f857a'));sign(um+1.6,w,PT+2.05,.62,.56,DEC.warn);}
  }
  // raylar üstünden iki saçağı bağlayan yeşil kirişler
- for(let k=0;k+1<HALL.n;k++){const a=plats[k]+HW,b=plats[k+1]-HW;for(let w=wC-3.4;w>wB;w-=10.6)box(a,b,w+.14,w-.14,ze-.1,ze+.22,green,{bot:1});}
- // uzun yan yapı (DOP20: u −134…−124, w −172…−420; beyaz çatı) — Annahme H 8 m
- boxL(cs,-134,-124,-420,-172,PT-1.2,PT+8,hex('#c9c7c0'),{noBot:1,top:hex('#d8dadb')});
- if(typeof STREET_LIGHTS!=='undefined'){for(const um of plats)for(let w=wC-8;w>wD;w-=26){const p=hbfToWorld(um,w);STREET_LIGHTS.push({x:p[0],y:p[1],z:PT+4.2,type:'white',i:.8});}
+ for(let k=0;k+1<HALL.n;k++){const a=plats[k]+HW,b=plats[k+1]-HW;for(let w=-272.2;w>wB;w-=10.6)box(a,b,w+.14,w-.14,ze-.1,ze+.22,green,{bot:1});}
+ // uzun beyaz çatı, Gleis 1 yanı (JSON: 308 × 8 m, u 12,9…320,9, peronun 5,8 m üstü ÖLÇÜM; altı bilinmiyor → kapalı kütle, ANNAHME). Service-Gebäude'nin önü boş kalır
+ boxL(cs,-128.9,-121,-502,-194.6,PT-1.2,PT+5.8,hex('#c9c7c0'),{noBot:1,top:hex('#e4e6e6')});
+ if(typeof STREET_LIGHTS!=='undefined'){for(const um of plats)for(let w=-270;w>wD;w-=26){const p=hbfToWorld(um,w);STREET_LIGHTS.push({x:p[0],y:p[1],z:PT+4.2,type:'white',i:.8});}
+  if(SAL)for(const [u,v,z] of SAL.isik){const p=HBF_OBEN.xy(u,v);STREET_LIGHTS.push({x:p[0],y:p[1],z:PT+z,type:'white',i:1});}
   if(typeof NIGHT!=='undefined'&&NIGHT.rebuildLights)NIGHT.rebuildLights();}
  HBF.platforms=plats.map(um=>({u:um,w0:wA-2,w1:wE,z:PT}));
  hallFurniture(S,plats);
@@ -806,7 +791,9 @@ function buildStep(){
 
 /* ---------- 13) LoD2 gizleme (ext chunk meshleri; chunk yeniden yüklenince tekrarlanır) ---------- */
 const TARGET_CH=['3_2','4_2','4_1'];
-const isHbfBld=b=>{if(b.n==='Hauptbahnhof 6')return true;   // 2,7 m'lik LoD2 kutusu ray üstüne düşüyor
+const isHbfBld=b=>{if(b.n==='Hauptbahnhof 6')return true;
+ if(b.n==='Hauptbahnhof'||b.n==='Hauptbahnhof 1/1'){const l=hbfToLocal(b.fp[0][0],b.fp[0][1]);if(l[0]>20&&l[0]<55&&l[1]<-255&&l[1]>-345)return true;}   // peron 15/16 çatısı LoD2'de dolu kutu; ray dışı kısmı hbf_oben.js çizer
+    // 2,7 m'lik LoD2 kutusu ray üstüne düşüyor
  if(!b.fp||!b.fp.length||b.h<10)return false;if(!/^Arnulf-Klett-Platz/.test(b.n||''))return false;
  let sx=0,sy=0,n=0;for(const f of b.fp)for(let k=0;k<f.length;k+=2){sx+=f[k];sy+=f[k+1];n++;}const l=hbfToLocal(sx/n,sy/n);return l[0]>-140&&l[0]<60&&l[1]>-66&&l[1]<16;};
 const cntT=(f,zo)=>{const pts=[];for(let k=0;k<f.length;k+=3)pts.push(new THREE.Vector3(f[k],f[k+1],f[k+2]+zo));return triangulate(pts).tris.length*3;};
@@ -844,7 +831,7 @@ EXT_WORLD.update=function(dt){_upd.apply(this,arguments);
  // 1) LoD2 gizleme (yeni kurulan chunk meshleri)
  if(acc>0.2||!built){const ch=EXT_WORLD.chunks;for(const id of TARGET_CH){const C=ch.get(id);if(C&&C.wm&&C.rm&&C.d&&C.has&&C.has.bld&&!C.wm.userData.hbfHid){try{hideIn(C);}catch(e){console.warn('hbf gizleme hatası',e);C.wm.userData.hbfHid=C.rm.userData.hbfHid=true;}}}if(acc>0.2)acc=0;}
  // 2) kurulum: gerekli chunk arazileri hazır olunca, kare başına bir adım
- if(!built){const ch=EXT_WORLD.chunks;let ok=true;for(const id of NEED){const C=ch.get(id);if(!C||!C.h){ok=false;break;}}
+ if(!built){const ch=EXT_WORLD.chunks;let ok=true;for(const id of NEED){const C=ch.get(id);if(!C||!C.h){ok=false;break;}}if(typeof HBF_OBEN!=='undefined'&&!HBF_OBEN.ready)ok=false;
   if(ok&&(stepI>0||(P&&Math.hypot(P.x-60,P.y-640)<1500)))buildStep();}};
 // kamera çarpışması: gizlenen binaların vekil meshleri
 const _rm=EXT_WORLD.rayMeshes;

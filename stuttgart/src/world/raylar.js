@@ -14,6 +14,8 @@ fetch('data/bahn/gleise_hbf.json').then(r=>r.json()).then(D=>{
   for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b.x-a.x,b.y-a.y)||1;P[i].c=(b.x-a.x)/l;P[i].d=(b.y-a.y)/l;}
   R.tracks.push(P);for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],m=Math.ceil((b.s-a.s)/2);for(let j=0;j<m;j++){const u=j/m,p=[a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u,a.c,a.d];R.pts.push(p);BB[0]=Math.min(BB[0],p[0]);BB[1]=Math.max(BB[1],p[0]);BB[2]=Math.min(BB[2],p[1]);BB[3]=Math.max(BB[3],p[1]);const k=Math.floor(p[0]/10)+'_'+Math.floor(p[1]/10);let g=HG.get(k);if(!g)HG.set(k,g=[]);g.push(p);}}}
  for(const t of D.stadtbahn||[]){const q=t.p;for(let i=3;i<q.length;i+=3){const dx=q[i]-q[i-3],dy=q[i+1]-q[i-2],l=Math.hypot(dx,dy),m=Math.max(1,Math.ceil(l/2));for(let j=0;j<m;j++){const u=j/m,p=[q[i-3]+dx*u,q[i-2]+dy*u,q[i-1]+(q[i+2]-q[i-1])*u,dx/l,dy/l],k=Math.floor(p[0]/10)+'_'+Math.floor(p[1]/10);let g=HU.get(k);if(!g)HU.set(k,g=[]);g.push(p);}}}
+ // peronların altı ve salon: arazi yalnız indirilir, ray sayılmaz (tools/bahn/hbf_oben.js)
+ for(let i=0,q=D.senkung||[];i<q.length;i+=3)R.pts.push([q[i],q[i+1],q[i+2],1,0]);
  R.D=D;R.ready=true;bauen(D);}).catch(e=>console.error('Raylar',e));
 // (x,y) çevresindeki ray noktaları
 R.near=function(x,y,r,u){const M=u?HU:HG;const o=[],m=Math.ceil(r/10),i=Math.floor(x/10),j=Math.floor(y/10);for(let a=-m;a<=m;a++)for(let b=-m;b<=m;b++){const g=M.get((i+a)+'_'+(j+b));if(g)for(const p of g)if((p[0]-x)**2+(p[1]-y)**2<r*r)o.push(p);}return o;};

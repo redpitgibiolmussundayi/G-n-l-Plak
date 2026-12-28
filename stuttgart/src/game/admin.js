@@ -5,7 +5,7 @@
 const L=(u,w,z,lu,lw,d)=>{const p=hbfToWorld(u,w),q=hbfToWorld(u+lu,w+lw);return [p[0],p[1],z,q[0]-p[0],q[1]-p[1],d];};
 const SPOTS={
  'Hauptbahnhof':[['Hbf önü',...L(27,32,null,0,-1,10)],['Schalterhalle',...L(23,-8,-3.65,0,-1,7)],['Klett-Passage',10,585,-7.45,1,.2,6],['Stadtbahn',15.9,572.4,-13.25,.86,-.5,6],['S-Bahn tief',-59,618,-19.75,.5,.86,6],
-  ['Gleis 1–16',...L(-48,-196,2.74,0,-1,7)],['Tünel girişi',...L(57,-3,null,1,-.1,8)]],
+  ['Gleis 1–16',...L(-49.9,-196,1.74,0,-1,7)],['Tünel girişi',...L(57,-3,null,1,-.1,8)]],
  'LBBW':[['LBBW meydanı',-30,822,1.55,18,16,10],['Sarı rampa',8,862,1.55,10,24,8]],
  'Königstraße':[['Königstraße başı',42,475,null,-.52,-.85,8],['Pusteblume',-52,321,null,-.52,-.85,8],['Domkirche',-107,239,null,.6,-.4,9],['Obere Königstraße',-260,-20,null,-.52,-.85,8],['Patio şantiyesi',-329,-140,null,.6,-.6,9],['Rotebühlplatz ucu',-478,-385,null,-.52,-.85,9]],
  'Schlossplatz':[['Jubiläumssäule',-80,75],['Königsbau kafe',-150,125],['Musikpavillon',-145,104],['U-Bahn Bolzstraße',-130,152],['Kleiner Schlossplatz',-180,50],['Ehrenhof',10,22],['Planietunnel',-23,-65],['Charlottenplatz',110,-200]],

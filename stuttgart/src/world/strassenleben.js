@@ -483,6 +483,7 @@ SL.pedStats=()=>({peds:PEDS.length,near:pstat.near,far:pstat.far,seats:SEATS.len
 /* ---------- çarpışma kancası: oyuncu yayalara / araçlara çarpmasın (collision.js'e dokunmadan, blocked sarmalanır) ---------- */
 blocked=(function(orig){return function(x,y){if(orig(x,y))return true;
  if(!shown)return false;
+ if(typeof hero!=='undefined'&&hero.position.y>hAt(x,y)+2)return false;   // köprüdeyken alttaki yaya/araba engellemez
  for(let i=0;i<PEDS.length;i++){const p=PEDS[i];if(Math.abs(p.x-x)<0.62&&Math.abs(p.y-y)<0.62&&(p.x-x)*(p.x-x)+(p.y-y)*(p.y-y)<0.36)return true;}
  for(let i=0;i<CARS.length;i++){const c=CARS[i];laneAt(c.lane,c.s,tmpL);const dx=x-tmpL.x,dy=y-tmpL.y;if(Math.abs(dx)>c.len||Math.abs(dy)>c.len)continue;const ca=Math.cos(tmpL.a),sa=Math.sin(tmpL.a),u=dx*ca+dy*sa,v=-dx*sa+dy*ca;if(Math.abs(u)<c.len/2+0.3&&Math.abs(v)<c.w/2+0.3)return true;}
  return SL.tramBlocked?SL.tramBlocked(x,y):false;};})(blocked);
