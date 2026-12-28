@@ -95,7 +95,8 @@ function emir(h,t,x,y,z){komutNo=Math.max(komutNo+1,Date.now());komut.push({k:ko
 function uygula(p){for(const c of p.yeni||[]){if(!c||!num(c.k,0,1e16)||c.k<=p.ek)continue;p.ek=c.k;if(admin().id!==p.id||(c.h!=='*'&&c.h!==ben))continue;
   if(c.t==='don'||c.t==='coz')MOD.dondur(c.t==='don');else if(c.t==='tp'&&num(c.x,-1e4,1e4)&&num(c.y,-1e4,1e4)){if(MOD.kam)MOD.kamera(false);const a=Math.random()*6.28;__adm.tp(c.x+Math.cos(a)*1.4,c.y+Math.sin(a)*1.4,num(c.z,-300,900)?c.z:null);satir(p.n,'seni ışınladı');}}}
 const buraya=h=>{const yz=hAt(P.x,P.y);emir(h,'tp',P.x,P.y,MOD.kam||Math.abs(hero.position.y-yz)<1.2?null:hero.position.y);};
-function al(q){if(q.sameTab)ben=q.peer;if(q.sameTab||q.kind==='agent')return;const d=q.presence||{};if(!num(d.x,-1e4,1e4)||!num(d.y,-1e4,1e4)||!num(d.z,-300,900))return;
+function al(q){if(q.sameTab){ben=q.peer;return;}if(q.kind==='agent')return;   // ben: kendi kimliğim, admin komutları buna bakar (silme). 'agent' oyuncu değil, Claude oturumudur
+ const d=q.presence||{};if(!num(d.x,-1e4,1e4)||!num(d.y,-1e4,1e4)||!num(d.z,-300,900))return;
  let p=api.peers.get(q.peer);const n=str(d.n,16)||'Oyuncu',c=num(d.c,0,COL.length-1)?Math.floor(d.c):1;
  if(!p){if(api.peers.size>=12)return;p={id:q.peer,n,c,ek:Array.isArray(d.e)?Math.max(0,...d.e.map(v=>v&&num(v.k,0,1e16)?v.k:0)):0,x:d.x,y:d.y,z:d.z,a:0,v:0,k:num(d.k,0,1e16)?d.k:0};api.peers.set(q.peer,p);kur(p);}
  if(p.n!==n||p.c!==c){p.n=n;p.c=c;p.root.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose();p.tag=etiket(n,c);p.root.add(p.tag);p.ring.material.color.set(COL[c]);}
@@ -137,7 +138,10 @@ function testOda(){const id=Math.random().toString(36).slice(2),bc=new Broadcast
  if(room){baglan(room);return;}
  if(typeof ODA==='undefined'||!ODA.var()){ciz();return;}
  odaK.hidden=false;bas.textContent='Tek başına oyna';bas.classList.add('sade');durum.textContent='Oda kur, linki arkadaşına at. Ya da onun kodunu yaz.';
- const k=ODA.temiz(new URLSearchParams(location.search).get('oda'));if(k){kodI.value=k;oyn.hidden=true;durum.textContent='Adını yaz, Katıl\'a bas.';if(inp.value)kat.focus();else inp.focus();}})();
+ const k=ODA.temiz(new URLSearchParams(location.search).get('oda'));if(k){kodI.value=k;oyn.hidden=true;durum.textContent='Adını yaz, Katıl\'a bas.';if(inp.value){durum.textContent='Oyun yükleniyor, sonra odaya katılacaksın…';
+  const bek=()=>{if(playing||kat.disabled)return;if(window.__g)setTimeout(()=>{if(!playing&&!kat.disabled)katil();},1200);else setTimeout(bek,300);};bek();}}   // yükleme bitmeden bağlanınca yavaş cihazda süre doluyor
+ ciz();
+})();
 function baglan(r){room=r;api.on=true;if(r.ben)ben=r.ben;if(r.kod){try{if(r.kuran)localStorage.setItem('sow_oda',r.kod);sahip=localStorage.getItem('sow_oda')===r.kod;}catch(e){sahip=!!r.kuran;}}const bitti=()=>{for(const id of [...api.peers.keys()])ayril(id);room=null;api.on=false;ciz();};
  room.onPeers(c=>{for(const q of c.joined)al(q);for(const q of c.updated)al(q);for(const q of c.left)ayril(q.peer);ciz();},bitti);
  room.onConnection(()=>{ciz();},()=>{});push(true);ciz();setTimeout(ciz,2500);}
