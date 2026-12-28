@@ -19,7 +19,7 @@ canvas{touch-action:none}
 body.touch #hint,body.touch #mode,body.touch #helpBtn,body.touch #zone,body.touch #top,body.touch #mini .lg,body.touch #mini .h{display:none!important}
 body.touch #mini{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));bottom:auto;width:122px;padding:5px;border-radius:12px;pointer-events:auto}
 body.touch #mini canvas{width:110px;height:88px}
-body.touch #attr{left:50%;bottom:calc(3px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:9px;white-space:nowrap;padding:2px 6px}
+body.touch #attr{left:50%;bottom:calc(3px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:8.5px;line-height:1.25;white-space:normal;text-align:center;width:max-content;max-width:min(540px,60vw);padding:2px 6px}
 body.touch #toast{max-width:78vw;top:118px}
 body.cut #tjoy,body.cut #tfs,body.cut .admBtn,body.cut #mini,body.adm #tjoy,body.adm #tfs,body.adm #tlift{display:none!important}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);

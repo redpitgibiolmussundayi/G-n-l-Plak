@@ -11,8 +11,10 @@ const koru=(x,y)=>{let k=1;for(const b of KORU){const d=Math.max(b[0]-x,x-b[1],b
 YZ.yollar=PR.map(o=>{const n=(o.length-4)/4,r={f:o[0],hw:o[1]/20,s:o[2]/100,ri:o[3],n,X:new Float32Array(n),Y:new Float32Array(n),Z:new Float32Array(n),K:new Float32Array(n),S:new Float32Array(n)};let x=0,y=0,z=0,k=0;
  for(let i=0;i<n;i++){const q=4+i*4;x+=o[q];y+=o[q+1];z+=o[q+2];k+=o[q+3];r.X[i]=x/10;r.Y[i]=y/10;r.Z[i]=z/100;r.K[i]=k/1000;if(i)r.S[i]=r.S[i-1]+Math.hypot(r.X[i]-r.X[i-1],r.Y[i]-r.Y[i-1]);}return r;});
 YZ.yollar.forEach((r,w)=>{if(r.f===3)return;const m=r.hw+Math.abs(r.s)+7;for(let i=1;i<r.n;i++){for(let gx=Math.floor((Math.min(r.X[i],r.X[i-1])-m)/CS);gx<=Math.floor((Math.max(r.X[i],r.X[i-1])+m)/CS);gx++)for(let gy=Math.floor((Math.min(r.Y[i],r.Y[i-1])-m)/CS);gy<=Math.floor((Math.max(r.Y[i],r.Y[i-1])+m)/CS);gy++){const k=gx+','+gy;let l=G.get(k);if(!l)G.set(k,l=[]);l.push(w,i);}}});
-// tünel rampaları: ağızdan geriye 90 m'ye kadar yüzey yolu istasyonları (istinat duvarı tuneller.js'te)
-YZ.rampa=[];for(const a of (window.YOL_TUNEL||{}).agiz||[])for(const r of YZ.yollar){if(r.f!==0)continue;const b=Math.hypot(r.X[0]-a[0],r.Y[0]-a[1])<.6,e=Math.hypot(r.X[r.n-1]-a[0],r.Y[r.n-1]-a[1])<.6;if(!b&&!e)continue;r.R=r.R||new Uint8Array(r.n);for(let i=0;i<r.n;i++)if((b?r.S[i]:r.S[r.n-1]-r.S[i])<90)r.R[i]=1;if(!YZ.rampa.some(q=>q.r===r))YZ.rampa.push({r,x:a[0],y:a[1],ri:a[6]});}
+// tünel rampaları: ağızdan geriye 110 m'ye kadar yüzey yolu istasyonları, bağlı yollara da geçer (istinat duvarı tuneller.js'te)
+YZ.rampa=[];{const RM=110,ES=.6;for(const a of (window.YOL_TUNEL||{}).agiz||[]){const Q=[[a[0],a[1],0]],gor=new Map();
+ while(Q.length){const [x,y,d0]=Q.shift();for(const r of YZ.yollar){if(r.f!==0)continue;const n=r.n-1,b=Math.hypot(r.X[0]-x,r.Y[0]-y)<ES,e=Math.hypot(r.X[n]-x,r.Y[n]-y)<ES;if(!b&&!e||(gor.get(r)??1e9)<=d0)continue;gor.set(r,d0);r.R=r.R||new Uint8Array(r.n);
+  for(let i=0;i<r.n;i++)if(d0+(b?r.S[i]:r.S[n]-r.S[i])<RM)r.R[i]=1;if(!YZ.rampa.some(q=>q.r===r))YZ.rampa.push({r,x:a[0],y:a[1],ri:a[6]});const d=d0+r.S[n];if(d<RM)Q.push(b?[r.X[n],r.Y[n],d]:[r.X[0],r.Y[0],d]);}}}}
 const sm=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x);};
 // h: Float32Array nx*ny, sol üst (x0,y1), hücre dx,dy
 YZ.oy=function(h,nx,ny,x0,y1,dx,dy){const A=new Float32Array(nx*ny),B=new Float32Array(nx*ny),C=new Float32Array(nx*ny),done=new Set();
@@ -28,12 +30,15 @@ if(a<=0)continue;
 YZ.oy(TH,TX,TY,X0,Y1,(X1-X0)/(TX-1),(Y1-Y0)/(TY-1));
 
 /* ---------- tünel ağızları ---------- */
-const AG=YZ.agiz=((window.YOL_TUNEL||{}).agiz||[]).map(a=>{const r=YZ.yollar.find(q=>q.ri===a[6]);return{x:a[0]+a[3]*r.s*(a[7]?1:-1),y:a[1]-a[2]*r.s*(a[7]?1:-1),dx:a[2],dy:a[3],z:a[4],g:a[5],ri:a[6],bas:a[7],hw:r.hw+1};});
+// gerçek kesit (data/tunel_stil.js): {hw: iç yarı genişlik, yh: araç yolu yarısı, h: yükseklik, …}
+const STL=new Map();for(const s of window.TUNEL_STIL||[])for(const i of s.yol)STL.set(i,s);
+YZ.kesit=function(ri,hw){const m=((window.YOL_TUNEL||{}).yol||{})[ri],s=m&&STL.get(m.i);if(!s)return{hw:hw+1,yh:hw,h:4.7,s:null};const ic=s.ic[m.l]||m.l*s.sg+2,yh=Math.min((m.l*s.sg+(s.orta||0))/2,ic/2-.6);return{hw:ic/2,yh,h:s.h,s};};
+const AG=YZ.agiz=((window.YOL_TUNEL||{}).agiz||[]).map(a=>{const r=YZ.yollar.find(q=>q.ri===a[6]);return{x:a[0]+a[3]*r.s*(a[7]?1:-1),y:a[1]-a[2]*r.s*(a[7]?1:-1),dx:a[2],dy:a[3],z:a[4],g:a[5],ri:a[6],bas:a[7],hw:YZ.kesit(a[6],r.hw).hw,lid:YZ.kesit(a[6],r.hw).h+.65};});
 // rampadaki yol kotu (şerit çizgileri için; kaba arazi ızgarası ağızda yukarı sıçrar). Rampada değilse null
-YZ.rampaH=function(x,y){for(const q of YZ.rampa){if(Math.abs(x-q.x)>100||Math.abs(y-q.y)>100)continue;const r=q.r;for(let i=1;i<r.n;i++){if(!r.R[i]&&!r.R[i-1])continue;const ex=r.X[i]-r.X[i-1],ey=r.Y[i]-r.Y[i-1],L2=ex*ex+ey*ey;if(L2<1e-4)continue;const t=((x-r.X[i-1])*ex+(y-r.Y[i-1])*ey)/L2;if(t<-.05||t>1.05)continue;const v=((x-r.X[i-1])*ey-(y-r.Y[i-1])*ex)/Math.sqrt(L2)-r.s;if(Math.abs(v)>r.hw+.3)continue;return r.Z[i-1]+(r.Z[i]-r.Z[i-1])*t+r.K[i]*v;}}return null;};
-const LID=5.35;
+YZ.rampaH=function(x,y,ek=.3){for(const q of YZ.rampa){if(Math.abs(x-q.x)>120||Math.abs(y-q.y)>120)continue;const r=q.r;for(let i=1;i<r.n;i++){if(!r.R[i]&&!r.R[i-1])continue;const ex=r.X[i]-r.X[i-1],ey=r.Y[i]-r.Y[i-1],L2=ex*ex+ey*ey;if(L2<1e-4)continue;const t=((x-r.X[i-1])*ex+(y-r.Y[i-1])*ey)/L2;if(t<-.05||t>1.05)continue;const v=((x-r.X[i-1])*ey-(y-r.Y[i-1])*ex)/Math.sqrt(L2)-r.s;if(Math.abs(v)>r.hw+ek)continue;return r.Z[i-1]+(r.Z[i]-r.Z[i-1])*t+r.K[i]*v;}}return null;};
+YZ.agizda=(x,y)=>AG.some(a=>{const X=x-a.x,Y=y-a.y,s=X*a.dx+Y*a.dy,v=X*a.dy-Y*a.dx;return s>-5&&s<16&&Math.abs(v)<a.hw+1.5;});
 // geom dizilerine ağız yamasını ekler: buildTerrain içinden çağrılır. Dönüş: {atla:Set(hücre), P,N,U,I}
-YZ.yama=function(b,step,ds,h,TXN){if(step>4)return null;const x0=b[0],y1=b[3],cs=step*ds,NC=Math.round((b[1]-x0)/cs),L=AG.filter(a=>a.x>x0-25&&a.x<b[1]+25&&a.y>b[2]-25&&a.y<y1+25);if(!L.length)return null;
+YZ.yama=function(b,step,ds,h,TXN){if(step>4)return null;const x0=b[0],y1=b[3],cs=step*ds,NC=Math.round((b[1]-x0)/cs),L=AG.filter(a=>a.x>x0-25&&a.x<b[1]+25&&a.y>b[2]-25&&a.y<y1+25);
  const at=new Set(),loc=(a,x,y)=>{const X=x-a.x,Y=y-a.y;return[X*a.dx+Y*a.dy,X*a.dy-Y*a.dx];},on=(c,r)=>c>=0&&r>=0&&c<NC&&r<NC;
  for(const a of L){const R=a.hw+16,c0=Math.floor((a.x-R-x0)/cs),c1=Math.floor((a.x+R-x0)/cs),r0=Math.floor((y1-a.y-R)/cs),r1=Math.floor((y1-a.y+R)/cs);
   for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){if(!on(c,r))continue;const [s,v]=loc(a,x0+(c+.5)*cs,y1-(r+.5)*cs),m=cs*.71;if(s>-4-m&&s<8+m&&Math.abs(v)<a.hw+2+m)at.add(r*NC+c);}}
@@ -44,7 +49,8 @@ YZ.yama=function(b,step,ds,h,TXN){if(step>4)return null;const x0=b[0],y1=b[3],cs
  for(const q of at){const c=q%NC,r=(q/NC)|0,b0=P.length/3,cl=[],cz=(i,j)=>H(x0+(c+i)*cs,y1-(r+j)*cs),z00=cz(0,0),z10=cz(1,0),z01=cz(0,1),z11=cz(1,1);
   for(let j=0;j<=K;j++)for(let i=0;i<=K;i++){const u=i/K,v=j/K,x=x0+(c+u)*cs,y=y1-(r+v)*cs;let z=H(x,y),k=0;
    if(i===0&&!at.has(q-1)||i===K&&!at.has(q+1)||j===0&&!at.has(q-NC)||j===K&&!at.has(q+NC))z=j===0||j===K?(j?z01+(z11-z01)*u:z00+(z10-z00)*u):(i?z10+(z11-z10)*v:z00+(z01-z00)*v);
-   for(const a of L){const [s,o]=loc(a,x,y);if(Math.abs(o)>a.hw+.5||s<-5||s>14)continue;if(s<0){z=Math.min(z,a.z+a.g*s-.05);k=1;}else{const zz=a.z+a.g*s+LID;if(z<zz)z=zz;k=2;}}
+   {const rz=YZ.rampaH(x,y,1.5);if(rz!==null&&z>rz+.3)z=rz-.03;}   // istinat duvarının önünde arazi sivrilmesin
+   for(const a of L){const [s,o]=loc(a,x,y);if(Math.abs(o)>a.hw+.5||s<-5||s>14)continue;if(s<0){z=Math.min(z,a.z+a.g*s-.05);k=1;}else{const zz=a.z+a.g*s+a.lid;if(z<zz)z=zz;k=2;}}
    P.push(x,z,-y);N.push(0,1,0);U.push((x-x0)/w,1-(y1-y)/w);cl.push(k);}
   const e=K+1;for(let j=0;j<K;j++)for(let i=0;i<K;i++){const a=j*e+i,t=[[a,a+e,a+1],[a+1,a+e,a+e+1]];for(const m of t){const k=m.map(o=>cl[o]);if(k.includes(1)&&k.includes(2))continue;I.push(b0+m[0],b0+m[1],b0+m[2]);}}}
  // normaller

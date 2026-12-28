@@ -123,11 +123,19 @@ function loadScript(C){if(window.MAP_EXT_CHUNKS&&window.MAP_EXT_CHUNKS[C.id]){C.
  s.onerror=()=>{C.loading=false;loadingN--;C.failAt=now();};
  document.head.appendChild(s);}
 function freeRaw(C){C.d=null;if(window.MAP_EXT_CHUNKS)delete window.MAP_EXT_CHUNKS[C.id];if(C.script){C.script.remove();C.script=null;}}
+// DGM1'deki küçük tümsekler (park etmiş araç, çalı, ölçüm gürültüsü) yumuşatılır; duvar, set ve şev gibi 0,5 m'den büyük kırıklar kalır. Karo kenarı değişmez.
+const DZ1=new Float32Array(TXN*TXN),DZ2=new Float32Array(TXN*TXN);
+function duzle(f){if(/[?&]noduz/.test(location.search))return;const n=TXN,R=3,m=2*R+1;let A=f,B=DZ1;
+ for(let ps=0;ps<2;ps++){for(let r=0;r<n;r++){let s=0;for(let k=-R;k<=R;k++)s+=A[r*n+Math.max(0,Math.min(n-1,k))];for(let c=0;c<n;c++){B[r*n+c]=s/m;s+=A[r*n+Math.min(n-1,c+R+1)]-A[r*n+Math.max(0,c-R)];}}
+  const D=ps?DZ1:DZ2;for(let c=0;c<n;c++){let s=0;for(let k=-R;k<=R;k++)s+=B[Math.max(0,Math.min(n-1,k))*n+c];for(let r=0;r<n;r++){D[r*n+c]=s/m;s+=B[Math.min(n-1,r+R+1)*n+c]-B[Math.max(0,r-R)*n+c];}}
+  A=D;B=ps?DZ1:new Float32Array(n*n);}
+ for(let r=1;r<n-1;r++)for(let c=1;c<n-1;c++){const o=r*n+c,d=A[o]-f[o],a=Math.abs(d);if(a>.6)continue;const k=Math.min(1,Math.min(r,c,n-1-r,n-1-c)/4),w=a<.25?1:(.6-a)/.35;f[o]+=d*w*k*.9;}}
 function decodeH(C){const bin=atob(C.d.terrain.cm),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
  const a=new Int16Array(u.buffer);let f;const n0=C.d.terrain.nx;
  if(n0===TXN){f=new Float32Array(a.length);for(let i=0;i<a.length;i++)f[i]=a[i]/100;}
  else{f=new Float32Array(TXN*TXN);const q=NG/(n0-1);   // hafif karo: seyrek ızgara, çift doğrusal
   for(let r=0;r<TXN;r++)for(let c=0;c<TXN;c++){const x=c/q,y=r/q,i=Math.min(n0-2,x|0),j=Math.min(n0-2,y|0),u=x-i,v=y-j,k=j*n0+i;f[r*TXN+c]=((a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+n0]*(1-u)+a[k+n0+1]*u)*v)/100;}}
+ duzle(f);
  if(window.YOL_ZEMIN)YOL_ZEMIN.oy(f,TXN,TXN,C.e.bounds[0],C.e.bounds[3],EC/NG,EC/NG);
  if(window.RAYLAR)RAYLAR.oy(f,TXN,C.e.bounds[0],C.e.bounds[3],EC/NG);
  C.h=f;}
@@ -172,7 +180,8 @@ function buildTerrain(C,step){
  let sk=nv;
  for(let e=0;e<4;e++){const depth=edgeOut[e]?150:4,list=edges[e],s0=sk;
   for(let m=0;m<n;m++){const v=list[m];pos[sk*3]=pos[v*3];pos[sk*3+1]=pos[v*3+1]-depth;pos[sk*3+2]=pos[v*3+2];nor[sk*3+1]=1;uv[sk*2]=uv[v*2];uv[sk*2+1]=uv[v*2+1];sk++;}
-  for(let m=0;m<n-1;m++){const a=list[m],b2=list[m+1],a2=s0+m,b3=s0+m+1;idx[q++]=a;idx[q++]=a2;idx[q++]=b2;idx[q++]=b2;idx[q++]=a2;idx[q++]=b3;}}
+  for(let m=0;m<n-1;m++){const a=list[m],b2=list[m+1],a2=s0+m,b3=s0+m+1;if(YM&&YOL_ZEMIN.agizda((pos[a*3]+pos[b2*3])/2,-(pos[a*3+2]+pos[b2*3+2])/2))continue;   // tünel ağzında perde yok
+   idx[q++]=a;idx[q++]=a2;idx[q++]=b2;idx[q++]=b2;idx[q++]=a2;idx[q++]=b3;}}
  const cat=(a,b)=>{const o=new Float32Array(a.length+b.length);o.set(a);o.set(b,a.length);return o;};let P_=pos,N_=nor,U_=uv,I_=idx.subarray(0,q);if(YM){const o=pos.length/3;P_=cat(pos,YM.P);N_=cat(nor,YM.N);U_=cat(uv,YM.U);I_=new Uint32Array(q+YM.I.length);I_.set(idx.subarray(0,q));for(let i=0;i<YM.I.length;i++)I_[q+i]=YM.I[i]+o;}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P_,3));g.setAttribute('normal',new THREE.BufferAttribute(N_,3));g.setAttribute('uv',new THREE.BufferAttribute(U_,2));
  g.setIndex(new THREE.BufferAttribute(I_,1));g.computeBoundingSphere();g.computeBoundingBox();return g;}
@@ -260,7 +269,7 @@ function* work(C){
  if(!C.h){decodeH(C);yield;if(C.dead)return;}
  if(C.has.step!==D.step||!C.tm){
   const g=buildTerrain(C,D.step);
-  if(!C.tm){const mat=new THREE.MeshLambertMaterial({color:0xffffff,map:phTex,side:THREE.DoubleSide});mat.onBeforeCompile=sh=>{terrOnCompile(sh);if(RD_ON)YOLLAR.patch(sh,C.rdU);};mat.customProgramCacheKey=()=>'extterr1'+(RD_ON?'|yol1':'');patchNight(mat);C.mat=mat;
+  if(!C.tm){const mat=new THREE.MeshLambertMaterial({color:0xffffff,map:phTex,side:THREE.DoubleSide});mat.onBeforeCompile=sh=>{terrOnCompile(sh);if(RD_ON)YOLLAR.patch(sh,C.rdU);};mat.customProgramCacheKey=()=>'extterr1'+(RD_ON?'|yol2':'');patchNight(mat);C.mat=mat;
    C.tm=new THREE.Mesh(g,mat);C.tm.renderOrder=0.5;C.tm.matrixAutoUpdate=false;C.tm.updateMatrix();scene.add(C.tm);}
   else{C.tm.geometry.dispose();C.tm.geometry=g;}
   C.has.step=D.step;C.ttris=(g.index.count)/3;applyFlags(C);yield;if(C.dead)return;}

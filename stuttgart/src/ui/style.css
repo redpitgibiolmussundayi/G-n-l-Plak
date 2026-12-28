@@ -21,15 +21,15 @@ html,body{height:100%;background:#0f120e;overflow:hidden;font-family:system-ui,-
 .bars{display:flex;gap:4px;margin-top:5px}.bars span{width:22px;height:4px;border-radius:2px;background:#454c3e}.bars span.on{background:var(--lime)}
 #mode{right:22px;top:74px;background:#1d221bea;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:11px;letter-spacing:.25em;font-weight:600;display:flex;align-items:center;gap:8px}
 #mode:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lime)}
-#mini{right:22px;bottom:22px;width:224px;background:#1d221bea;border:1px solid var(--line);border-radius:14px;padding:10px}
+#mini{right:22px;bottom:58px;width:224px;background:#1d221bea;border:1px solid var(--line);border-radius:14px;padding:10px}
 #mini .h{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.25em;font-weight:600;margin-bottom:8px}
 #mini .h b{color:var(--lime)}
 #mini canvas{width:204px;height:164px;border-radius:8px;display:block;background:#3b4535}
 #mini .lg{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:7px}
 #mini .lg span:before{content:"";display:inline-block;width:8px;height:8px;margin-right:5px}
 #mini .lg .y:before{border-radius:50%;background:var(--lime)}#mini .lg .o:before{transform:rotate(45deg);background:#e9a35a}
-#attr{left:22px;bottom:12px;font-size:11px;color:#2f3329;background:#ffffffb8;padding:3px 8px;border-radius:6px}
-#hint{left:50%;bottom:26px;transform:translateX(-50%);background:#1d221bea;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--muted);transition:opacity .8s;white-space:nowrap}
+#attr{left:22px;bottom:12px;font-size:11px;color:#2f3329;background:#ffffffb8;padding:3px 8px;border-radius:6px;max-width:calc(100vw - 44px);box-sizing:border-box}
+#hint{left:50%;bottom:62px;transform:translateX(-50%);background:#1d221bea;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--muted);transition:opacity .8s;white-space:nowrap}
 #hint b{color:var(--text)}
 #toast{left:50%;top:76px;transform:translate(-50%,-20px);opacity:0;background:var(--lime);color:#1d221b;border-radius:12px;padding:12px 18px;max-width:460px;transition:all .35s}
 #toast.show{opacity:1;transform:translate(-50%,0)}

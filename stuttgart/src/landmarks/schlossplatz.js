@@ -1630,6 +1630,7 @@ const CHARLOTTENPLATZ={
  const arcU=d=>{if(d<=ARC[0][0])return ARC[0][1];for(let i=1;i<ARC.length;i++)if(d<=ARC[i][0]){const a=ARC[i-1],b=ARC[i],k=(d-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k;}return ARC[ARC.length-1][1];};
  const dNW=u=>u>=-80?B.dNW:B.dNW+(-80-u)*0.04;          // KB duvarı güneyde hafif açılıyor (DGM)
  const inB14=(u,d)=>{if(d>dNW(u)||d<B.dSE)return false;if(u>arcU(d))return false;return d>=B.div0?u>=B.uNW0:u>=B.uSE0;};
+ C.acik=(x,y)=>{const [u,d]=FB.L(x,y);return inB14(u,d);};   // B14 açık çukuru (yollar.js burada çizmez)
  const inB14T=(u,d)=>inB14(u,d)||(u<=B.uIn&&d>=B.dSE&&d<=B.dNW&&u>=arcU(d)-0.1);
  const seR=u=>seF(u)+0.04*Math.max(0,Math.min(1,(-70-u)/10));
 
@@ -1765,10 +1766,12 @@ const CHARLOTTENPLATZ={
  /* ---------- 3) YOL ÇİZGİLERİ (DOP20'den çıkarılmış: şeritler, kesik çizgiler, durma çizgileri, bisiklet geçidi noktaları, oklar) ---------- */
  const PM=new GB(),MK=new GB(),DE=new GB();
  const ML=0.036;
- {const quadLine=(a,b,w,v0)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<0.05)return v0;const tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L,nx=-ty*w/2,ny=tx*w/2,m=Math.max(1,Math.ceil(L/2));
+ {const YSB=(a,b)=>window.YOLLAR&&YOLLAR.on&&YOLLAR.seritIc&&YOLLAR.seritIc((a[0]+b[0])/2,(a[1]+b[1])/2);
+  const quadLine=(a,b,w,v0)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<0.05||YSB(a,b))return v0;const tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L,nx=-ty*w/2,ny=tx*w/2,m=Math.max(1,Math.ceil(L/2));
    for(let k=0;k<m;k++){const p0=[a[0]+tx*L*k/m,a[1]+ty*L*k/m],p1=[a[0]+tx*L*(k+1)/m,a[1]+ty*L*(k+1)/m],va=v0+L*k/m/4,vb=v0+L*(k+1)/m/4;
     const z0=SH(...p0)+LIFT+0.006,z1=SH(...p1)+LIFT+0.006;
     PM.quad([p0[0]-nx,z0,-(p0[1]-ny)],[p1[0]-nx,z1,-(p1[1]-ny)],[p1[0]+nx,z1,-(p1[1]+ny)],[p0[0]+nx,z0,-(p0[1]+ny)],1,[[0,va],[0,vb],[1,vb],[1,va]],UP);}return v0+L/4;};
+  // ölçülmüş paftalarda çizgileri yollar.js çizer (YSB)
   /* TEMİZLEME (Eren'in fotoğrafları 22c163a9 / f13b7d34: kesikli çizgiler düzgün, eşit aralıklı, düz):
      DOP20'den çıkan kısa kesik parçalar (≤4 m) ve tek tek noktalar kümelenir (aynı doğrultu ±10°, doğruya dik sapma ≤0.35 m,
      komşu aralık ≤12 m). En az 3 parçalı kümeler tek bir düz doğruya oturtulur ve ÖLÇÜLEN medyan çizgi boyu / medyan periyotla
@@ -1805,7 +1808,7 @@ const CHARLOTTENPLATZ={
   for(const r of D.mr){const [cx,cy,a,L,Wd]=r;if(L<2.4)continue;const tx=Math.cos(a),ty=Math.sin(a);quadLine([cx-tx*L/2,cy-ty*L/2],[cx+tx*L/2,cy+ty*L/2],Wd,R(0,4));}
   C.stats.markClean={kept,dropped};
   // oklar: Planie'nin yer işareti atlası (düz ok); baş yönü fotoğraftaki geniş uçtan
-  for(const o of D.ma){const [cx,cy,a]=o,tx=Math.cos(a),ty=Math.sin(a),nx=-ty,ny=tx,L=5,Wd=1.25,uv=mkuv('str',false);
+  for(const o of D.ma){if(YSB(o,o))continue;const [cx,cy,a]=o,tx=Math.cos(a),ty=Math.sin(a),nx=-ty,ny=tx,L=5,Wd=1.25,uv=mkuv('str',false);
    const pt=(s,t)=>{const x=cx+tx*s+nx*t,y=cy+ty*s+ny*t;return [x,SH(x,y)+LIFT+0.007,-y];};
    MK.quad(pt(-L/2,Wd/2),pt(-L/2,-Wd/2),pt(L/2,-Wd/2),pt(L/2,Wd/2),1,uv,UP);}
   C.stats.marks={lines:D.ml.length,rects:D.mr.length,dots:D.md.length,arrows:D.ma.length};}

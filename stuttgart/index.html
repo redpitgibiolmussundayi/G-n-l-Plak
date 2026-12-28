@@ -17,7 +17,7 @@
     <div class="row"><div>Keşif noktaları<div class="bars" id="bars"></div></div><b id="cnt" style="color:var(--lime)">0 / 3</b></div></div>
   <div class="ui" id="mode">SERBEST KEŞİF</div>
   <div class="ui" id="mini"><div class="h"><span>MİNİ HARİTA</span><b>N ↑</b></div><canvas id="mm" width="408" height="328"></canvas><div class="lg"><span class="y">Sen</span><span class="o">Keşif noktası</span></div></div>
-  <div class="ui" id="attr">Datengrundlage: LGL, www.lgl-bw.de (LoD2, DOP20, DGM1) · dl-de/by-2-0 · Yollar: © OpenStreetMap contributors</div>
+  <div class="ui" id="attr">Datengrundlage: LGL, www.lgl-bw.de (LoD2, DOP20, DGM1) · dl-de/by-2-0 · Yollar: © OpenStreetMap contributors · Fahrbahnmarkierungen: Landeshauptstadt Stuttgart, Stadtmessungsamt (CC BY 4.0) · Wegweiser-Vorlagen: KartaView, Panoramax (CC BY-SA 4.0)</div>
   <div class="ui" id="hint"><b>WASD</b> yürü · <b>Boşluk</b> zıpla · <b>F</b> araba · <b>V</b> 1. şahıs · <b>C</b> kamera · <b>H</b> tüm tuşlar</div>
   <div class="ui" id="toast"><b id="tt"></b><span id="ts"></span></div>
   <div class="ui" id="help"><div class="card"><h2>Kontroller</h2><table>
@@ -39,6 +39,7 @@
 <script src="data/map.js"></script>
 <script src="data/map_ext.js"></script>
 <script src="src/engine/core.js"></script>
+<script src="data/tunel_stil.js"></script>
 <script src="data/yol_profil.js"></script>
 <script src="src/engine/yol_zemin.js"></script>
 <script src="src/world/raylar.js"></script>
@@ -51,6 +52,7 @@
 <script src="src/textures/ground_detail.js"></script>
 <script src="src/textures/zemin_v2.js"></script>
 <script src="src/textures/hbf_zemin.js"></script>
+<script src="data/serit_alan.js"></script>
 <script src="src/world/yollar.js"></script>
 <script src="src/engine/terrain.js"></script>
 <script src="src/engine/ext_world.js"></script>
@@ -88,6 +90,7 @@
 <script src="src/world/strassenleben.js"></script>
 <script src="src/world/tuneller.js"></script>
 <script src="src/world/tabela.js"></script>
+<script src="src/world/wegweiser.js"></script>
 <script src="src/world/ana_trafik.js"></script>
 <script src="src/world/bahn_modelle.js"></script>
 <script src="src/world/bahnverkehr.js"></script>

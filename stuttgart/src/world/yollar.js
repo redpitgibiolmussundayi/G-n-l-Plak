@@ -7,7 +7,8 @@ const Y=window.YOLLAR={on:!/[?&]noyol/.test(location.search)};if(!Y.on)return;
 const EXT=window.MAP_EXT,EC=EXT.grid.cell,TL=new THREE.TextureLoader();
 const none=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);none.needsUpdate=true;
 const white=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1,THREE.RGBAFormat);white.needsUpdate=true;
-const SH={ydA:{value:white},ydM:{value:new THREE.Vector3(.216,.216,.216)},ydP:{value:white},ydPM:{value:new THREE.Vector3(.216,.216,.216)},ydWet:{value:0},ydCam:{value:camPos0()}};
+const SH={ydA:{value:white},ydM:{value:new THREE.Vector3(.216,.216,.216)},ydP:{value:white},ydPM:{value:new THREE.Vector3(.216,.216,.216)},ydWet:{value:0},ydCam:{value:camPos0()},zmT:{value:white}};
+TL.load('assets/textures/zemin_paket.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;SH.zmT.value=t;});   // R çimen, G toprak, B çakıl parlaklığı (ambientCG, CC0; tools/zemin)
 function camPos0(){return typeof camera!=='undefined'?camera.position:new THREE.Vector3();}   // r128 Lambert'e cameraPosition göndermiyor
 Y._SH=SH;setTimeout(()=>{try{const mean=cv=>{const n=cv.width,d=cv.getContext('2d').getImageData(0,0,n,n).data;let r=0,g=0,b=0,c=0;for(let i=0;i<d.length;i+=20){r+=Math.pow(d[i]/255,2.2);g+=Math.pow(d[i+1]/255,2.2);b+=Math.pow(d[i+2]/255,2.2);c++;}return[r/c,g/c,b/c];};
  const a=TEX_HBF.asphalt.map;SH.ydM.value.set(...mean(a.image));SH.ydA.value=a;
@@ -23,7 +24,7 @@ function sdfU(url,x0,y1,size,px,pk){const U={ydS:{value:none},ydB:{value:new THR
 Y.chunkU=e=>sdfU('assets/roads/sdf_'+e.id+'.png',e.bounds[0],e.bounds[3],EC,512,[e.id,e.j]);
 Y.freeU=U=>{U.dead=true;REG.delete(U);U.ydS.value=none;if(U.t)U.t.dispose();U.t=null;};
 const PARS=`
-uniform vec3 ydCam;uniform sampler2D ydS,ydA,ydP;uniform vec4 ydB;uniform vec3 ydM,ydPM;uniform float ydWet;
+uniform vec3 ydCam;uniform sampler2D zmT;uniform sampler2D ydS,ydA,ydP;uniform vec4 ydB;uniform vec3 ydM,ydPM;uniform float ydWet;
 float ydH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ydN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(ydH(i),ydH(i+vec2(1,0)),f.x),mix(ydH(i+vec2(0,1)),ydH(i+vec2(1,1)),f.x),f.y);}`;
 const MAIN=W=>`
@@ -52,22 +53,48 @@ const MAIN=W=>`
    float wet=ydWet;if(wet>0.001){float pud=smoothstep(0.58,0.68,ydN(yp*0.35+3.0)*0.6+ydN(yp*1.3)*0.4);as*=1.0-wet*(0.30+0.28*pud);pv*=1.0-wet*0.28;}
    diffuseColor.rgb=mix(diffuseColor.rgb,mix(pv,as,rd),rd+sw*0.94);
   }}}}`;
+// Yol dışı zemin (ext karoları): sdf B kanalındaki sınıfa göre gerçek doku; uçak fotoğrafı yalnız geniş alan tonu ve uzak renk verir. Kapatmak: ?nozemin
+const ZEM=/[?&]nozemin/.test(location.search)?'':`
+{vec2 yp=vec2(vTrW.x,-vTrW.z);if(!(yp.x>-150.0&&yp.x<300.0&&yp.y>375.0&&yp.y<900.0)){
+ float zd=length(vTrW-cameraPosition),zn=1.0-smoothstep(30.0,130.0,zd),n1=ydN(yp*0.9),n2=ydN(yp*0.11+5.0),n3=ydN(yp*0.37+21.0);
+ vec2 zw=(vec2(n1,ydN(yp*0.9+31.0))-0.5)*0.9*zn;vec2 zu=(vec2(yp.x+zw.x-ydB.x,ydB.y-yp.y-zw.y)/ydB.z*(ydB.w-1.0)+0.5)/ydB.w;
+ vec3 zq=texture2D(ydS,clamp(zu,0.0,1.0)).rgb;float zc=zq.b*3.0,zr=clamp(fwidth(zc),0.06,0.5);
+ if(zc>0.002&&zq.r<0.56){   // yolun içi zaten asfalt: atla
+ float zs=abs(normalize(cross(dFdx(vTrW),dFdy(vTrW))).y);
+ float gr=smoothstep(2.5-zr,2.5+zr,zc),pvw=smoothstep(1.5-zr,1.5+zr,zc)*(1.0-gr),ki=1.0-smoothstep(0.5-zr,0.5+zr,zc),zh=1.0-smoothstep(0.52,0.62,zs);gr=max(gr,(1.0-smoothstep(0.80,0.90,zs))*(1.0-zh));pvw*=1.0-gr;ki*=1.0-gr;float asw=max(0.0,1.0-gr-pvw-ki);   // dik yer: çimenli şev, çok dik: beton duvar
+ vec3 t1=texture2D(zmT,yp/1.9).rgb*2.0,t2=texture2D(zmT,mat2(0.8,-0.6,0.6,0.8)*yp/3.1+0.37).rgb*2.0;vec3 tt=mix(vec3(1.0),mix(t1,t2,0.45),mix(0.25,1.0,zn));
+ vec3 G=mix(vec3(0.054,0.073,0.025),vec3(0.105,0.120,0.048),clamp(n2*0.75+n3*0.35,0.0,1.0))*tt.r;
+ G=mix(G,vec3(0.105,0.090,0.052)*tt.g,smoothstep(0.62,0.86,n3*0.6+n2*0.45)*0.7);
+ vec3 A=vec3(0.150,0.149,0.146)*(0.84+0.30*n2);A*=mix(vec3(1.0),pow(texture2D(ydA,yp/1.8).rgb,vec3(2.2))/ydM,0.5*zn);
+ vec3 T=vec3(0.255,0.242,0.224)*(0.88+0.22*n2);T*=mix(vec3(1.0),pow(texture2D(ydP,yp/2.4).rgb,vec3(2.2))/ydPM,0.8*zn);
+ vec3 K=vec3(0.27,0.25,0.225)*tt.b*(0.85+0.3*n3);
+ vec3 Z=G*gr+T*pvw+A*asw+K*ki;Z=mix(Z,vec3(0.225,0.215,0.198)*(0.85+0.25*n3),zh);
+ #ifdef USE_MAP
+ vec3 fo=mapTexelToLinear(texture2D(map,vUv,4.5)).rgb;float fl=dot(fo,vec3(0.2126,0.7152,0.0722));Z*=clamp(0.72+fl*1.9,0.78,1.25);
+ #endif
+ if(ydWet>0.001)Z*=1.0-ydWet*mix(0.30,0.16,gr);
+ diffuseColor.rgb=mix(diffuseColor.rgb,Z,mix(0.96,0.45,smoothstep(120.0,480.0,zd)));
+ }}}`;
 // yolun içi mi (yayalar için): SDF'nin CPU kopyası, ilk soruda okunur
 Y.inRoad=function(x,y){for(const U of REG){const b=U.ydB.value,u=(x-b.x)/b.z,v=(b.y-y)/b.z;if(u<0||u>1||v<0||v>1)continue;
  if(!U.cpu){const c=document.createElement('canvas');c.width=c.height=U.px;const g=c.getContext('2d');g.drawImage(U.img,0,0);const d=g.getImageData(0,0,U.px,U.px).data;U.cpu=new Uint8Array(U.px*U.px);for(let i=0;i<U.cpu.length;i++)U.cpu[i]=d[i*4];}
  return U.cpu[Math.round(v*(U.px-1))*U.px+Math.round(u*(U.px-1))]>134;}return false;};
 Y.patch=function(sh,U,W){W=W||'vTrW';Object.assign(sh.uniforms,SH,{ydS:U.ydS,ydB:U.ydB});if(window.NIGHT&&NIGHT.U&&NIGHT.U.ntWet)sh.uniforms.ydWet=NIGHT.U.ntWet;
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>'+PARS).replace('#include <alphamap_fragment>',MAIN(W)+'\n#include <alphamap_fragment>').replace(/cameraPosition/g,'ydCam');};
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>'+PARS).replace('#include <alphamap_fragment>',(W==='vTrW'?ZEM:'')+MAIN(W)+'\n#include <alphamap_fragment>').replace(/cameraPosition/g,'ydCam');};
 Y.patchCore=function(mat){const U=sdfU('assets/roads/sdf_core.png',X0,Y1,X1-X0,1024),prev=mat.onBeforeCompile;mat.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);Y.patch(sh,U,'vGdW');};
  const pk=mat.customProgramCacheKey?mat.customProgramCacheKey.bind(mat):()=>'';mat.customProgramCacheKey=()=>pk()+'|yolcore1';};
 
 /* ---------- veri ---------- */
-let YALL=null;const DAT=new Map();   // id -> {d,cut}
+// Fotoğraftan ölçülmüş işaretler (tools/yol/serit): eski anahtarları değiştirir, n k h t ekler. Kapatmak: ?noserit
+let YALL=null,SER=null,HARF={};const SERIT=!/[?&]noserit/.test(location.search);
+Y.seritIc=(x,y)=>SERIT&&(window.SERIT_ALAN||[]).some(q=>{const X=x-q[0],Y_=y-q[1],c=Math.cos(q[2]),s=Math.sin(q[2]);return Math.abs(X*c+Y_*s)<q[3]&&Math.abs(-X*s+Y_*c)<q[4];});
+const serit=()=>SER||(SER=SERIT?fetch('data/serit.json').then(r=>r.ok?r.json():{}).then(j=>{HARF=j._harf||{};return j;}).catch(()=>({})):Promise.resolve({}));
+const DAT=new Map();   // id -> {d,cut}
 const coreIds=['3_3','4_3','3_4','4_4'];
 const ENT=new Map();for(const e of EXT.chunks)if(!e.lite)ENT.set(e.id,e.bounds);
 for(const id of coreIds){const [i,j]=id.split('_').map(Number),x0=X0+(i-3)*EC,y1=Y1-(j-3)*EC;ENT.set(id,[x0,x0+EC,y1-EC,y1]);}
 function get(id){let o=DAT.get(id);if(o)return o;o={d:null,cut:null};DAT.set(id,o);if(!ENT.has(id))return o;
- (EXT.pack?(YALL||(YALL=fetch('data/yol.json').then(r=>r.json()))).then(a=>a[id]):fetch('data/ext/yol_'+id+'.json').then(r=>r.ok?r.json():null)).then(j=>{o.d=j||{};if(j&&j.tx)o.cut=new Set(j.tx);}).catch(()=>{o.d={};});return o;}
+ (EXT.pack?(YALL||(YALL=fetch('data/yol.json').then(r=>r.json()))).then(a=>a[id]):fetch('data/ext/yol_'+id+'.json').then(r=>r.ok?r.json():null)).then(j=>serit().then(S=>S[id]?Object.assign({},j,S[id]):j)).then(j=>{o.d=j||{};if(j&&j.tx)o.cut=new Set(j.tx);}).catch(()=>{o.d={};});return o;}
 Y.treeCut=id=>get(id).cut;
 
 /* ---------- köprüler ---------- */
@@ -109,10 +136,11 @@ function surfOf(id){
  return{step:C.has.step,f:(x,y)=>tri((x-b[0])/cell,(b[3]-y)/cell,n,n,(c,r)=>p.getY(r*n+c))};}
 function tri(fx,fy,nx,ny,h){fx=fx<0?0:fx>nx-1.0001?nx-1.0001:fx;fy=fy<0?0:fy>ny-1.0001?ny-1.0001:fy;const c=fx|0,r=fy|0,u=fx-c,v=fy-r,a=h(c,r),b=h(c+1,r),d=h(c,r+1),e=h(c+1,r+1);return u+v<=1?a+(b-a)*u+(d-a)*v:e+(d-e)*(1-u)+(b-e)*(1-v);}
 function* build(id,d,S){
- const P=[],N=[],O=[];let cnt=0,br=0,K=0;const H=(x,y)=>{if(br){const z=Y.deckH(x,y,null);if(z!==null)return z+.035;}if(window.YOL_ZEMIN){const z=YOL_ZEMIN.rampaH(x,y);if(z!==null)return z+.03;}return S.f(x,y)+.02;};
- const CP=typeof CHARLOTTENPLATZ!=='undefined'&&CHARLOTTENPLATZ.inRoad?(x,y)=>x>15&&x<270&&y>-345&&y<-60&&CHARLOTTENPLATZ.inRoad(x,y):()=>false;   // orada kendi çizgileri var
+ const P=[],N=[],O=[];let cnt=0,br=0,K=0;const H=(x,y)=>{if(br){const z=Y.deckH(x,y,null);if(z!==null)return z+.035;}if(window.YOL_ZEMIN){const z=YOL_ZEMIN.rampaH(x,y);if(z!==null)return z+.03;}return S.f(x,y)+(YENI&&CP0(x,y)?.045:.02);};
+ let YENI=false;const CP0=typeof CHARLOTTENPLATZ!=='undefined'&&CHARLOTTENPLATZ.inRoad?(x,y)=>x>15&&x<270&&y>-345&&y<-60&&CHARLOTTENPLATZ.inRoad(x,y):()=>false,CP=(x,y)=>!YENI&&CP0(x,y);   // orada kendi çizgileri var; ölçülmüş paftada yenisi geçerli
+ const CB=typeof CHARLOTTENPLATZ!=='undefined'&&CHARLOTTENPLATZ.acik?CHARLOTTENPLATZ.acik:()=>false;   // B14 çukuru: kendi kotu ve çizgileri var
  const V=(x,y,ox,oy)=>{P.push(x,H(x,y),-y);N.push(0,1,0);O.push(ox,K,-oy);};
- const seg=(x0,y0,x1,y1,w)=>{const L=Math.hypot(x1-x0,y1-y0);if(L<.01||CP(x0,y0)||CP(x1,y1))return;const n=Math.ceil(L/2),ox=(y1-y0)/L*w/2,oy=-(x1-x0)/L*w/2;
+ const seg=(x0,y0,x1,y1,w)=>{const L=Math.hypot(x1-x0,y1-y0);if(L<.01||CP(x0,y0)||CP(x1,y1)||YENI&&(CB(x0,y0)||CB(x1,y1)))return;const n=Math.ceil(L/2),ox=(y1-y0)/L*w/2,oy=-(x1-x0)/L*w/2;
   for(let i=0;i<n;i++){const ax=x0+(x1-x0)*i/n,ay=y0+(y1-y0)*i/n,bx=x0+(x1-x0)*(i+1)/n,by=y0+(y1-y0)*(i+1)/n;V(ax,ay,-ox,-oy);V(ax,ay,ox,oy);V(bx,by,ox,oy);V(ax,ay,-ox,-oy);V(bx,by,ox,oy);V(bx,by,-ox,-oy);cnt++;}};
  const T3=(a,b,c)=>{if(CP(a[0],a[1]))return;for(const p of [a,b,c])V(p[0],p[1],0,0);};
  for(const k of ['l','c','m','e','s','f','r'])for(const L of d[k]||[]){br=L[0];K=k==='r'?1:0;const w=WID[k],ds=DASH[k];let ph=0;
@@ -126,6 +154,22 @@ function* build(id,d,S){
  for(const a of d.a||[]){br=a[4];const h=a[2]*Math.PI/180,c=Math.cos(h),s=Math.sin(h),F=(x,y)=>[a[0]+s*x+c*y,a[1]-c*x+s*y],ln=(p,q,w)=>{const u=F(...p),v=F(...q);seg(u[0],u[1],v[0],v[1],w);},k=a[3];
   ln([0,-2.4],[0,k.includes('g')?.9:.5],.16);if(k.includes('g'))T3(F(-.36,.8),F(.36,.8),F(0,2.4));
   for(const [ch,m] of [['l',-1],['r',1]])if(k.includes(ch)){const y0=k.includes('g')?-1.1:0;ln([0,y0],[m*.5,y0+.8],.18);const t=[F(m*.2,y0+1.1),F(m*.72,y0+.45),F(m*1.05,y0+1.4)];m<0?T3(t[1],t[0],t[2]):T3(t[0],t[1],t[2]);}}
+ yield;YENI=true;K=0;
+ for(const L of d.n||[]){br=L[0];const w=L[1],on=L[2],per=on+L[3];let ph=L[4];
+  for(let i=5;i+3<L.length;i+=2){const ax=L[i],ay=L[i+1],bx=L[i+2],by=L[i+3],l=Math.hypot(bx-ax,by-ay);if(l<.01)continue;
+   if(!on)seg(ax,ay,bx,by,w);else{let q=0;while(q<l-1e-3){const m=ph%per,o=m<on-1e-4,s=Math.max(.001,Math.min(l-q,(o?on:per)-m));if(o&&s>.02)seg(ax+(bx-ax)*q/l,ay+(by-ay)*q/l,ax+(bx-ax)*(q+s)/l,ay+(by-ay)*(q+s)/l,w);q+=s;ph+=s;}}
+   if(cnt>300){cnt=0;yield;}}}
+ yield;
+ // 5 m'lik düz/dönüş okları (RMS): sap 15 cm, uç 60 cm
+ for(const a of d.k||[]){br=a[4];const h=a[2]*Math.PI/180,c=Math.cos(h),s=Math.sin(h),F=(x,y)=>[a[0]+s*x+c*y,a[1]-c*x+s*y],Q=(...p)=>{for(let i=2;i<p.length;i++)T3(F(...p[0]),F(...p[i-1]),F(...p[i]));},k=a[3],g=k.includes('g');
+  Q([-.075,-2.5],[.075,-2.5],[.075,g?.55:.75],[-.075,g?.55:.75]);if(g)Q([-.3,.55],[.3,.55],[0,2.5]);
+  for(const [ch,m] of [['l',-1],['r',1]])if(k.includes(ch)){if(g){Q([m*.075,-1.3],[m*.4,-.75],[m*.4,-.45],[m*.075,-.95]);Q([m*.4,-1.15],[m*.95,-.55],[m*.4,.05]);}else{Q([-m*.075,.75],[m*.075,.6],[m*.35,1.15],[m*.35,1.45]);Q([m*.35,.75],[m*.95,1.35],[m*.35,1.95]);}}}
+ yield;br=0;
+ // tarama alanları: fotoğraftaki şekil; uzun üçgenler araziye otursun diye 3 m'ye bölünür
+ const TB=(a,b,c,n)=>{const l=[[a,b,c],[b,c,a],[c,a,b]].map(q=>[Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]),q]).sort((p,q)=>q[0]-p[0])[0];if(l[0]>3&&n<9){const [p,q,r]=l[1],m=[(p[0]+q[0])/2,(p[1]+q[1])/2];TB(p,m,r,n+1);TB(m,q,r,n+1);}else if(!CB(a[0],a[1]))T3(a,b,c);};
+ for(const g of d.h||[]){const R=g.map(r=>{const o=[];for(let i=0;i+1<r.length;i+=2)o.push(new THREE.Vector2(r[i],r[i+1]));return o;}),V2=R.flat();let F=[];try{F=THREE.ShapeUtils.triangulateShape(R[0],R.slice(1));}catch(e){continue;}for(const f of F){const p=f.map(i=>[V2[i].x,V2[i].y]);if((p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[1][1]-p[0][1])*(p[2][0]-p[0][0])<0)p.reverse();TB(...p,0);}if((cnt+=F.length)>300){cnt=0;yield;}}
+ yield;
+ for(const t of d.t||[]){const h=t[3]*Math.PI/180,c=Math.cos(h),s=Math.sin(h);for(const q of HARF[t[0]]||[])seg(t[1]+s*q[0]+c*q[1],t[2]-c*q[0]+s*q[1],t[1]+s*q[2]+c*q[3],t[2]-c*q[2]+s*q[3],q[4]);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('aOff',new THREE.Float32BufferAttribute(O,3));g.computeBoundingSphere();
  const m=new THREE.Mesh(g,mat);m.renderOrder=-1;m.matrixAutoUpdate=false;m.receiveShadow=true;m.onBeforeRender=(r,s,cam)=>{r.getDrawingBufferSize(szV);U2.hsPx.value=2*Math.tan(cam.fov*Math.PI/360)/Math.max(1,szV.y);};return m;}
 mat.side=THREE.DoubleSide;

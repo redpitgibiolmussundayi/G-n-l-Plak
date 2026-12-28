@@ -1,6 +1,6 @@
 // Stuttgart Open World — Alman yol tabelaları (StVO): Z205, Z220, Z267, Z274, Z306, Z327, Z437. Yer/içerik: data/tabelalar.json (tools/yol/tabela_yerleri.js, OSM verisi)
 // Ölçüler: innerorts boy (Ø 600 mm, üçgen 900 mm, 220: 800×300 mm), alt kenar 2,2 m. Yazı: DIN 1451 (Windows'ta Bahnschrift).
-// EMİN DEĞİL: sokak adı levhasının rengi (koyu mavi/beyaz varsayıldı) — Eren'in fotoğrafıyla düzeltilecek. Kapatmak: ?notabela
+// Sokak adı levhası: koyu gri zemin, beyaz yazı (tabela PDF'i). Kapatmak: ?notabela
 (function(){
 'use strict';
 if(/[?&]notabela/.test(location.search))return;
@@ -18,7 +18,7 @@ function atlas(){const c=document.createElement('canvas');c.width=c.height=S;con
  for(const [id,s] of [['220r',1],['220l',-1]])std(id,()=>{x.translate(128,0);x.fillStyle=BLAU;x.fillRect(-128,0,256,256);x.strokeStyle='#fff';x.lineWidth=5;x.strokeRect(-123,7,246,242);x.fillStyle='#fff';x.beginPath();for(const [a,b] of [[-108,78],[52,78],[52,28],[112,128],[52,228],[52,178],[-108,178]])x.lineTo(a*s,b);x.fill();x.fillStyle='#111';x.save();x.translate(-14*s,133);x.scale(.62,1.65);fit(x,'Einbahnstraße',0,0,260,44,600);x.restore();});   // levha 800×300: hücre enine sıkışık çizilir
  std('327',()=>{x.fillStyle='#fff';x.fillRect(0,0,256,256);x.fillStyle=BLAU;x.fillRect(5,5,246,246);x.fillStyle='#fff';x.fillRect(32,32,192,192);x.fillStyle='#111';x.beginPath();x.moveTo(52,214);x.lineTo(52,130);x.arc(128,130,76,Math.PI,0);x.lineTo(204,214);x.fill();x.fillStyle='#fff';x.beginPath();x.moveTo(82,214);x.lineTo(118,142);x.lineTo(138,142);x.lineTo(174,214);x.fill();});
  let k=0;for(const o of D.s)if(o[0]==='327'&&(o[4][0]||o[4][1])){const id='t'+o[4].join('|');if(UV[id]||k>11)continue;cell(id,k%6*340,512+(k/6|0)*128,340,128,(w,h)=>{x.fillStyle='#111';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.fillRect(4,4,w-8,h-8);x.fillStyle='#111';const l=o[4].filter(Boolean);l.forEach((t,i)=>fit(x,t,w/2,h/(l.length+1)*(i+1)+(l.length>1?(i-.5)*8:0)+3,w-34,l.length>1?46:56));});k++;}
- k=0;for(const o of D.s)if(o[0]==='437')for(const [a] of o[4]){if(UV['n'+a]||k>=120)continue;cell('n'+a,k%6*340,768+(k/6|0)*64,340,64,(w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#123f7d';x.fillRect(3,3,w-6,h-6);x.fillStyle='#fff';fit(x,a,w/2,h/2+3,w-28,42);});k++;}
+ k=0;for(const o of D.s)if(o[0]==='437')for(const [a] of o[4]){if(UV['n'+a]||k>=120)continue;cell('n'+a,k%6*340,768+(k/6|0)*64,340,64,(w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#333236';x.fillRect(3,3,w-6,h-6);x.fillStyle='#fff';fit(x,a,w/2,h/2+3,w-28,42);});k++;}
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;mat=new THREE.MeshLambertMaterial({map:t,vertexColors:true,alphaTest:.5,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.05});}
 const cid=(x,y)=>(Math.floor((x-GR.x0)/GR.cell)+(GR.i0||0))+'_'+(Math.floor((GR.y1-y)/GR.cell)+(GR.j0||0)),core=(x,y)=>x>X0&&x<X1&&y>Y0&&y<Y1;
 const hazir=o=>core(o[1],o[2])||!!(EXT_WORLD.chunks&&EXT_WORLD.chunks.get(cid(o[1],o[2]))||{}).h;
