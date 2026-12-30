@@ -65,16 +65,17 @@ function start(NETZ,PLAN){
  F.auto=function(T,c,o){const s=T.a+c.s,d=DREH[c.m];pos(T.W,s+d,A);pos(T.W,s-d,B);o.x=(A.x+B.x)/2;o.y=(A.y+B.y)/2;o.z=(A.z+B.z)/2;o.w=Math.atan2(A.y-B.y,A.x-B.x);o.p=Math.atan2(A.z-B.z,2*d);if(c.um){o.w+=Math.PI;o.p=-o.p;}return o;};
  // yan yön levhaları
  const TX=new Map(),lev=[],pg=new THREE.PlaneGeometry(1.5,.24);const text=t=>{let m=TX.get(t);if(!m){const c=document.createElement('canvas');c.width=384;c.height=62;const g=c.getContext('2d');g.fillStyle='#0b0d0c';g.fillRect(0,0,384,62);g.fillStyle='#ffb43a';g.font='600 34px HbfText, Arial';g.textBaseline='middle';g.fillText(t,10,33,364);const x=new THREE.CanvasTexture(c);x.encoding=THREE.sRGBEncoding;m=new THREE.MeshBasicMaterial({map:x,toneMapped:false});if(TX.size>60){for(const o of TX.values()){o.map.dispose();o.dispose();}TX.clear();for(const l of lev)l.visible=false;}TX.set(t,m);}return m;};
- for(let i=0;i<20;i++){const m=new THREE.Mesh(pg);m.visible=false;m.matrixAutoUpdate=false;scene.add(m);lev.push(m);}
- const LV={kx:[2.98,1.475,-13.1],re:[2.03,1.43,-3.6],rk:[3.03,1.53,-2.2]},ly=new THREE.Matrix4(),lr=new THREE.Quaternion(),UPV=new THREE.Vector3(0,1,0);LV.kx[2]=-9.6;
+ for(let i=0;i<30;i++){const m=new THREE.Mesh(pg);m.visible=false;m.matrixAutoUpdate=false;scene.add(m);lev.push(m);}
+ const LV={kx:[2.98,1.475,-13.1],re:[2.03,1.43,-3.6],rk:[3.03,1.53,-2.2]},ly=new THREE.Matrix4(),lr=new THREE.Quaternion(),UPV=new THREE.Vector3(0,1,0);LV.kx[2]=-9.6;const VORN={re:[12.54,3.63],rk:[9.035,3.05]};   // öndeki gösterge (sürücü camının üstü): yerel x, y
  function zeichne(){const cx=camera.position.x,cy=-camera.position.z,n={},L=[];for(const k in M)n[k]=0;let nf=0,nl=0;F.kasten=[];
   for(const T of F.zuege){const G=F.gizle&&F.gizle.T===T?F.gizle.i:-9;T.t.k.forEach((c,i)=>{const s=T.a+c.s;if(s+c.l*.5>T.W.L)return;const o=F.auto(T,c,{}),D=Math.hypot(o.x-cx,o.y-cy);if(D<40)F.kasten.push([o.x,o.y,o.z,Math.cos(o.w),Math.sin(o.w),c.l/2]);if(D>1300||Math.abs(i-G)<=1)return;L.push([D,c,o,T]);});}
   L.sort((a,b)=>a[0]-b[0]);
   for(const [D,c,o,T] of L){e.set(0,o.w,o.p,'YZX');q.setFromEuler(e);v.set(o.x,o.z,-o.y);const m=M[c.m];
    if(D<320&&n[c.m]<m.instanceMatrix.count){m4.compose(v,q,one);m.setMatrixAt(n[c.m]++,m4);
-    if(D<75&&nl<19){const l=LV[c.art],mt=text(T.linie+'  '+T.ziel);for(const s of [1,-1]){const h=lev[nl++];h.material=mt;ly.makeRotationY(s>0?0:Math.PI);ly.setPosition(l[2],l[0],s*l[1]);h.matrix.multiplyMatrices(m4,ly);h.visible=true;}}}
+    if(D<75&&nl<lev.length-3){const l=LV[c.art],mt=text(T.linie+'  '+T.ziel);for(const s of [1,-1]){const h=lev[nl++];h.material=mt;ly.makeRotationY(s>0?0:Math.PI);ly.setPosition(l[2],l[0],s*l[1]);h.matrix.multiplyMatrices(m4,ly);h.visible=true;}
+     const f=c.cab&&VORN[c.art];if(f){const h=lev[nl++];h.material=mt;ly.makeRotationY(Math.PI/2);ly.setPosition(f[0],f[1],0);h.matrix.multiplyMatrices(m4,ly);h.visible=true;}}}
    else if(nf<120){v.y+=HOCH[c.art]/2+.5;sc.set(c.l-.4,HOCH[c.art],2.85);m4.compose(v,q,sc);fern.setMatrixAt(nf,m4);const f=T.t.fern;fern.setColorAt(nf++,col.setRGB(f[0],f[1],f[2]));}}
-  while(nl<20)lev[nl++].visible=false;
+  while(nl<lev.length)lev[nl++].visible=false;
   for(const k in M){M[k].count=n[k];M[k].instanceMatrix.needsUpdate=true;}fern.count=nf;fern.instanceMatrix.needsUpdate=true;if(fern.instanceColor)fern.instanceColor.needsUpdate=true;}
  F.kasten=[];F.blocked=(x,y,z)=>{if(z==null||!SET.trains)return false;for(const k of F.kasten){if(z<k[2]-1.8||z>k[2]+4)continue;const dx=x-k[0],dy=y-k[1];if(Math.abs(dx*k[3]+dy*k[4])<k[5]&&Math.abs(-dx*k[4]+dy*k[3])<1.72)return true;}return false;};
  // ---- çıkış sinyalleri (Gleis başına bir, peron ucunun 5 m ötesinde sağda)
