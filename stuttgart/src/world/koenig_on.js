@@ -14,7 +14,8 @@ window.EXT_SINK=(x,y,step,h)=>{
  if(!CZ.length||!window.CANN_SINK||x<2280||x>2800||y<2620||y>3180)return 0;
 
  let c=false;for(const Z of CANN_SINK[step>2?1:0])for(let i=0,j=Z.length-1;i<Z.length;j=i++)if((Z[i][1]>y)!==(Z[j][1]>y)&&x<(Z[j][0]-Z[i][0])*(y-Z[i][1])/(Z[j][1]-Z[i][1])+Z[i][0])c=!c;return c?(x>2512&&x<2584&&y>2748&&y<2822?2:.7):0;};
-window.EXT_TREE_CUT=(x,y)=>{if(cut(x,y)||inZ(x,y)||inS(x,y))return true;const [s,q]=K.SQ(x,y);return s>-18&&s<62&&q>12&&q<42||s>755&&s<792&&q>10&&q<45;};
+const altCut=window.EXT_TREE_CUT;   // raylar.js: raydaki ağaçlar
+window.EXT_TREE_CUT=(x,y)=>{if((altCut&&altCut(x,y))||cut(x,y)||inZ(x,y)||inS(x,y))return true;const [s,q]=K.SQ(x,y);return s>-18&&s<62&&q>12&&q<42||s>755&&s<792&&q>10&&q<45;};
 for(const t of M.trees)if(cut(t[0],t[1])){t[0]=-5000;t[1]=-5000;}
 const GONE={'3_2':[26,37],'2_4':[218,195]};
 window.EXT_CHUNK_FIX=(id,d)=>{const NK={'8_-3':[[0,1,3],[5,6,7]],'9_-3':[[56],[120,121,123,124]],'9_-4':[[],[328,329]]}[id];if(NK&&CZ.length&&window.CANN_WATER){for(const i of NK[0])if(d.buildings[i])d.buildings[i].w=[];for(const i of NK[1]){const b=d.buildings[i];if(b){b.w=[];b.r=[];b.fp=[];}}}

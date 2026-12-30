@@ -14,6 +14,7 @@ function blocked(x,y){const r=0.35;if(x<X0+2||x>X1-2||y<Y0+2||y>Y1-2){if(typeof 
  if(zN!==null&&window.TUNEL){const t=TUNEL.blocked(x,y,zN);if(t!==null)return t;}   // araba tünelleri (src/world/tuneller.js)
  // Hbf kancaları (src/landmarks/hbf_halle.js): salon kapı eşiği + Fernwanderweg/üst peronlar
  if(typeof HBF_HALLE!=='undefined'){const h=HBF_HALLE.blocked(x,y,zN);if(h!==null)return h;}
+ if(window.FERNBAHN&&FERNBAHN.blocked(x,y,zN))return true;   // duran/giden trenler (src/world/fernbahn.js)
  if(typeof HBF_GLEISE!=='undefined'){const g=HBF_GLEISE.blocked(x,y,zN);if(g!==null)return g;}
  if(window.CANN&&CANN.blocked){const k=CANN.blocked(x,y,zN);if(k!==null)return k;}   // Cannstatt durağı, yaya köprüsü, Bahnhof salonu
  // LBBW meydanı, açık alt katlar, Steinerner Hof ve rampa (src/landmarks/lbbw.js): LoD2 bina engeli açık katta devre dışı

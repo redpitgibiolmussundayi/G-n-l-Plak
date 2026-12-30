@@ -42,11 +42,12 @@ function dt8(){const b=new B(),W=1.325,E=9.555,xb=7.95,prof=[[1.16,.38,K.dk],[1.
  {const x=fx(2.93,0);b.box(x-.2,x+.015,2.86,3.02,-.62,.62,K.blk);b.box(x-.1,x+.022,2.9,2.98,-.5,-.28,K.amb);b.box(x-.1,x+.022,2.9,2.98,-.16,.48,K.amb);}
  b.box(9.2,9.62,.5,.8,-.2,.2,K.blk);b.box(-E,-9.35,.55,3.2,-1.12,1.12,K.blk);return b.build();}
 /* ET 430: uç vagon 19,256 m (x −9,628 … +9,628), orta 14,894 m; Jakobs bojisi vagon sınırında, her vagon kendi yarısını taşır */
-function et(cab){const b=new B(),W=1.51,L=cab?19.256:14.894,H=L/2,xb=cab?H-2.15:H-.32,prof=[[1.3,.42,K.dk],[1.4,.6,K.lg],[1.5,.98,K.red],[1.51,1.5,K.red],[1.51,2.95,K.red],[1.44,3.3,K.red],[1.2,3.62,K.lg],[.8,3.8,K.gr],[0,3.88,K.gr]];
+function et(cab,o){o=o||{};const c1=o.c1||K.red,b=new B(),W=1.51,L=cab?(o.kopf||19.256):(o.mitte||14.894),H=L/2,xb=cab?H-2.15:H-.32,prof=[[1.3,.42,K.dk],[1.4,.6,K.lg],[1.5,.98,c1],[1.51,1.5,c1],[1.51,2.95,c1],[1.44,3.3,c1],[1.2,3.62,K.lg],[.8,3.8,K.gr],[0,3.88,K.gr]];
  const D=y=>y<1.0?2.13-.25*(1-y):y<1.7?2.13-.12*(y-1):Math.max(.25,2.046-Math.pow((y-1.7)/2.18,1.35)*1.75);
- const fx=body(b,prof,-H+.32,xb,cab?D:null,(y,z,c)=>y>1.78&&y<3.22?K.blk:y>.98&&y<1.3?K.red:c);
- const doors=cab?[[-7.0,-5.7],[-1.55,-.25],[3.9,5.2]]:[[-5.6,-4.3],[-.65,.65],[4.3,5.6]];
- side(b,{W,xa:-H+.5,xb:cab?xb-.35:H-.5,doors,y0:1.85,yf:1.05,yt:2.86,dcol:K.wh,pil:1.6});
+ const fx=body(b,prof,-H+.32,xb,cab?D:null,(y,z,c)=>y>1.78&&y<3.22?K.blk:o.front?o.front(y,z,c):y>.98&&y<1.3?c1:c);
+ const doors=o.doors?o.doors[cab?0:1]:cab?[[-7.0,-5.7],[-1.55,-.25],[3.9,5.2]]:[[-5.6,-4.3],[-.65,.65],[4.3,5.6]];
+ side(b,{W,xa:-H+.5,xb:cab?xb-.35:H-.5,doors,y0:1.85,yf:1.05,yt:2.86,dcol:o.dcol||K.wh,pil:1.6});
+ if(o.band)for(const s of [1,-1])for(const [a,c] of [[-H+.4,xb-.2]])b.quad(0,[[a,1.0,s*(W+.012)],[c,1.0,s*(W+.012)],[c,1.22,s*(W+.012)],[a,1.22,s*(W+.012)]],[0,0,s],o.band);
  if(cab){bogie(b,H-4.116,.425,2.2);bogie(b,-H,.425,2.7,1);}else{bogie(b,-H,.425,2.7,1);bogie(b,H,.425,2.7,-1);}
  for(const [a,c] of cab?[[-5.6,-.4],[0,3.6]]:[[-4.4,-.3],[.2,4.4]])b.box(a,c,.32,.62,-1.2,1.2,K.dk);
  b.box(-H+1.2,-H+5.2,3.84,4.27,-1.0,1.0,K.lg);b.box(cab?-1.5:0,cab?2.8:4.6,3.84,4.2,-1.05,1.05,K.gr);if(cab)panto(b,4.6,3.86,5.5);
@@ -54,6 +55,15 @@ function et(cab){const b=new B(),W=1.51,L=cab?19.256:14.894,H=L/2,xb=cab?H-2.15:
  if(cab){for(const s of [1,-1]){const z=s*.98,x=fx(1.5,.98);b.box(x-.2,x+.02,1.38,1.62,z-.22,z+.22,K.blk);b.box(x-.12,x+.04,1.44,1.56,z-.03*s-.07,z-.03*s+.07,K.lamp);b.box(x-.12,x+.035,1.44,1.56,z+.13*s-.05,z+.13*s+.05,K.tail);}
   const x=fx(3.04,0);b.box(x-.3,x+.02,2.94,3.16,-.8,.8,K.blk);b.box(x-.1,x+.03,3.0,3.1,-.65,-.4,K.amb);b.box(x-.1,x+.03,3.0,3.1,-.25,.6,K.amb);b.box(H-.5,H+.03,.55,.95,-.24,.24,K.blk);}
  return b.build();}
+/* Regionalzug (özgün, sade: beyaz gövde, sarı kapı ve kuşak, siyah pencere bandı): uç 20,0 m, orta 17,8 m. ANNAHME: ölçüler ve boya düzeni; logo yok */
+const REGIO={kopf:20,mitte:17.8,c1:K.wh,band:K.yel,dcol:K.yel,front:(y,z,c)=>y<1.75?K.yel:y<3.3?K.blk:c,doors:[[[-5.4,-4.1],[2.6,3.9]],[[-5.2,-3.9],[3.9,5.2]]]};
+/* yolcu vagonu 26,4 m ve lokomotif 18,9 m (beyaz + kırmızı kuşak / kırmızı). ANNAHME: biçim sade; logo yok */
+function wagen(){const b=new B(),W=1.41,H=13.2,p=[[1.2,.5,K.dk],[1.34,.72,K.lg],[1.41,1.0,K.wh],[1.41,1.55,K.wh],[1.41,3.05,K.wh],[1.3,3.45,K.lg],[1.0,3.75,K.gr],[.6,3.95,K.gr],[0,4.05,K.gr]];body(b,p,-H+.2,H-.2,null);
+ side(b,{W,xa:-H+.4,xb:H-.4,doors:[[-H+.9,-H+1.8],[H-1.8,H-.9]],y0:1.9,yf:1.15,yt:2.8,dcol:K.wh,pil:1.75});for(const s of [1,-1])b.quad(0,[[-H+.25,1.2,s*(W+.013)],[H-.25,1.2,s*(W+.013)],[H-.25,1.46,s*(W+.013)],[-H+.25,1.46,s*(W+.013)]],[0,0,s],K.red);
+ for(const x of [-9.5,9.5])bogie(b,x,.46,2.5);b.box(-5.5,5.5,.35,.72,-1.1,1.1,K.dk);for(const s of [1,-1]){b.box(s*(H-.2)-.2,s*(H-.2)+.2,.9,3.3,-.75,.75,K.blk);}b.box(-8,-5,4.0,4.2,-.8,.8,K.lg);b.box(5,8,4.0,4.2,-.8,.8,K.lg);return b.build();}
+function lok(){const b=new B(),W=1.48,H=9.45,p=[[1.25,.5,K.dk],[1.42,.75,K.lg],[1.48,1.0,K.red],[1.48,2.0,K.red],[1.48,3.0,K.red],[1.36,3.4,K.red],[1.0,3.72,K.gr],[0,3.85,K.gr]];const D=y=>y<1.9?.85:Math.max(.15,.85-(y-1.9)*.36),fx=body(b,p,-H+.35,H-1.05,D,(y,z,c)=>y>2.05&&y<3.05&&Math.abs(z)<1.3?K.blk:c);
+ for(const s of [1,-1]){for(let i=0;i<4;i++)b.box(-6.2+i*2.6,-4.2+i*2.6,2.35,2.95,s*W-.015,s*W+.015,K.dk);b.box(6.3,7.2,1.05,2.95,s*W-.02,s*W+.02,K.lg);const z=s*1.0,x=fx(1.45,.95);b.box(x-.15,x+.03,1.34,1.6,z-.2,z+.2,K.blk);b.box(x-.1,x+.05,1.4,1.54,z-.08,z+.08,K.lamp);}
+ for(const x of [-5.2,5.2])bogie(b,x,.6,2.6);b.box(-2.2,2.2,.4,.75,-1.15,1.15,K.dk);panto(b,-4.6,3.85,5.5);b.box(-1.5,4.6,3.8,4.0,-.7,.7,K.gr);b.box(-H+.3,-H+.5,.95,2.9,-1.1,1.1,K.blk);return b.build();}
 const body0=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.12}),glas=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.08,metalness:.55,emissive:0x000000});
 const lamp=new THREE.MeshBasicMaterial({vertexColors:true});   // far, stop, hat göstergesi: kendinden ışıklı
-return{dt8,etKopf:()=>et(true),etMitte:()=>et(false),mats:[body0,glas,lamp],glas,ET:{kopf:19.256,mitte:14.894},gece(k){glas.emissive.setRGB(.035+.2*k,.042+.16*k,.05+.08*k);}};})();
+return{dt8,etKopf:()=>et(true),etMitte:()=>et(false),regioKopf:()=>et(true,REGIO),regioMitte:()=>et(false,REGIO),wagen,lok,mats:[body0,glas,lamp],glas,ET:{kopf:19.256,mitte:14.894},gece(k){glas.emissive.setRGB(.035+.2*k,.042+.16*k,.05+.08*k);}};})();
