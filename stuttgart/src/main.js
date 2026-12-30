@@ -11,7 +11,7 @@ const fwd=new THREE.Vector2();
 window.__g={hAt,P,get camPitch(){return camPitch},set camPitch(v){camPitch=v},perf:()=>({...perfStat,time:+__settings.time.toFixed(2),rain:__settings.rain,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,pr:renderer.getPixelRatio()}),ext:EXT_WORLD,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camDist(){return camDist},set camDist(v){camDist=v},renderer};
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
  if(typeof CUTSCENE!=='undefined'&&CUTSCENE.frame(dt,t)){updJets(t);NIGHT.update(dt,true);renderFrame();requestAnimationFrame(frame);return;}   // ara sahne: kontrol ve kamera sinematikte; saat durur (sahne __settings.time'ı kendisi ayarlayabilir)
- {const OZ=window.MOD&&MOD.kam?MOD:window.SUR&&SUR.ici?SUR:null;if(OZ){OZ.kare(dt);EXT_WORLD.update(dt);NIGHT.update(dt,false);updateSun(camTarget);updJets(t);renderFrame();drawMini();requestAnimationFrame(frame);return;}}   // kamera modu (modlar.js) ya da araba (surus.js)
+ {const OZ=window.MOD&&MOD.kam?MOD:window.ZUG&&ZUG.ici?ZUG:window.SUR&&SUR.ici?SUR:null;if(OZ){OZ.kare(dt);EXT_WORLD.update(dt);NIGHT.update(dt,false);updateSun(camTarget);updJets(t);renderFrame();drawMini();requestAnimationFrame(frame);return;}}   // kamera modu (modlar.js) ya da araba (surus.js)
  if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
  let ix=0,iy=0;if(keys.KeyW||keys.ArrowUp)iy+=1;if(keys.KeyS||keys.ArrowDown)iy-=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;
  if(typeof TOUCH!=='undefined'&&TOUCH.on&&(TOUCH.ix||TOUCH.iy)){ix=TOUCH.ix;iy=TOUCH.iy;}

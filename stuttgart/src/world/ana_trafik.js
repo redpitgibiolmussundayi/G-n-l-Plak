@@ -48,7 +48,7 @@ function step(dt,now){
   const de=Math.exp(-c.v*dt/5);c.ox*=de;c.oy*=de;pt(c.e,c.d,c.s,c.lane,A);const nx=A.x+c.ox,ny=A.y+c.oy;let ta=A.a;const mx=nx-c.x,my=ny-c.y;if(Math.hypot(mx,my)>.02)ta=Math.atan2(my,mx);let da=ta-c.a;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;c.a+=da*Math.min(1,dt*7);c.x=nx;c.y=ny;}
  for(const k in MES)MES[k].n=0;let li=0;const nt=(typeof NIGHT!=='undefined'&&NIGHT.U&&NIGHT.U.uNight)?NIGHT.U.uNight.value:0,hk=.35+1.15*nt,tk=.3+.6*nt;
  for(const c of T.cars){const m=MES[c.type];if(m.n>=m.instanceMatrix.count)continue;const u=Math.cos(c.a),v=Math.sin(c.a),wb=c.len*.31,zf=hz(c.e,c.x+u*wb,c.y+v*wb),zb=hz(c.e,c.x-u*wb,c.y-v*wb);c.z=(zf+zb)/2;
-  if(window.RAYLAR&&RAYLAR.auf(c.x,c.y,3.2))continue;   // rayların altından geçiyor (Wolframstraße): üstte çizme
+  if(window.RAYLAR&&RAYLAR.auf(c.x,c.y,3.2,c.z))continue;   // rayların altından geçiyor (Wolframstraße): üstte çizme
   E.set(0,c.a,Math.max(-.35,Math.min(.35,Math.atan2(zf-zb,wb*2))),'YZX');Q.setFromEuler(E);V.set(c.x,c.z+.02,-c.y);M4.compose(V,Q,S1);m.setMatrixAt(m.n,M4);m.setColorAt(m.n,c.col);m.n++;
   if(li+4<=160){const lp=lightPos(c.type,c.sp),w=c.sp.W/2*.60;Bm.copy(M4);for(const s of [-1,1]){M4.copy(Bm).multiply(Tm.makeTranslation(lp.hx,lp.hy,s*w));LM.setMatrixAt(li,M4);LM.setColorAt(li++,Cc.setRGB(hk,hk*.96,hk*.82));const b=c.br>.5?1.9:tk;M4.copy(Bm).multiply(Tm.makeTranslation(lp.tx,lp.ty,s*w));LM.setMatrixAt(li,M4);LM.setColorAt(li++,Cc.setRGB(b,b*.07,b*.05));}}}
  for(const k in MES){const m=MES[k];m.count=m.n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}LM.count=li;LM.instanceMatrix.needsUpdate=true;LM.instanceColor.needsUpdate=true;}

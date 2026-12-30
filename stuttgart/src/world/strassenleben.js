@@ -221,7 +221,7 @@ function renderTraffic(){
  for(const k in CAR_BODY)CAR_BODY[k].n=0;let li=0,gi=0;const nt=night(),gOn=nt>0.12;
  const headK=lerp(0.35,1.5,nt),tailK=lerp(0.3,0.9,nt);
  for(const c of CARS){const B=CAR_BODY[c.type],sp=CAR_TYPES[c.type];if(B.n>=B.cap)continue;
-  const wb=sp.L*0.62;laneAt(c.lane,c.s,tmpL);if(window.RAYLAR&&RAYLAR.auf(tmpL.x,tmpL.y,3.2))continue;laneAt(c.lane,c.s+wb/2,tmpL2);const zf=tmpL2.z;laneAt(c.lane,c.s-wb/2,tmpL2);
+  const wb=sp.L*0.62;laneAt(c.lane,c.s,tmpL);if(window.RAYLAR&&RAYLAR.auf(tmpL.x,tmpL.y,3.2,tmpL.z))continue;laneAt(c.lane,c.s+wb/2,tmpL2);const zf=tmpL2.z;laneAt(c.lane,c.s-wb/2,tmpL2);
   let lx=0,ly=0;if(c.lt>0){const k=Math.min(1,c.lt/1.8);lx=c.lat[0]*k*k;ly=c.lat[1]*k*k;}
   const yaw=tmpL.a,pitch=Math.atan2(zf-tmpL2.z,wb);
   tmpE.set(0,yaw,pitch,'YZX');tmpQ.setFromEuler(tmpE);tmpV.set(tmpL.x+lx,(zf+tmpL2.z)/2+0.02,-(tmpL.y+ly));

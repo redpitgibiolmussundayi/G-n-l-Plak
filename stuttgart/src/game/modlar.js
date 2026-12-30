@@ -18,7 +18,7 @@ M.zemin=function(g,dt){dt=Math.min(dt,.05);let f=g;if(M.yer)M.taban=g;else if(M.
  if(M.yer){if(f<M.z-1.6&&M.cati){M.yer=false;M.vz=0;}else M.z=f;}
  if(!M.yer){M.vz=Math.max(-55,M.vz-G9*dt);M.z+=M.vz*dt;if(M.z<=f&&M.vz<=0){M.z=f;M.vz=0;M.yer=true;M.cati=f>g+1.5;if(!M.cati&&kapali0(P.x,P.y))bosYer(P.x,P.y);}}
  M.son=M.z;return M.z;};
-const zipla=()=>{if(M.kam||window.SUR&&SUR.ici||M.don||film()||M.z===null||!M.yer||performance.now()<yuk)return;M.yer=false;M.vz=5.2;yuk=performance.now()+250;};M.zipla=zipla;
+const zipla=()=>{if(window.ZUG&&ZUG.ici){if(performance.now()>yuk){yuk=performance.now()+300;ZUG.otur();}return;}if(M.kam||window.SUR&&SUR.ici||M.don||film()||M.z===null||!M.yer||performance.now()<yuk)return;M.yer=false;M.vz=5.2;yuk=performance.now()+250;};M.zipla=zipla;
 /* ---------- engeller: çatı üstünde ve havadayken bina duvarı yerine yükseklik karşılaştırılır ---------- */
 const kapali0=blocked;blocked=function(x,y){
  if(M.don)return true;
@@ -42,7 +42,7 @@ M.gozModu=function(v){if(film())return;if(M.kam)M.kamera(false);v=v===undefined?
 M.goz=function(z){if(!M.fps)return false;hero.visible=false;mercek(70+dikey(),.2);const s=Math.sin(P.ph)*.025*Math.min(1,P.spd/3);camera.position.set(P.x,z+GOZ+s,-P.y);camCur=null;camera.lookAt(K.copy(camera.position).add(bakis()));if(P.spd<.3)P.a=camYaw+Math.PI;return true;};
 /* ---------- kamera modu ---------- */
 M.kamera=function(v){if(film()||M.don&&!M.kam)return;v=v===undefined?!M.kam:v;if(v===M.kam)return;
- if(v){if(window.SUR&&SUR.ici)SUR.cik(true);gir();const o=M.fps;M.kam=true;M.kp=camera.position.clone();if(!o){camera.getWorldDirection(yon);bak=Math.asin(Math.max(-1,Math.min(1,yon.y)));}P.spd=0;hiz=22;}
+ if(v){if(window.ZUG&&ZUG.ici)ZUG.son();if(window.SUR&&SUR.ici)SUR.cik(true);gir();const o=M.fps;M.kam=true;M.kp=camera.position.clone();if(!o){camera.getWorldDirection(yon);bak=Math.asin(Math.max(-1,Math.min(1,yon.y)));}P.spd=0;hiz=22;}
  else{M.kam=false;const x=M.kp.x,y=-M.kp.z,z=M.kp.y-GOZ;P.x=x;P.y=y;P.a=camYaw+Math.PI;P.spd=0;hero.position.set(x,z,-y);
   const g=groundH(x,y);let u=z;                                         // yerin altındaysa yüzeye (ya da oradaki istasyon/tünel zeminine)
   if(hazir(x,y)&&inBld(x,y)&&g>hAt(x,y)-2){const t=tavan(x,y,600);if(t===null||z<t-1){bosYer(x,y);u=groundH(P.x,P.y);}}

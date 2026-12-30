@@ -26,7 +26,7 @@ function body(b,prof,xa,xb,D,frontCol){const n=prof.length,nr=prof.map((p,i)=>{c
 // yan yüz: kapılar + pencereler
 function side(b,o){const {W,xa,xb,doors,y0,yf,yt,col,dcol,pil}=o;for(const s of [1,-1]){const Q=(x0,x1,a,c,k,m,e)=>b.quad(m||0,[[x0,a,s*(W+e)],[x1,a,s*(W+e)],[x1,c,s*(W+e)],[x0,c,s*(W+e)]],[0,0,s],k);
   let x=xa;for(const d of doors.concat([[xb,xb]])){if(d[0]-x>.3){Q(x,d[0],y0-.06,yt+.06,K.blk,0,.004);const L=d[0]-x-.16,n=Math.max(1,Math.round(L/pil)),w=L/n;for(let i=0;i<n;i++){Q(x+.08+i*w+.035,x+.08+(i+1)*w-.035,y0,yt,K.dk,1,.008);if(w>1)Q(x+.08+i*w+.035,x+.08+(i+1)*w-.035,yt-.36,yt-.33,K.blk,0,.012);}}x=d[1];}
-  for(const [a,c] of doors){Q(a-.05,c+.05,yf-.05,yt+.16,K.blk,0,.005);const m=(a+c)/2;for(const [p,q] of [[a,m-.012],[m+.012,c]]){Q(p,q,yf,yt+.11,dcol,0,.02);Q(p+.1,q-.1,y0-.35,yt,K.dk,1,.026);}Q(a+.1,c-.1,yf-.12,yf-.05,K.steel,0,.03);Q(c+.1,c+.19,yf+.95,yf+1.1,K.amb,2,.02);}
+  for(const [a,c] of doors){const yd=o.yd||yt;Q(a-.05,c+.05,yf-.05,yd+.16,K.blk,0,.005);const m=(a+c)/2;for(const [p,q] of [[a,m-.012],[m+.012,c]]){Q(p,q,yf,yd+.11,dcol,0,.02);Q(p+.1,q-.1,Math.max(yf+.55,y0-.35),yd,K.dk,1,.026);}Q(a+.1,c-.1,yf-.12,yf-.05,K.steel,0,.03);Q(c+.1,c+.19,yf+.95,yf+1.1,K.amb,2,.02);}
  }}
 function bogie(b,x,r,wb,half,gauge){const hw=.75,ax=half?[x+half*wb/2]:[x-wb/2,x+wb/2];for(const a of ax){for(const s of [1,-1])b.wheel(a,s*hw,r,s);b.box(a-.07,a+.07,r-.07,r+.07,-hw,hw,K.dk);}
  const e=wb/2+.45,x0=half>0?x:x-e,x1=half<0?x:x+e;for(const s of [1,-1]){b.box(x0,x1,r+.02,r+.26,s*.98-.09,s*.98+.09,K.blk);for(const a of ax)b.box(a-.17,a+.17,r-.15,r+.2,s*1.0-.13,s*1.0+.13,K.dk);}b.box(half>0?x:x-.5,half<0?x:x+.5,r+.05,r+.4,-.95,.95,K.blk);}
@@ -57,13 +57,70 @@ function et(cab,o){o=o||{};const c1=o.c1||K.red,b=new B(),W=1.51,L=cab?(o.kopf||
  return b.build();}
 /* Regionalzug (özgün, sade: beyaz gövde, sarı kapı ve kuşak, siyah pencere bandı): uç 20,0 m, orta 17,8 m. ANNAHME: ölçüler ve boya düzeni; logo yok */
 const REGIO={kopf:20,mitte:17.8,c1:K.wh,band:K.yel,dcol:K.yel,front:(y,z,c)=>y<1.75?K.yel:y<3.3?K.blk:c,doors:[[[-5.4,-4.1],[2.6,3.9]],[[-5.2,-3.9],[3.9,5.2]]]};
-/* yolcu vagonu 26,4 m ve lokomotif 18,9 m (beyaz + kırmızı kuşak / kırmızı). ANNAHME: biçim sade; logo yok */
-function wagen(){const b=new B(),W=1.41,H=13.2,p=[[1.2,.5,K.dk],[1.34,.72,K.lg],[1.41,1.0,K.wh],[1.41,1.55,K.wh],[1.41,3.05,K.wh],[1.3,3.45,K.lg],[1.0,3.75,K.gr],[.6,3.95,K.gr],[0,4.05,K.gr]];body(b,p,-H+.2,H-.2,null);
- side(b,{W,xa:-H+.4,xb:H-.4,doors:[[-H+.9,-H+1.8],[H-1.8,H-.9]],y0:1.9,yf:1.15,yt:2.8,dcol:K.wh,pil:1.75});for(const s of [1,-1])b.quad(0,[[-H+.25,1.2,s*(W+.013)],[H-.25,1.2,s*(W+.013)],[H-.25,1.46,s*(W+.013)],[-H+.25,1.46,s*(W+.013)]],[0,0,s],K.red);
- for(const x of [-9.5,9.5])bogie(b,x,.46,2.5);b.box(-5.5,5.5,.35,.72,-1.1,1.1,K.dk);for(const s of [1,-1]){b.box(s*(H-.2)-.2,s*(H-.2)+.2,.9,3.3,-.75,.75,K.blk);}b.box(-8,-5,4.0,4.2,-.8,.8,K.lg);b.box(5,8,4.0,4.2,-.8,.8,K.lg);return b.build();}
-function lok(){const b=new B(),W=1.48,H=9.45,p=[[1.25,.5,K.dk],[1.42,.75,K.lg],[1.48,1.0,K.red],[1.48,2.0,K.red],[1.48,3.0,K.red],[1.36,3.4,K.red],[1.0,3.72,K.gr],[0,3.85,K.gr]];const D=y=>y<1.9?.85:Math.max(.15,.85-(y-1.9)*.36),fx=body(b,p,-H+.35,H-1.05,D,(y,z,c)=>y>2.05&&y<3.05&&Math.abs(z)<1.3?K.blk:c);
- for(const s of [1,-1]){for(let i=0;i<4;i++)b.box(-6.2+i*2.6,-4.2+i*2.6,2.35,2.95,s*W-.015,s*W+.015,K.dk);b.box(6.3,7.2,1.05,2.95,s*W-.02,s*W+.02,K.lg);const z=s*1.0,x=fx(1.45,.95);b.box(x-.15,x+.03,1.34,1.6,z-.2,z+.2,K.blk);b.box(x-.1,x+.05,1.4,1.54,z-.08,z+.08,K.lamp);}
- for(const x of [-5.2,5.2])bogie(b,x,.6,2.6);b.box(-2.2,2.2,.4,.75,-1.15,1.15,K.dk);panto(b,-4.6,3.85,5.5);b.box(-1.5,4.6,3.8,4.0,-.7,.7,K.gr);b.box(-H+.3,-H+.5,.95,2.9,-1.1,1.1,K.blk);return b.build();}
+/* ---------- Kendi filomuz (özgün tasarım, logo yok; ölçüler tipik değerler, ANNAHME) ----------
+   KX  Kessel-Express: uzun burunlu hızlı tren, inci beyazı + antrasit pencere bandı + bakır çizgi. Uç 26,4 m, orta 24,8 m
+   RE  çift katlı: petrol yeşili alt, krem üst kat, bakır kapılar. Uç 26,8 m, orta 26,0 m, yükseklik 4,62 m */
+const sr=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];   // core.js köşe rengini kendisi çözer: burada sRGB
+const KU=sr(0xc07a45),PE=sr(0x1a6470),CR=sr(0xe6dfcd),AN=sr(0x34393f),PW=sr(0xe9eae8);
+const kesit={kx:{W:1.46,p:[[1.2,.32,AN],[1.36,.55,AN],[1.45,.95,PW],[1.46,1.6,PW],[1.46,2.95,PW],[1.36,3.35,PW],[1.05,3.68,PW],[.6,3.84,K.lg],[0,3.9,K.lg]]},re:{W:1.41,p:[[1.22,.3,K.dk],[1.36,.45,AN],[1.41,.6,PE],[1.41,2.22,PE],[1.41,2.26,CR],[1.41,3.62,CR],[1.3,4.0,CR],[1.0,4.38,K.lg],[.55,4.58,K.gr],[0,4.62,K.gr]]}};
+function serit(b,W,xa,xb,y0,y1,c,e){for(const s of [1,-1])b.quad(0,[[xa,y0,s*(W+e)],[xb,y0,s*(W+e)],[xb,y1,s*(W+e)],[xa,y1,s*(W+e)]],[0,0,s],c);}
+const KAPI={kxU:[[-11.9,-10.9],[5.4,6.4]],kxM:[[-11.4,-10.4],[10.4,11.4]],reU:[[-7.4,-5.7],[4.6,6.3]],reM:[[-7.2,-5.5],[5.5,7.2]],rkU:REGIO.doors[0],rkM:REGIO.doors[1]};
+function kx(cab){const b=new B(),L=cab?26.4:24.8,H=L/2,NL=5.6,xb=cab?H-NL:H-.22,{W,p}=kesit.kx;
+ const D=y=>y<.75?NL-.75+.9*y:y<1.25?NL-.05*(y-.75):Math.max(.5,NL-.03-Math.pow((y-1.25)/2.65,.86)*(NL-.6));
+ const fx=body(b,p,-H+.22,xb,cab?D:null,(y,z,c)=>y>2.12&&y<3.2&&Math.abs(z)<1.02?K.blk:y>1.12&&y<1.24?KU:y<.72?AN:c);
+ side(b,{W,xa:-H+.35,xb:cab?xb-.3:H-.35,doors:cab?KAPI.kxU:KAPI.kxM,y0:1.95,yf:1.12,yt:2.78,dcol:PW,pil:1.85});
+ serit(b,W,-H+.24,xb,1.12,1.24,KU,.014);serit(b,W,-H+.24,xb,1.27,1.3,AN,.014);
+ for(const x of cab?[-9.2,6.2]:[-8.9,8.9])bogie(b,x,.46,2.5);for(const [a,c] of cab?[[-7,-1],[-.4,4]]:[[-6.6,-.3],[.3,6.6]]){b.box(a,c,.3,.72,-1.24,1.24,AN);}
+ b.box(-H+1.5,-H+7,3.84,4.06,-.95,.95,K.lg);b.box(1,cab?4.5:7.5,3.84,4.04,-.95,.95,K.lg);if(cab)panto(b,-1.8,3.86,5.5);
+ for(const e of cab?[-1]:[-1,1])b.box(e*(H-.24)-.24,e*(H-.24)+.24,.75,3.6,-1.24,1.24,K.blk);
+ if(cab)for(const s of [1,-1]){const z=s*.82,x=fx(1.5,.82);b.quad(2,[[x+.05,1.42,z-.2],[x+.05,1.42,z+.2],[x-.02,1.56,z+.2],[x-.02,1.56,z-.2]],[1,.3,0],K.lamp);const u=fx(1.66,.82);b.quad(2,[[u+.05,1.62,z-.2],[u+.05,1.62,z+.2],[u,1.67,z+.2],[u,1.67,z-.2]],[1,.3,0],K.tail);}
+ return b.build();}
+function dosto(cab){const b=new B(),L=cab?26.8:26,H=L/2,xb=cab?H-1.75:H-.25,{W,p}=kesit.re;
+ const D=y=>y<1.1?1.72-.2*(1.1-y):y<2.0?1.72-.12*(y-1.1):Math.max(.2,1.61-Math.pow((y-2)/2.62,1.25)*1.4);
+ const fx=body(b,p,-H+.25,xb,cab?D:null,(y,z,c)=>y>2.0&&y<3.42?K.blk:y>=3.42&&y<3.95?CR:y>1.0&&y<1.12?KU:c);const dr=cab?KAPI.reU:KAPI.reM;
+ side(b,{W,xa:-H+3.2,xb:cab?8.2:H-3.2,doors:dr,y0:1.0,yf:.62,yt:1.82,yd:2.5,dcol:KU,pil:1.7});
+ side(b,{W,xa:-H+.5,xb:cab?xb-.5:H-.5,doors:[],y0:2.72,yf:0,yt:3.5,dcol:KU,pil:1.7});serit(b,W,-H+.27,xb,2.2,2.27,KU,.016);
+ for(const x of [-(H-3.2),H-3.4])bogie(b,x,.44,2.3);b.box(-6.2,6.2,.24,.5,-1.2,1.2,K.dk);b.box(-H+1,-H+5,4.5,4.74,-.8,.8,K.lg);if(cab){b.box(3,8,4.5,4.72,-.8,.8,K.lg);panto(b,-3.5,4.55,5.5);}
+ for(const e of cab?[-1]:[-1,1])b.box(e*(H-.26)-.26,e*(H-.26)+.26,.85,3.3,-.95,.95,K.blk);
+ if(cab){for(const s of [1,-1]){const z=s*.98,x=fx(1.5,.98);b.box(x-.2,x+.02,1.36,1.6,z-.22,z+.22,K.blk);b.box(x-.12,x+.04,1.42,1.54,z-.1,z+.06,K.lamp);b.box(x-.12,x+.035,1.42,1.54,z+.09,z+.18,K.tail);}
+  const x=fx(3.62,0);b.box(x-.25,x+.03,3.5,3.76,-.75,.75,K.blk);const u=fx(.8,0);b.box(u-.4,u+.02,.62,.98,-.22,.22,K.blk);}
+ return b.build();}
+/* ---------- iç mekân: x = vagon boyu, y = ray üstünden yükseklik; ışık renge pişirilmiş (MeshBasic). Pencereler açık boşluk, dışarısı görünür ----------
+   Dönüş: {geo, kat(x,z,ust) → {y,oben}, H, gang(x,oben) → koridor yarı genişliği, sitz:[[x,y,z,yön]]} */
+const FA={kx:{sitz:sr(0x1f4a55),kopf:KU,wand:sr(0xe6e2da),holz:sr(0xa98562),bod:sr(0x4a4e52)},re:{sitz:sr(0x1c6a6e),kopf:sr(0xe5b97a),wand:sr(0xe8e6df),holz:sr(0xc7b391),bod:sr(0x575b5e)},rk:{sitz:sr(0x3b4046),kopf:sr(0xe8bb2c),wand:sr(0xe9e9e6),holz:sr(0xd9d3c4),bod:sr(0x5d6063)}};
+function innen(art,cab){const b=new B(),f=FA[art],T={kx:{L:cab?26.4:24.8,W:1.36,yf:1.16,y0:1.95,yt:2.78,yc:3.4,d:KAPI[cab?'kxU':'kxM'],pil:1.85},re:{L:cab?26.8:26,W:1.32,yf:.66,y0:1.02,yt:1.82,yc:2.46,d:KAPI[cab?'reU':'reM'],pil:1.7},rk:{L:cab?20:17.8,W:1.42,yf:1.1,y0:1.86,yt:2.84,yc:3.28,d:KAPI[cab?'rkU':'rkM'],pil:1.6}}[art];
+ const H=T.L/2,W=T.W,xa=-H+.02,xe=cab?{kx:H-7.2,re:H-3.4,rk:H-3.6}[art]:H-.02,re=art==='re',mul=(c,k)=>c.map(v=>v*k),LI=[1.25,1.22,1.12],sitz=[];
+ const q=(p,n,c)=>b.quad(0,p,n,c),bx=(x0,x1,y0,y1,z0,z1,c)=>{q([[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1]],[-1,0,0],mul(c,.8));q([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],[1,0,0],mul(c,.8));q([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],[0,1,0],c);q([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],[0,-1,0],mul(c,.5));q([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],[0,0,1],mul(c,.88));q([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],[0,0,-1],mul(c,.88));};
+ const boden=(x0,x1,y,z0,z1,c)=>q([[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]],[0,1,0],c),decke=(x0,x1,y,z0,z1,c)=>q([[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]],[0,-1,0],c);
+ // yan duvar: [y0,yt] pencere şeridi, aralarda dikme
+ const wand=(x0,x1,yb,y0,yt,yc)=>{if(x1-x0<.05)return;for(const s of [1,-1]){const w=(a,c,u,v,k)=>q([[a,u,s*W],[c,u,s*W],[c,v,s*W],[a,v,s*W]],[0,0,-s],k);w(x0,x1,yb,y0,f.wand);w(x0,x1,yb,yb+.12,mul(f.bod,.8));w(x0,x1,yt,yc,mul(f.wand,.93));const n=Math.max(1,Math.round((x1-x0)/T.pil)),d=(x1-x0)/n;for(let i=0;i<=n;i++){const x=x0+i*d;w(Math.max(x0,x-.09),Math.min(x1,x+.09),y0,yt,mul(f.wand,.86));}bx(x0,x1,y0-.03,y0,s>0?W-.07:-W,s>0?W:-W+.07,f.holz);}};
+ const tuer=(a,c,yb,yc)=>{const D=art==='rk'?sr(0xe0b226):KU;for(const s of [1,-1]){const w=(x0,x1,u,v,k,e)=>q([[x0,u,s*(W-(e||0))],[x1,u,s*(W-(e||0))],[x1,v,s*(W-(e||0))],[x0,v,s*(W-(e||0))]],[0,0,-s],k),m=(a+c)/2,yo=Math.min(yc-.12,yb+1.95);
+   w(a,c,yb,yb+.62,D);w(a,c,yo,yc,mul(f.wand,.9));for(const [u,v] of [[a,a+.12],[m-.1,m+.1],[c-.12,c]])w(u,v,yb+.62,yo,D);w(m-.012,m+.012,yb,yo,sr(0x15171a),.01);bx(c+.02,c+.07,yb+.9,yb+1.2,s>0?W-.06:-W,s>0?W:-W+.06,[.2,1.1,.35]);bx(a-.06,a-.02,yb+.3,yc,s*(W-.55)-.02,s*(W-.55)+.02,D);bx(c+.02,c+.06,yb+.3,yc,s*(W-.55)-.02,s*(W-.55)+.02,D);}boden(a-.05,c+.05,yb+.006,-W,W,mul(D,.55));};
+ const reihe=(x,y,r,g)=>{for(const s of [1,-1]){const za=g+.04,zb=W-.07,z0=s>0?za:-zb,z1=s>0?zb:-za,zm=(z0+z1)/2;bx(x-.24,x+.24,y+.34,y+.46,z0,z1,f.sitz);const xr=x-r*.27;bx(xr-.06,xr+.06,y+.42,y+1.06,z0,zm-.02,f.sitz);bx(xr-.06,xr+.06,y+.42,y+1.06,zm+.02,z1,f.sitz);for(const c of [(z0+zm)/2,(zm+z1)/2])bx(xr-.055,xr+.055,y+1.05,y+1.2,c-.12,c+.12,f.kopf);bx(x-.2,x+.2,y,y+.34,zm-.05,zm+.05,sr(0x2b2d30));bx(x-.22,x+.16,y+.6,y+.64,z0,z0+.05,f.holz);bx(x-.22,x+.16,y+.6,y+.64,z1-.05,z1,f.holz);sitz.push([x,y,s*(W-.38),r]);}};
+ const saal=(x0,x1,y,g)=>{const n=Math.floor((x1-x0-.2)/.92);const d=(x1-x0)/Math.max(1,n);for(let i=0;i<n;i++)reihe(x0+d*(i+.5),y,(i>>1)%2?-1:1,g);};
+ const licht=(x0,x1,y)=>{for(const z of [-.62,.62])q([[x0,y-.012,z-.07],[x1,y-.012,z-.07],[x1,y-.012,z+.07],[x0,y-.012,z+.07]],[0,-1,0],LI);};
+ const ablage=(x0,x1,y)=>{for(const s of [1,-1])bx(x0,x1,y,y+.03,s>0?W-.36:-W,s>0?W:-W+.36,mul(f.wand,.8));};
+ const stirn=(x,n,yb,yc,zu)=>{const w=(z0,z1,u,v,k)=>q([[x,u,z0],[x,u,z1],[x,v,z1],[x,v,z0]],[n,0,0],k),o=.46,yo=yb+1.98;w(-W,-o,yb,yc,mul(f.wand,.82));w(o,W,yb,yc,mul(f.wand,.82));w(-o,o,Math.min(yo,yc-.02),yc,mul(f.wand,.82));if(zu){w(-o,o,yb,yo,mul(f.holz,.8));w(-.2,.2,yb+1.0,yo-.2,sr(0x2b2d30));}else{for(const s of [1,-1])q([[x,yb,s*o],[x-n*.25,yb,s*o],[x-n*.25,yo,s*o],[x,yo,s*o]],[0,0,-s],sr(0x2b2d30));decke(Math.min(x,x-n*.25),Math.max(x,x-n*.25),yo,-o,o,sr(0x2b2d30));boden(Math.min(x,x-n*.25),Math.max(x,x-n*.25),yb+.004,-o,o,sr(0x2b2d30));}};
+ if(!re){boden(xa,xe,T.yf,-W,W,f.bod);boden(xa,xe,T.yf+.004,-.3,.3,mul(f.bod,1.25));decke(xa,xe,T.yc,-W,W,mul(f.wand,.8));licht(xa+.4,xe-.3,T.yc);
+  let x=xa;for(const [a,c] of T.d.concat([[xe,xe]])){wand(x,a,T.yf,T.y0,T.yt,T.yc);if(a-x>1.4){saal(x+(x===xa?.35:.25),a-.25,T.yf,.32);ablage(x+.3,a-.3,T.yt+.14);}if(c>a)tuer(a,c,T.yf,T.yc);x=c;}
+  stirn(xa,1,T.yf,T.yc,false);stirn(xe,-1,T.yf,T.yc,cab);
+  const fr=[];for(const [a,c] of T.d)fr.push([a-.35,c+.35]);return {geo:b.build(),H,xa,xe,sitz,yc:T.yc,anzeige:T.yc-.2,kat:()=>({y:T.yf,o:0}),gang:x=>x<xa+.3||x>xe-.3?.3:fr.some(r=>x>r[0]&&x<r[1])?W-.3:.2};}
+ // çift katlı: alt kat |x|<X1, basamak X1…X2, uçlarda ara kat (1,28 m); üst kat |x|<X3
+ const M=1.28,U=2.5,X1=7.75,X2=8.9,X3=7.0,XA=xa,XE=xe,yU=4.32;
+ boden(-X1,X1,T.yf,-W,W,f.bod);boden(-X1,X1,T.yf+.004,-.3,.3,mul(f.bod,1.25));decke(-X3,X3,T.yc,-W,W,mul(f.wand,.8));licht(-X3+.2,X3-.2,T.yc);boden(-X3,X3,U,-W,W,f.bod);boden(-X3,X3,U+.004,-.3,.3,mul(f.bod,1.25));
+ decke(XA,XE,yU,-.95,.95,mul(f.wand,.8));for(const s of [1,-1])q([[XA,3.62,s*W],[XE,3.62,s*W],[XE,yU,s*.95],[XA,yU,s*.95]],[0,-.5,-s],mul(f.wand,.86));licht(XA+.3,XE-.3,yU);
+ {let x=-X1;for(const [a,c] of T.d.concat([[X1,X1]])){wand(x,Math.min(a,X1),T.yf,T.y0,T.yt,T.yc);if(a-x>1.4)saal(x+.25,a-.3,T.yf,.32);if(c>a&&a<X1)tuer(a,c,T.yf,T.yc);x=c;}}
+ wand(-X3,X3,U,2.76,3.46,3.62);saal(-X3+.5,X3-.5,U,.32);
+ for(const e of [-1,1]){const E=e<0?XA:XE,A=Math.min(e*X2,E),C=Math.max(e*X2,E);if(C-A>.6){boden(A,C,M,-W,W,f.bod);wand(A,C,M,2.7,3.46,3.62);if(C-A>2)saal(A+.4,C-.4,M,.32);}
+  stirn(E,-e,M,yU-.02,cab&&e>0);
+  const st=(xo,yo,xu,yu,z0,z1)=>{const n=7;for(let i=0;i<n;i++){const x0=xu+(xo-xu)*i/n,x1=xu+(xo-xu)*(i+1)/n,y1=yu+(yo-yu)*(i+1)/n,y0=yu+(yo-yu)*i/n;boden(Math.min(x0,x1),Math.max(x0,x1),y1,z0,z1,mul(f.bod,1.2));q([[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]],[-Math.sign(xo-xu),0,0],KU);}};
+  st(e*X2,M,e*X1,T.yf,-W,-.06);st(e*X3,U,e*X2,M,.06,W);   // z<0 aşağı, z>0 yukarı
+  const a=Math.min(e*X3,e*X2),c=Math.max(e*X3,e*X2);wand(a,c,2.5,2.76,3.46,3.62);for(const s of [1,-1])q([[a,.6,s*W],[c,.6,s*W],[c,2.5,s*W],[a,2.5,s*W]],[0,0,-s],mul(f.wand,.9));bx(a,c,.66,2.5,-.05,.05,mul(f.wand,.75));bx(a,c,3.36,3.4,-.03,.03,KU);
+  q([[e*X3,T.yc,-W],[e*X3,T.yc,W],[e*X3,U,W],[e*X3,U,-W]],[e,0,0],f.holz);bx(e*X3-.03,e*X3+.03,U,U+.95,-W,0,mul(f.wand,.8));
+  q([[e*X1,T.yf,.05],[e*X1,T.yf,W],[e*X1,T.yc,W],[e*X1,T.yc,.05]],[-e,0,0],f.holz);}
+ const t=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
+ return {geo:b.build(),H,xa,xe,sitz,yc:yU,anzeige:null,kat:(x,z,o)=>{const r=Math.abs(x);if(r>=X2)return {y:M,o:z>0?1:0};if(o)return {y:U+(M-U)*t(r,X3,X2),o:1};return {y:T.yf+(M-T.yf)*t(r,X1,X2),o:0};},
+  gang:(x,o)=>{const r=Math.abs(x);if(x<xa+.3||x>xe-.3)return .3;if(r>X3&&r<X2+.45)return W-.25;if(!o&&T.d.some(d=>x>d[0]-.35&&x<d[1]+.35))return W-.3;return .2;},seite:(x,o)=>{const r=Math.abs(x);return r>X3&&r<X2?(o?[.3,W-.25]:[-W+.25,-.3]):null;}};}
 const body0=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.12}),glas=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.08,metalness:.55,emissive:0x000000});
 const lamp=new THREE.MeshBasicMaterial({vertexColors:true});   // far, stop, hat göstergesi: kendinden ışıklı
-return{dt8,etKopf:()=>et(true),etMitte:()=>et(false),regioKopf:()=>et(true,REGIO),regioMitte:()=>et(false,REGIO),wagen,lok,mats:[body0,glas,lamp],glas,ET:{kopf:19.256,mitte:14.894},gece(k){glas.emissive.setRGB(.035+.2*k,.042+.16*k,.05+.08*k);}};})();
+return{dt8,etKopf:()=>et(true),etMitte:()=>et(false),regioKopf:()=>et(true,REGIO),regioMitte:()=>et(false,REGIO),kx,dosto,innen,KAPI,mats:[body0,glas,lamp],glas,ET:{kopf:19.256,mitte:14.894},gece(k){glas.emissive.setRGB(.035+.2*k,.042+.16*k,.05+.08*k);}};})();

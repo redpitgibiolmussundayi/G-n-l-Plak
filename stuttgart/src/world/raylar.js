@@ -21,8 +21,8 @@ Promise.all([lade('gleise_hbf.json'),lade('gleise_netz.json').catch(()=>({verb:[
 // (x,y) çevresindeki ray noktaları
 R.near=function(x,y,r,u){const M=u?HU:HG;const o=[],m=Math.ceil(r/10),i=Math.floor(x/10),j=Math.floor(y/10);for(let a=-m;a<=m;a++)for(let b=-m;b<=m;b++){const g=M.get((i+a)+'_'+(j+b));if(g)for(const p of g)if((p[0]-x)**2+(p[1]-y)**2<r*r)o.push(p);}return o;};
 // bu noktada ray var mı (araç, ağaç gizlemek için; Stadtbahn rayları sayılmaz)
-R.auf=(x,y,r)=>R.ready&&x>BB[0]-4&&x<BB[1]+4&&y>BB[2]-4&&y<BB[3]+4&&R.near(x,y,r||2.6).length>0;
-{const alt=window.EXT_TREE_CUT;window.EXT_TREE_CUT=(x,y)=>(alt?alt(x,y):false)||R.auf(x,y,4.6)||!!(R.zw&&R.zw.has(Math.round(x/3)*65536+Math.round(y/3)));}
+R.auf=(x,y,r,z)=>R.ready&&x>BB[0]-4&&x<BB[1]+4&&y>BB[2]-4&&y<BB[3]+4&&R.near(x,y,r||2.6).some(p=>z==null||Math.abs(z-p[2])<4.5);   // z: tünelin üstündeki yol/ağaç kalsın
+{const alt=window.EXT_TREE_CUT;window.EXT_TREE_CUT=(x,y)=>(alt?alt(x,y):false)||R.auf(x,y,4.6,hAt(x,y))||!!(R.zw&&hAt(x,y)-(R.zw.get(Math.round(x/3)*65536+Math.round(y/3))||0)<4&&R.zw.has(Math.round(x/3)*65536+Math.round(y/3)));}
 /* raylar arası çakıl: iki yanında da ray olan yerler (3 m ızgara). Arazi bunun altına indirilir. Renk: gri çakıl, yer yer ot ve pas (ANNAHME) */
 const ZW=new Map();
 function zwischen(){const g=3,K=new Map(),t0=performance.now(),in0=(x,y)=>{if(typeof HBF_OBEN==='undefined'||!HBF_OBEN.uv||!HBF_OBEN.ready)return false;const q=HBF_OBEN.uv(x,y);if(q[0]<134)return q[1]>-14&&q[1]<158;if(q[0]>455)return false;for(const [a,b] of [[0,0],[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]])if(HBF_OBEN.peron(x+a,y+b)>=0)return true;return false;};
@@ -48,7 +48,7 @@ function doku(){const c=document.createElement('canvas');c.width=256;c.height=51
 const mk=()=>({P:[],N:[],U:[],I:[]});
 function quad(A,a,b,c,d,n,u){const o=A.P.length/3;for(const p of [a,b,c,d]){A.P.push(p[0],p[2],-p[1]);A.N.push(n[0],n[2],-n[1]);}if(u)A.U.push(...u);A.I.push(o,o+1,o+2,o,o+2,o+3);}
 function geo(A){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(A.N,3));if(A.U.length)g.setAttribute('uv',new THREE.Float32BufferAttribute(A.U,2));g.setIndex(A.I);g.computeBoundingSphere();return g;}
-function bauen(D){const cell=(x,y)=>{const k=Math.floor(x/CS)+'_'+Math.floor(y/CS);let c=CELL.get(k);if(!c)CELL.set(k,c={x:(Math.floor(x/CS)+.5)*CS,y:(Math.floor(y/CS)+.5)*CS,b:mk(),r:mk(),u:mk(),w:[]});return c;};
+function bauen(D){const NETZ_=R.netz;const cell=(x,y)=>{const k=Math.floor(x/CS)+'_'+Math.floor(y/CS);let c=CELL.get(k);if(!c)CELL.set(k,c={x:(Math.floor(x/CS)+.5)*CS,y:(Math.floor(y/CS)+.5)*CS,b:mk(),r:mk(),u:mk(),w:[]});return c;};
  R.tracks.forEach((P,ti)=>{const dz=(ti%7)*.004-.17;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],C=cell((a.x+b.x)/2,(a.y+b.y)/2),at=(p,n,z)=>[p.x-p.d*n,p.y+p.c*n,p.z+z],v0=a.s/2.4,v1=b.s/2.4,h=1.8;
    quad(C.b,at(a,-h,dz),at(b,-h,dz),at(b,h,dz),at(a,h,dz),[0,0,1],[0,v0,0,v1,1,v1,1,v0]);
    quad(C.b,at(a,-h-.6,dz-.5),at(b,-h-.6,dz-.5),at(b,-h,dz),at(a,-h,dz),[a.d*.25,-a.c*.25,1],[.93,v0,.93,v1,1,v1,1,v0]);quad(C.b,at(a,h,dz),at(b,h,dz),at(b,h+.6,dz-.5),at(a,h+.6,dz-.5),[-a.d*.25,a.c*.25,1],[0,v0,0,v1,.07,v1,.07,v0]);
@@ -62,6 +62,9 @@ function bauen(D){const cell=(x,y)=>{const k=Math.floor(x/CS)+'_'+Math.floor(y/C
   rt=(()=>{const t=new THREE.DataTexture(new Uint8Array([108,82,66,255,214,214,216,255]),1,2,THREE.RGBAFormat);t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;return t;})(),mr=new THREE.MeshStandardMaterial({map:rt,roughness:.36,metalness:.12}),mu=new THREE.MeshStandardMaterial({map:rt,roughness:.4,metalness:.1,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),ml=new THREE.LineBasicMaterial({color:0x3a3d3f,transparent:true,opacity:.5});
  const G=new THREE.Group();G.name='raylar';let tri=0;const add=(m,sh)=>{m.userData.sabitGolge=true;m.matrixAutoUpdate=false;m.updateMatrix();m.receiveShadow=!!sh;G.add(m);return m;};
  for(const c of CELL.values()){c.m=[add(new THREE.Mesh(geo(c.b),mb),1),add(new THREE.Mesh(geo(c.r),mr),1)];if(c.u.I.length)c.m.push(add(new THREE.Mesh(geo(c.u),mu),1));const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(c.w,3));c.l=add(new THREE.LineSegments(g,ml));tri+=(c.b.I.length+c.r.I.length)/3;c.b=c.r=c.u=c.w=null;}
+ // Cannstatt hattı: hattın araziden yüksek kaldığı yerde istinat duvarı (arazi yüksekse toprağın içinde kalır). ANNAHME: biçim
+ if(NETZ_.mauer){const A=mk();for(const q of NETZ_.mauer)for(let i=3;i<q.length;i+=3){const dx=q[i]-q[i-3],dy=q[i+1]-q[i-2],l=Math.hypot(dx,dy);if(l<.1)continue;const c=dx/l,d=dy/l;for(const s of [-2.5,2.5]){const at=(k,z)=>[q[k]-d*s,q[k+1]+c*s,q[k+2]+z],n=[-d*Math.sign(s),c*Math.sign(s),0],a=i-3,b=i;s<0?quad(A,at(b,-6),at(a,-6),at(a,-.42),at(b,-.42),n):quad(A,at(a,-6),at(b,-6),at(b,-.42),at(a,-.42),n);}}
+  const m=add(new THREE.Mesh(geo(A),new THREE.MeshStandardMaterial({color:0x9a907f,emissive:0x2a2722,roughness:.95,side:THREE.DoubleSide})),1);m.name='rosenstein-mauer';}
  {const mz=new THREE.MeshStandardMaterial({map:kies(),vertexColors:true,roughness:1,metalness:0});for(const [k,M] of ZW){const [a,b]=k.split('_').map(Number),g=new THREE.BufferGeometry(),N=new Float32Array(M.P.length);for(let i=1;i<N.length;i+=3)N[i]=1;g.setAttribute('position',new THREE.Float32BufferAttribute(M.P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(M.C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(M.U,2));g.computeBoundingSphere();
    const c=cell((a+.5)*CS,(b+.5)*CS),m=add(new THREE.Mesh(g,mz),1);if(c.m)c.z=m;else c.m=[m,m],c.l=m,c.z=m;tri+=M.P.length/9;}ZW.clear();}
  // direk (kafes görünümlü dikme) + çapraz kafes kiriş

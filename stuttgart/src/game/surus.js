@@ -73,14 +73,14 @@ body.sur #sGos{display:block}body.touch.sur .sPed{display:block}body.sur #mZip{d
 body.cut #sBin,body.adm #sBin,body.kam #sBin,body.adm .sPed,body.kam .sPed{display:none!important}`;document.head.appendChild(st);
 const el=(t,id,c,x)=>{const e=document.createElement(t);e.id=id;e.className=c;e.textContent=x;document.body.appendChild(e);return e;};
 const bB=el('button','sBin','tb','Araba çağır'),bG=el('button','sGaz','tb sPed','Gaz'),bF=el('button','sFren','tb sPed','Fren'),ipu=el('div','sIpu','',''),gos=el('div','sGos','','0 ');gos.appendChild(Object.assign(document.createElement('small'),{textContent:'km/h'}));ipu.setAttribute('role','status');
-const eylem=()=>{if(S.ici)S.cik();else if(!S.bin())S.cagir();};bB.addEventListener('click',()=>{eylem();bB.blur();});
+S.haber=haber;const eylem=()=>{if(window.ZUG&&!S.ici&&ZUG.tus())return;if(S.ici)S.cik();else if(!S.bin())S.cagir();};bB.addEventListener('click',()=>{eylem();bB.blur();});
 for(const [b,f] of [[bG,v=>{gaz=v;}],[bF,v=>{fren=v;}]]){b.addEventListener('pointerdown',e=>{e.preventDefault();f(1);try{b.setPointerCapture(e.pointerId);}catch(_){}});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>f(0));}
 let hT=0;function haber(m){ipu.textContent=m;ipu.classList.add('ac');hT=performance.now()+3200;}
 function duyur(){document.body.classList.toggle('sur',S.ici);bB.textContent=S.ici?'İn':'Araba çağır';gaz=fren=0;if(S.ici&&!dok())haber('W gaz · S fren/geri · A D direksiyon · Boşluk el freni · F in');}
 const asansor=()=>typeof HBF_UG!=='undefined'&&HBF_UG.get&&HBF_UG.get();
-addEventListener('keydown',e=>{if(e.code!=='KeyF'||e.repeat||yaziyor()||film()||e.ctrlKey||e.metaKey||asansor()||document.getElementById('mpGiris'))return;if(S.ici)S.cik();else S.bin();});
+addEventListener('keydown',e=>{if(e.code!=='KeyF'||e.repeat||yaziyor()||film()||e.ctrlKey||e.metaKey||asansor()||document.getElementById('mpGiris'))return;if(window.ZUG&&!S.ici&&ZUG.tus())return;if(S.ici)S.cik();else S.bin();});
 {const r=document.querySelector('#admFast');if(r){const b=document.createElement('button');b.textContent='Araba çağır';b.addEventListener('click',()=>{if(S.ici)S.cik(true);S.cagir();__adm.show(false);});r.parentNode.appendChild(b);}}
 setInterval(()=>{const n=performance.now();if(S.ici){komsu=[...(window.ANA_TRAFIK?ANA_TRAFIK.cars:[]),...SL.cars.map(c=>Object.assign(SL.yer(c),{len:c.len}))].filter(c=>Math.hypot(c.x-P.x,c.y-P.y)<45);if(typeof MP!=='undefined')for(const p of MP.peers.values())if(p.o&&p.arac)komsu.push({x:p.x,y:p.y,len:4.6});}
- if(n>hT){let m='';if(!S.ici&&!MOD.kam&&!film()&&!document.getElementById('mpGiris')){const b=enYakin(3.2);if(dok())bB.textContent=b?'Bin':'Araba çağır';else if(b)m='F: arabaya bin';}ipu.textContent=m;ipu.classList.toggle('ac',!!m);}
+ if(n>hT){let m='';const zy=window.ZUG&&!S.ici?ZUG.yazi():null;if(zy){if(dok())bB.textContent=zy;else if(!ZUG.ici)m='F: trene bin';}else if(!S.ici&&!MOD.kam&&!film()&&!document.getElementById('mpGiris')){const b=enYakin(3.2);if(dok())bB.textContent=b?'Bin':'Araba çağır';else if(b)m='F: arabaya bin';}ipu.textContent=m;ipu.classList.toggle('ac',!!m);}
  if(S.araba&&!S.ici)S.isik(S.araba.g,false);},200);
 return S;})();
