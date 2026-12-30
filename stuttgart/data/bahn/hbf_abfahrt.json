@@ -1,0 +1,85 @@
+{
+ "quelle": "Eren, Video IMG_7793, 29.12.2026 23:23",
+ "hinweis": "bis 17.01. zwischen Stuttgart - Schorndorf - Aalen: Fahrplanänderungen und Haltausfälle mit Ersatzverkehr",
+ "zuege": [
+  {
+   "min": 4,
+   "zug": "MEX 16",
+   "ueber": "Bad Cannstatt - Esslingen (N) - Plochingen",
+   "ziel": "Geislingen(Steige)",
+   "gleis": "13"
+  },
+  {
+   "min": 6,
+   "zug": "RE 1",
+   "ueber": "Endersbach - Aalen Hbf - Ellwangen",
+   "ziel": "Crailsheim",
+   "gleis": "15"
+  },
+  {
+   "min": 15,
+   "zug": "RE 1",
+   "ueber": "Mühlacker - Pforzheim Hbf - KA-Durlach",
+   "ziel": "Karlsruhe Hbf",
+   "gleis": "9"
+  },
+  {
+   "min": 20,
+   "zug": "MEX 13",
+   "ueber": "Bad Cannstatt - Waiblingen - Schorndorf",
+   "ziel": "Aalen Hbf",
+   "gleis": "14"
+  },
+  {
+   "min": 23,
+   "zug": "MEX 18",
+   "ueber": "Bad Cannstatt - Esslingen (N) - Plochingen",
+   "ziel": "Tübingen Hbf",
+   "gleis": "16",
+   "a": 1
+  },
+  {
+   "min": 26,
+   "zug": "MEX 19",
+   "ueber": "Bad Cannstatt - Waiblingen - Winnenden",
+   "ziel": "Crailsheim",
+   "gleis": "13",
+   "a": 1
+  },
+  {
+   "min": 28,
+   "zug": "IC 2387",
+   "ueber": "Vaihingen - Böblingen - Herrenberg - Horb",
+   "ziel": "Rottweil",
+   "gleis": "2"
+  },
+  {
+   "min": 39,
+   "zug": "RE 5",
+   "ueber": "Esslingen (N) - Plochingen - Göppingen",
+   "ziel": "Ulm Hbf",
+   "gleis": "15"
+  },
+  {
+   "min": 42,
+   "zug": "MEX 16",
+   "ueber": "Bad Cannstatt - Esslingen (N) - Plochingen",
+   "ziel": "Geislingen(Steige)",
+   "gleis": "12"
+  },
+  {
+   "min": 45,
+   "zug": "MEX 18",
+   "ueber": "Ludwigsburg - Bietigheim - Lauffen(Neckar)",
+   "ziel": "Heilbronn Hbf",
+   "gleis": "8"
+  },
+  {
+   "min": 47,
+   "zug": "MEX 13",
+   "ueber": "Bad Cannstatt - Waiblingen - Schorndorf",
+   "ziel": "Aalen Hbf",
+   "gleis": "14"
+  }
+ ]
+}
