@@ -14,14 +14,16 @@
    "zug": "RE 1",
    "ueber": "Endersbach - Aalen Hbf - Ellwangen",
    "ziel": "Crailsheim",
-   "gleis": "15"
+   "gleis": "15",
+   "neu": 14
   },
   {
    "min": 15,
    "zug": "RE 1",
    "ueber": "Mühlacker - Pforzheim Hbf - KA-Durlach",
    "ziel": "Karlsruhe Hbf",
-   "gleis": "9"
+   "gleis": "9",
+   "neu": 23
   },
   {
    "min": 20,
