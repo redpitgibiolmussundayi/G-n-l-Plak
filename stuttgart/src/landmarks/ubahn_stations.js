@@ -460,7 +460,8 @@ const UBAHN_STATION=(function(){const _t0=performance.now();
  scene.onBeforeRender=function(r,s,cam){if(prev)prev.apply(this,arguments);
   if(typeof P==='undefined'||typeof hero==='undefined'||cam!==camera)return;
   const hz=hero.position.y,inside=isInside(P.x,P.y,hz);
-  for(const S of stations){const d=Math.hypot(P.x-S.c[0],P.y-S.c[1]);S.G.visible=S.vis?S.vis(inside,d,hz):(inside||d<S.r+60);}   // S.vis: optionale Sichtbarkeitsregel (hbf_untergrund.js)
+  const yolda=!inside&&(window.TUNEL&&TUNEL.ici||typeof CHARLOTTENPLATZ!=='undefined'&&CHARLOTTENPLATZ.tupte&&!!CHARLOTTENPLATZ.tupte(P.x,P.y,hz));   // araba tünelinde: istasyon duvarları yolu kesmesin
+  for(const S of stations){const d=Math.hypot(P.x-S.c[0],P.y-S.c[1]);S.G.visible=!yolda&&(S.vis?S.vis(inside,d,hz):(inside||d<S.r+60));}   // S.vis: optionale Sichtbarkeitsregel (hbf_untergrund.js)
   // yeraltı modu: gökyüzü + arazi mesh'i gizlenir (arazinin rampa çevresinde aşağı indirilmiş kısmı istasyon hacmine taşıyor; yeraltından görünmesin)
   if(inside!==under){under=inside;if(typeof skyDome!=='undefined'){if(inside){skyWas=skyDome.visible;skyDome.visible=false;}else skyDome.visible=skyWas;}
    for(const [k,o] of [['ground',typeof ground!=='undefined'?ground:null],['outer',typeof outer!=='undefined'?outer:null]]){if(!o)continue;   // arazi + harita dışı düzlem (−7.5 m; peron holünü keser)

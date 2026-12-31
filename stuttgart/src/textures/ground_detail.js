@@ -34,7 +34,7 @@ function applyGroundDetail(mat,opts){
     gdStone:{value:null},gdSeg:{value:null},gdGrass:{value:null},gdGravel:{value:null},gdAsph:{value:null},gdPlat:{value:null},
     gdMPlat:{value:new THREE.Vector3(...GD_MEAN.platten)},gdMSeg:{value:new THREE.Vector3(...GD_MEAN.segbogen)},
     gdCKiesG:{value:gdLinHex(GD_PARK.kiesGrau)},gdCKiesR:{value:gdLinHex(GD_PARK.kiesRosa)},gdCGras:{value:gdLinHex(GD_PARK.gras)},
-    gdCPlat:{value:gdLinHex(GD_PARK.platte)},gdCKlein:{value:gdLinHex('#6c6a66')},gdCBord:{value:gdLinHex(GD_PARK.bord)},
+    gdCPlat:{value:gdLinHex(GD_PARK.platte)},gdCKlein:{value:gdLinHex('#a29e97')},gdCBord:{value:gdLinHex(GD_PARK.bord)},
     gdMStone:{value:new THREE.Vector3(...GD_MEAN.pflaster)},gdMGrass:{value:new THREE.Vector3(...GD_MEAN.gras)},
     gdMGravel:{value:new THREE.Vector3(...GD_MEAN.kies)},gdMAsph:{value:new THREE.Vector3(...GD_MEAN.asphalt)},
   };
@@ -137,7 +137,7 @@ if(gdReady>0.5&&gdStrength>0.001){
         }else if(segD>0.001){   // Kleiner Schlossplatz: koyu küp taş Segmentbogen (karo 30° döndürülmüş); kenarda düz plakla harmanlı
           vec2 q=mat2(0.866,0.5,-0.5,0.866)*wp/${GD_TILE.segbogen.toFixed(1)};
           vec3 sp=gdLin(texture2D(gdSeg,q));
-          vec3 sgc=tone*mix(vec3(1.0),sp/gdMSeg,hf);
+          vec3 sgc=mix(tone,vec3(0.36,0.345,0.32),0.7)*mix(vec3(1.0),sp/gdMSeg,hf);   // DOP20'de açık gri; koyu ton asfalt gibi duruyordu
           vec2 p=wp/${GD_TILE.pflaster.toFixed(1)};
           vec3 s=gdLin(texture2D(gdStone,p));
           vec3 pl=mix(tone,gdMStone*(lt/dot(gdMStone,vec3(0.2126,0.7152,0.0722))),0.25)*0.9*mix(vec3(1.0),s/gdMStone,hf);

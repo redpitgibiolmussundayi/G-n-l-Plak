@@ -50,6 +50,7 @@ M.kamera=function(v){if(film()||M.don&&!M.kam)return;v=v===undefined?!M.kam:v;if
   if(u<=g+.3&&hazir(P.x,P.y)&&!inBld(P.x,P.y)&&kapali0(P.x,P.y)){bosYer(P.x,P.y);u=groundH(P.x,P.y);}
   hero.position.set(P.x,u,-P.y);M.taban=null;M.z=M.son=u;M.vz=0;M.yer=false;M.cati=false;if(!M.fps)birak();else hero.visible=false;}
  duyur();};
+M.egim=v=>{bak=v;};
 M.isinla=function(x,y,z,dx,dy){M.z=null;M.cati=false;M.yer=true;if(!M.kam)return false;const h=z!=null?z:hAt(x,y);M.kp.set(x,h+(z!=null?2:26),-y);if(dx||dy)camYaw=Math.atan2(dy,dx)+Math.PI;bak=z!=null?0:-.35;return true;};
 M.bakis=bakis;M.bosYer=bosYer;M.sifir=()=>{M.z=null;M.cati=false;M.yer=true;};
 M.don3=(a,dt,v)=>{if(Math.abs(v)<.5)return;let d=(a-camYaw)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;camYaw+=d*Math.min(1,dt*6);bak+=(-.06-bak)*Math.min(1,dt*3);};   // arabada bakış yola döner

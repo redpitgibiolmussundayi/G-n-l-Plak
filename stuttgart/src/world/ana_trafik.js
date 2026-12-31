@@ -7,7 +7,7 @@ const {CAR_BODY,CAR_TYPES,roadMat,lightMat,pickCol,lightPos}=SL.kit,SET=window._
 const ZONES=[[-60,280,-360,-40],[-210,260,440,720]],inZone=(x,y)=>ZONES.some(z=>x>z[0]&&x<z[1]&&y>z[2]&&y<z[3]);
 const T={cars:[]};window.ANA_TRAFIK=T;const W=[],NODE=new Map(),touch=()=>typeof TOUCH!=='undefined'&&TOUCH.on;
 const RK={motorway:6,trunk:6,primary:5,secondary:4,tertiary:2.5,unclassified:1};
-fetch('data/roads.json').then(r=>r.json()).then(j=>{for(let ri=0;ri<j.ways.length;ri++){const w=j.ways[ri];if(w.f===1&&!(window.TUNEL&&TUNEL.var(ri)))continue;const p=w.p,X=[],Yy=[],S=[0];let L=0;for(let i=0;i<p.length;i+=2){X.push(p[i]);Yy.push(p[i+1]);if(i){L+=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]);S.push(L);}}
+fetch('data/roads.json').then(r=>r.json()).then(j=>{for(let ri=0;ri<j.ways.length;ri++){const w=j.ways[ri];if(w.f===1&&!(window.TUNEL&&TUNEL.var(ri))||window.TUNEL_EK&&TUNEL_EK.trafiksiz.includes(ri))continue;const p=w.p,X=[],Yy=[],S=[0];let L=0;for(let i=0;i<p.length;i+=2){X.push(p[i]);Yy.push(p[i+1]);if(i){L+=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]);S.push(L);}}
   if(L<1)continue;const k=w.k.split('_')[0];const e={X,Y:Yy,S,L,l:w.l,b:w.b,ow:w.o,lw:w.lw,sh:w.s,v:Math.min(w.v,60)/3.6*.92,f:w.f,ri,a:w.a,z:w.z,rk:RK[k]||1,bb:[Math.min(...X),Math.max(...X),Math.min(...Yy),Math.max(...Yy)]};W.push(e);
   const add=(n,d)=>{let l=NODE.get(n);if(!l)NODE.set(n,l=[]);l.push([e,d]);};add(w.a,1);if(w.b>0)add(w.z,-1);}T.ready=true;}).catch(e=>console.warn('roads.json',e));
 const MES={},root=new THREE.Group();root.name='ana-trafik';scene.add(root);

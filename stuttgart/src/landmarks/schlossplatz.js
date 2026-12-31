@@ -976,7 +976,7 @@ const LANDMARKS={colliders:[],hidden:[],stats:{}};
     else Gl.quad(F.P(uc-0.8,-Dh+0.02,gz+1.2),F.P(uc+0.8,-Dh+0.02,gz+1.2),F.P(uc+0.8,-Dh+0.02,gz+4.6),F.P(uc-0.8,-Dh+0.02,gz+4.6),[0x20272b,0x20272b,0x4d5a62,0x4d5a62],F.O(0,1,0));}
    // "KUNSTGEBÄUDE" yazı bandı yerine koyu şerit (yazının gerçek yeri bilinmiyor → yalnız sade friz)
   }
-  A.mesh(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,map:jointTex(2.4,1.2,3,2,'#f7f3ea','rgba(110,95,70,.5)',3)}));
+  A.mesh(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide,map:jointTex(2.4,1.2,3,2,'#f7f3ea','rgba(110,95,70,.5)',3)}));   // iki yüz: LoD2 duvar sarımı karışık
   Rf.mesh(MAT.roof);Gl.mesh(MAT.glass,false,true);
   // altın geyik (üst kubbe tepesinde): gövde, boyun, baş, bacaklar, boynuzlar — kaba siluet
   {let ap=[DC[0],DC[1],-1e9];for(const f of b.r)for(let k=0;k<f.length;k+=3)if(f[k+2]+b.z>ap[2])ap=[f[k],f[k+1],f[k+2]+b.z];
@@ -1632,6 +1632,9 @@ const CHARLOTTENPLATZ={
  const inB14=(u,d)=>{if(d>dNW(u)||d<B.dSE)return false;if(u>arcU(d))return false;return d>=B.div0?u>=B.uNW0:u>=B.uSE0;};
  C.acik=(x,y)=>{const [u,d]=FB.L(x,y);return inB14(u,d);};   // B14 açık çukuru (yollar.js burada çizmez)
  const inB14T=(u,d)=>inB14(u,d)||(u<=B.uIn&&d>=B.dSE&&d<=B.dNW&&u>=arcU(d)-0.1);
+ // B14 tüpünün içi (oyuncu/araç/kamera): z = ayağın kotu. Dönüş: null | {z: yol kotu, dolu: duvar mı}
+ C.tupte=(x,y,z)=>{const [u,d]=FB.L(x,y);if(d<B.dSE-.6||d>B.dNW+.6||u>B.uIn+.4||u<arcU(Math.max(B.dSE,Math.min(B.dNW,d)))-9)return null;const f=(d<(B.div0+B.div1)/2?seF:nwF)(u);if(z>f+4||z<f-2.5)return null;
+  let dolu=d<B.dSE+.5||d>B.dNW-.5||d>B.div0-.45&&d<B.div1+.45;if(u>B.uIn-.9){const m=d<(B.div0+B.div1)/2?(B.dSE+B.div0)/2:(B.div1+B.dNW)/2;if(!window.TUNEL_EK||Math.abs(d-m)>4.4)dolu=true;}return {z:f,dolu};};
  const seR=u=>seF(u)+0.04*Math.max(0,Math.min(1,(-70-u)/10));
 
  /* ---------- Stadtbahn rampası ---------- */
@@ -1669,6 +1672,8 @@ const CHARLOTTENPLATZ={
   lower([20,182,-390,-198],(x,y)=>{const [u,d]=FB.L(x,y);if(u<B.uNW0||!near(inB14T,u,d,3.2))return null;const uu=Math.max(B.uNW0,Math.min(u,B.uIn));return Math.min(nwF(uu),seF(uu))-0.9;});
   lower([150,320,-370,-245],(x,y)=>{const [u,d]=FS.L(x,y);if(!near(inSBT,u,d,3.2))return null;return sbFloor(Math.max(-30,Math.min(u,SB.u1)))-0.9;});
   lower([80,115,-210,-158],(x,y)=>{const [s,d]=FR.L(x,y);if(!near(inRP,s,d,3.2))return null;return rpFloor(Math.max(RP.s0,Math.min(s,RP.s1)))-0.9;});
+  // elle yapılmış tüpün sonu: indirilmiş arazi hücreleri yeni tüpün (src/world/tuneller.js) içine sarkmasın
+  if(window.TUNEL_EK&&ground.userData.delik){const m=Math.floor;for(let u=96.5;u<107;u+=.7)for(let d=B.dSE-4.5;d<B.dNW+4.5;d+=.7){const w=FB.W(u,d);ground.userData.delik.add(m((Y1-w[1])/DYg)*(TX-1)+m((w[0]-X0)/DXg));}}
   ga.needsUpdate=true;ground.geometry.computeVertexNormals();C.stats.loweredVerts=n;}
 
  /* ---------- prosedürel dokular (kavşak asfaltı: yönsüz, Planie asfaltıyla aynı dil) ---------- */
@@ -1891,7 +1896,9 @@ const CHARLOTTENPLATZ={
    for(let u=arcU((d0+d1)/2)+0.6;u<B.uIn-1;u+=1.75)for(const dd of [d0+1.2,d1-1.2]){const cz=fl(u)+CH,a=u,b=u+1.5;
     MI.quad(P(a,dd-0.17,cz-0.1),P(b,dd-0.17,cz-0.1),P(b,dd-0.17,cz),P(a,dd-0.17,cz),0.06,null,F.O(0,-1,0));MI.quad(P(a,dd+0.17,cz-0.1),P(b,dd+0.17,cz-0.1),P(b,dd+0.17,cz),P(a,dd+0.17,cz),0.06,null,F.O(0,1,0));
     LP.quad(P(a+0.04,dd-0.13,cz-0.102),P(b-0.04,dd-0.13,cz-0.102),P(b-0.04,dd+0.13,cz-0.102),P(a+0.04,dd+0.13,cz-0.102),[1.0,0.74,0.38],null,[0,-1,0]);}
-   const ze=fl(B.uIn);BK.quad(P(B.uIn,d0,ze-0.5),P(B.uIn,d1,ze-0.5),P(B.uIn,d1,ze+CH+0.5),P(B.uIn,d0,ze+CH+0.5),[0.012,0.012,0.006,0.006],null,F.O(-1,0,0));};
+   const ze=fl(B.uIn);if(window.TUNEL_EK){const m=(d0+d1)/2,hw=4.8,l=.42;   // devamı src/world/tuneller.js: dar tüpe geçiş alnı
+     for(const [a,b,h0,h1] of [[d0,m-hw,-.1,CH],[m+hw,d1,-.1,CH],[m-hw,m+hw,4.68,CH]])CI.quad(P(B.uIn,a,ze+h0),P(B.uIn,b,ze+h0),P(B.uIn,b,ze+h1),P(B.uIn,a,ze+h1),l,[[a/6,h0/6],[b/6,h0/6],[b/6,h1/6],[a/6,h1/6]],F.O(-1,0,0));}
+   else BK.quad(P(B.uIn,d0,ze-0.5),P(B.uIn,d1,ze-0.5),P(B.uIn,d1,ze+CH+0.5),P(B.uIn,d0,ze+CH+0.5),[0.012,0.012,0.006,0.006],null,F.O(-1,0,0));};
   tube(B.dSE,B.div0,seF,true,true);tube(B.div1,B.dNW,nwF,true,true);
   // tünel içinde yan duvarlar yay ile duvar uçları arası (u 29…arc) zaten açık duvarlar; yay ucuna kadar devam
   /* PORTAL: yay boyunca alın duvarı (tavandan güverteye), üstte başlık + korkuluk; alt kenar pahlı */
@@ -1927,7 +1934,7 @@ const CHARLOTTENPLATZ={
   C._lids.push({F,step:2,u0:B.uNW0,u1:ARC[ARC.length-1][1]+0.5,d0:u=>dNW(u),d1:u=>dNW(u)+6,zf:(u,d,h)=>Math.max(h,rNT(Math.min(u,30)))+0.02});
   C._lids.push({F,step:2,u0:B.uSE0-1,u1:ARC[0][1]+0.5,d0:()=>B.dSE-6,d1:()=>B.dSE,zf:(u,d,h)=>Math.max(h,rST(Math.min(u,30)))+0.02});
   C._lids.push({F,u0:29,u1:52,d0:()=>B.dSE-6,d1:()=>B.dNW+6,clip:(u,d)=>u>=arcU(Math.max(B.dSE,Math.min(B.dNW,d)))-0.05,zf:(u,d,h)=>Math.max(h,deckT(d))+0.02,step:1});
-  C._lids.push({F,u0:52,u1:B.uIn+3.6,d0:()=>B.dSE-3.6,d1:()=>B.dNW+3.6,zf:(u,d,h)=>h+0.02,step:2});   // tüpün üstü (zemin tüp boyunca indirildi)
+  C._lids.push({F,u0:52,u1:B.uIn+(window.TUNEL_EK?10:3.6),d0:()=>B.dSE-(window.TUNEL_EK?7:3.6),d1:()=>B.dNW+(window.TUNEL_EK?7:3.6),zf:(u,d,h)=>h+0.02,step:2});   // tüpün üstü (zemin tüp boyunca indirildi)
   // GD yolu yüzeye çıktığı yerde (u<−80) yol ile KB çukuru arası: ayırıcı üst şeridi
  }
 

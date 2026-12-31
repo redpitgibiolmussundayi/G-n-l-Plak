@@ -11,6 +11,9 @@ const TG=new Map();for(const t of M.trees){const k=Math.floor(t[0]/8)+','+Math.f
 function blocked(x,y){const r=0.35;if(x<X0+2||x>X1-2||y<Y0+2||y>Y1-2){if(typeof extBlockedOut!=='function'||extBlockedOut(x,y))return true;}   // çekirdek dışı: ext harita (src/engine/ext_world.js) sınırı + chunk yüklü mü
  // U-Bahn istasyonları (ubahn_stations.js): içerideyse kendi duvar/kenar kuralları; yeraltındaysa yüzey binaları/ağaçlar atlanır
  const zN=(typeof hero!=='undefined')?hero.position.y:null;
+ if(window.ECKENSEE&&ECKENSEE.ici(x,y))return true;
+ if(zN!==null&&window.SANTIYE&&SANTIYE.blocked(x,y,zN))return true;
+ if(zN!==null&&typeof CHARLOTTENPLATZ!=='undefined'&&CHARLOTTENPLATZ.tupte){const t=CHARLOTTENPLATZ.tupte(x,y,zN);if(t)return t.dolu;}
  if(zN!==null&&window.TUNEL){const t=TUNEL.blocked(x,y,zN);if(t!==null)return t;}   // araba tünelleri (src/world/tuneller.js)
  // Hbf kancaları (src/landmarks/hbf_halle.js): salon kapı eşiği + Fernwanderweg/üst peronlar
  if(typeof HBF_HALLE!=='undefined'){const h=HBF_HALLE.blocked(x,y,zN);if(h!==null)return h;}
@@ -50,6 +53,7 @@ function ubGroundH(x,y){if(typeof UBAHN_OPENINGS==='undefined')return null;
  return null;}
 function groundH(x,y){
  if(typeof hero!=='undefined'){const hz=hero.position.y;
+  if(typeof CHARLOTTENPLATZ!=='undefined'&&CHARLOTTENPLATZ.tupte){const t=CHARLOTTENPLATZ.tupte(x,y,hz);if(t)return t.z;}
   if(window.TUNEL){const t=TUNEL.floorH(x,y,hz);if(t!==null)return t;}
   if(typeof HBF_HALLE!=='undefined'){const h=HBF_HALLE.floorH(x,y,hz);if(h!==null)return h;}
   if(typeof HBF_GLEISE!=='undefined'){const g=HBF_GLEISE.floorH(x,y,hz);if(g!==null)return g;}

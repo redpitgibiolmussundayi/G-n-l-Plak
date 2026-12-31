@@ -45,12 +45,12 @@ const HIZ=(function(){
  function initLod(){
   const g=ground.geometry,z=g.attributes.position.array,H=(i,j)=>z[(j*TX+i)*3+2],nx=Math.ceil((TX-1)/TS),ny=Math.ceil((TY-1)/TS),tiles=[];
   if(!g.userData.rayIndex)g.userData.rayIndex=g.index.array;
-  for(let b=0;b<ny;b++)for(let a=0;a<nx;a++){const i0=a*TS,j0=b*TS,w=Math.min(TS,TX-1-i0),h=Math.min(TS,TY-1-j0),err={1:0};
-   for(const s of STEPS){if(w%s||h%s){err[s]=Infinity;continue;}let e=0;
+  for(let b=0;b<ny;b++)for(let a=0;a<nx;a++){const i0=a*TS,j0=b*TS,w=Math.min(TS,TX-1-i0),h=Math.min(TS,TY-1-j0),err={1:0},DL=ground.userData.delik;let delikli=false;if(DL)for(const q of DL){const i=q%(TX-1),j=q/(TX-1)|0;if(i>=i0&&i<i0+w&&j>=j0&&j<j0+h){delikli=true;break;}}
+   for(const s of STEPS){if(delikli||w%s||h%s){err[s]=Infinity;continue;}let e=0;
     for(let j=0;j<=h;j++)for(let i=0;i<=w;i++){const ci=Math.min(w-s,i-i%s),cj=Math.min(h-s,j-j%s),u=(i-ci)/s,v=(j-cj)/s,A=H(i0+ci,j0+cj),B=H(i0+ci+s,j0+cj),C=H(i0+ci,j0+cj+s),D=H(i0+ci+s,j0+cj+s);
      const q=u+v<=1?A+(B-A)*u+(C-A)*v:D+(C-D)*(1-u)+(B-D)*(1-v);const f=Math.abs(q-H(i0+i,j0+j));if(f>e)e=f;}
     err[s]=e;}
-   tiles.push({i0,j0,w,h,err,s:1,cx:X0+(i0+w/2)/(TX-1)*(X1-X0),cz:-(Y1-(j0+h/2)/(TY-1)*(Y1-Y0)),r:Math.hypot(w/(TX-1)*(X1-X0),h/(TY-1)*(Y1-Y0))/2});}
+   tiles.push({i0,j0,w,h,err,delikli,s:1,cx:X0+(i0+w/2)/(TX-1)*(X1-X0),cz:-(Y1-(j0+h/2)/(TY-1)*(Y1-Y0)),r:Math.hypot(w/(TX-1)*(X1-X0),h/(TY-1)*(Y1-Y0))/2});}
   T={nx,ny,tiles,ver:g.attributes.position.version,buf:new THREE.BufferAttribute(new Uint32Array(g.userData.rayIndex.length),1)};
   T.buf.setUsage(THREE.DynamicDrawUsage);g.setIndex(T.buf);}
  function updateLod(){
@@ -64,7 +64,7 @@ const HIZ=(function(){
   for(let b=0;b<T.ny;b++)for(let a=0;a<T.nx;a++){const t=T.tiles[b*T.nx+a],s=t.s,W=t.w,Hh=t.h,l=Math.max(s,at(a-1,b)),r=Math.max(s,at(a+1,b)),u=Math.max(s,at(a,b-1)),dn=Math.max(s,at(a,b+1));
    // kenar köşesini daha seyrek komşunun ızgarasına oturt; karo sonunu aşma
    const sn=(v,k,m)=>v===m?m:v-v%k,V=(i,j)=>{if(i===0)j=sn(j,l,Hh);else if(i===W)j=sn(j,r,Hh);if(j===0)i=sn(i,u,W);else if(j===Hh)i=sn(i,dn,W);return (t.j0+j)*TX+t.i0+i;};
-   for(let j=0;j<Hh;j+=s)for(let i=0;i<W;i+=s){const A=V(i,j),B=V(i,j+s),C=V(i+s,j+s),D=V(i+s,j);
+   for(let j=0;j<Hh;j+=s)for(let i=0;i<W;i+=s){if(t.delikli&&ground.userData.delik.has((t.j0+j)*(TX-1)+t.i0+i))continue;const A=V(i,j),B=V(i,j+s),C=V(i+s,j+s),D=V(i+s,j);
     if(A!==B&&B!==D&&A!==D){out[n++]=A;out[n++]=B;out[n++]=D;}if(B!==C&&C!==D&&B!==D){out[n++]=B;out[n++]=C;out[n++]=D;}}}
   g.setDrawRange(0,n);T.buf.updateRange.offset=0;T.buf.updateRange.count=n;T.buf.needsUpdate=true;api.groundTris=n/3;}
 

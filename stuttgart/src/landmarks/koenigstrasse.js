@@ -189,7 +189,7 @@ function church(){const F=frame(1,13.5),A=sec(310),g=gz(310),top=(D.front.find(f
 K.floorH=function(x,y){if(!GA)return null;const [s,q]=K.SQ(x,y);if(s>STEP.s0&&s<STEP.s1&&q>STEP.q1&&q<STEP.q0+.4){const d=(STEP.q0-STEP.q1)/STEP.n;return gz(310)+Math.min(STEP.n,Math.floor((q-STEP.q1)/d)+1)*STEP.h;}if(((s>14&&s<362)||(s>590&&s<1062))&&Math.abs(q)<11)return hAt(x,y)+SLAB;return null;};
 
 /* zemin: cepheden cepheye taş plak örtüsü */
-function ground(){const m=new THREE.MeshLambertMaterial({map:TX_PAVE(),polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});
+function ground(){const m=new THREE.MeshLambertMaterial({map:TX_PAVE(),color:new THREE.Color(1.42,1.42,1.42),polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});
  const inOp=(x,y)=>{if(typeof UBAHN_OPENINGS==='undefined')return false;for(const O of UBAHN_OPENINGS){const dx=x-O.cx,dy=y-O.cy,c=Math.cos(O.rot),s=Math.sin(O.rot);if(Math.abs(dx*c+dy*s)<O.l/2+1.4&&Math.abs(-dx*s+dy*c)<O.w/2+1.2)return true;}return false;};
  for(const R of D.ground){const P=[],N=[],U=[],I=[];R.forEach((r,i)=>{for(let k=0;k<13;k++){const q=r[1]+(r[2]-r[1])*k/12,w=K.W(r[0],q);P.push(w[0],r[3+k]+SLAB,-w[1]);N.push(0,1,0);U.push(q/7.2,r[0]/7.2);}});
   for(let i=0;i<R.length-1;i++)for(let k=0;k<12;k++){const a=i*13+k,b=a+1,c=a+13,d=c+1,mx=(P[a*3]+P[d*3])/2,my=-(P[a*3+2]+P[d*3+2])/2;if(inOp(mx,my))continue;I.push(a,c,b,b,c,d);}

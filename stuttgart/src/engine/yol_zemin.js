@@ -4,20 +4,31 @@
 (function(){
 'use strict';
 const PR=window.YOL_PROFIL;if(!PR||/[?&](noyolzemin|noyol)\b/.test(location.search))return;
-const YZ=window.YOL_ZEMIN={},CS=32,G=new Map();
+const YZ=window.YOL_ZEMIN={},CS=32,G=new Map(),EK=window.TUNEL_EK||null;
+// elle düzeltilmiş tüneller (data/tunel_ek.js) otomatik profilin yerine geçer
+if(EK){const TI=window.YOL_TUNEL,no=new Map(PR.map((o,i)=>[o[3],i]));for(const e of EK.yol){const o=[e.f,Math.round(e.hw*20),Math.round(e.s*100),e.ri];let x=0,y=0,z=0;for(let i=0;i<e.p.length;i+=3){const X=Math.round(e.p[i]*10),Y=Math.round(e.p[i+1]*10),Z=Math.round(e.p[i+2]*100);o.push(X-x,Y-y,Z-z,0);x=X;y=Y;z=Z;}
+  if(no.has(e.ri))PR[no.get(e.ri)]=o;else PR.push(o);if(e.f===1)TI.yol[e.ri]={i:-e.ri,n:e.ad,l:e.l,b:0,o:1,lw:e.lw,c:-e.ri,a:0,z:0};}
+ TI.agiz.push(...EK.agiz);}
 // elle modellenmiş alanlar kendi kotlarını kullanır: Planie/Charlottenplatz, Hbf önü, Cannstatt merkezi
+const SERBEST=[[176,290,-112,-25]];   // Charlottenplatz kuzey rampaları: koruma dışında
 const KORU=[[-75,285,-444,-30],[-215,265,435,725],[2280,2800,2620,3180]];
-const koru=(x,y)=>{let k=1;for(const b of KORU){const d=Math.max(b[0]-x,x-b[1],b[2]-y,y-b[3]);if(d<20)k=Math.min(k,Math.max(0,d/20));}return k;};
+const koru=(x,y)=>{if(EK)for(const b of SERBEST)if(x>b[0]&&x<b[1]&&y>b[2]&&y<b[3])return 1;let k=1;for(const b of KORU){const d=Math.max(b[0]-x,x-b[1],b[2]-y,y-b[3]);if(d<20)k=Math.min(k,Math.max(0,d/20));}return k;};
 YZ.yollar=PR.map(o=>{const n=(o.length-4)/4,r={f:o[0],hw:o[1]/20,s:o[2]/100,ri:o[3],n,X:new Float32Array(n),Y:new Float32Array(n),Z:new Float32Array(n),K:new Float32Array(n),S:new Float32Array(n)};let x=0,y=0,z=0,k=0;
  for(let i=0;i<n;i++){const q=4+i*4;x+=o[q];y+=o[q+1];z+=o[q+2];k+=o[q+3];r.X[i]=x/10;r.Y[i]=y/10;r.Z[i]=z/100;r.K[i]=k/1000;if(i)r.S[i]=r.S[i-1]+Math.hypot(r.X[i]-r.X[i-1],r.Y[i]-r.Y[i-1]);}return r;});
+if(EK)for(const e of EK.kot){const r=YZ.yollar.find(q=>q.ri===e.ri),T=e.z;for(let i=0;i<r.n;i++){const s=r.S[i];if(s>T[T.length-1][0]+.5)break;let k=1;while(k<T.length-1&&T[k][0]<s)k++;const a=T[k-1],b=T[k],t=Math.min(1,(s-a[0])/(b[0]-a[0]));r.Z[i]=a[1]+(b[1]-a[1])*t;}}
 YZ.yollar.forEach((r,w)=>{if(r.f===3)return;const m=r.hw+Math.abs(r.s)+7;for(let i=1;i<r.n;i++){for(let gx=Math.floor((Math.min(r.X[i],r.X[i-1])-m)/CS);gx<=Math.floor((Math.max(r.X[i],r.X[i-1])+m)/CS);gx++)for(let gy=Math.floor((Math.min(r.Y[i],r.Y[i-1])-m)/CS);gy<=Math.floor((Math.max(r.Y[i],r.Y[i-1])+m)/CS);gy++){const k=gx+','+gy;let l=G.get(k);if(!l)G.set(k,l=[]);l.push(w,i);}}});
 // tünel rampaları: ağızdan geriye 110 m'ye kadar yüzey yolu istasyonları, bağlı yollara da geçer (istinat duvarı tuneller.js'te)
 YZ.rampa=[];{const RM=110,ES=.6;for(const a of (window.YOL_TUNEL||{}).agiz||[]){const Q=[[a[0],a[1],0]],gor=new Map();
  while(Q.length){const [x,y,d0]=Q.shift();for(const r of YZ.yollar){if(r.f!==0)continue;const n=r.n-1,b=Math.hypot(r.X[0]-x,r.Y[0]-y)<ES,e=Math.hypot(r.X[n]-x,r.Y[n]-y)<ES;if(!b&&!e||(gor.get(r)??1e9)<=d0)continue;gor.set(r,d0);r.R=r.R||new Uint8Array(r.n);
   for(let i=0;i<r.n;i++)if(d0+(b?r.S[i]:r.S[n]-r.S[i])<RM)r.R[i]=1;if(!YZ.rampa.some(q=>q.r===r))YZ.rampa.push({r,x:a[0],y:a[1],ri:a[6]});const d=d0+r.S[n];if(d<RM)Q.push(b?[r.X[n],r.Y[n],d]:[r.X[0],r.Y[0],d]);}}}}
+if(EK)for(const r of YZ.yollar)if(EK.rampa.includes(r.ri)){r.R=new Uint8Array(r.n).fill(1);if(!YZ.rampa.some(q=>q.r===r)){const m=r.n>>1;YZ.rampa.push({r,x:r.X[m],y:r.Y[m],ri:r.ri});}}
+// eski çukurların dolgusu
+const DOL=(EK?EK.dolgu:[]).map(d=>({...d,b:[Math.min(...d.p.map(p=>p[0])),Math.max(...d.p.map(p=>p[0])),Math.min(...d.p.map(p=>p[1])),Math.max(...d.p.map(p=>p[1]))]}));
+const ici=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c;};
 const sm=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x);};
 // h: Float32Array nx*ny, sol üst (x0,y1), hücre dx,dy
 YZ.oy=function(h,nx,ny,x0,y1,dx,dy){const A=new Float32Array(nx*ny),B=new Float32Array(nx*ny),C=new Float32Array(nx*ny),done=new Set();
+ for(const d of DOL){if(d.b[1]<x0||d.b[0]>x0+dx*nx||d.b[2]>y1||d.b[3]<y1-dy*ny)continue;for(let R=Math.max(0,Math.floor((y1-d.b[3])/dy));R<=Math.min(ny-1,(y1-d.b[2])/dy);R++)for(let c=Math.max(0,Math.floor((d.b[0]-x0)/dx));c<=Math.min(nx-1,(d.b[1]-x0)/dx);c++){const x=x0+c*dx,y=y1-R*dy,o=R*nx+c;if(ici(d.p,x,y))h[o]=Math.max(h[o],d.z[0]+d.z[1]*(y-d.z[2]));}}
  for(let gx=Math.floor(x0/CS);gx<=Math.floor((x0+dx*nx)/CS);gx++)for(let gy=Math.floor((y1-dy*ny)/CS);gy<=Math.floor(y1/CS);gy++){const l=G.get(gx+','+gy);if(!l)continue;
   for(let q=0;q<l.length;q+=2){const id=l[q]*4096+l[q+1];if(done.has(id))continue;done.add(id);const r=YZ.yollar[l[q]],i=l[q+1],ax=r.X[i-1],ay=r.Y[i-1],ex=r.X[i]-ax,ey=r.Y[i]-ay,L=Math.hypot(ex,ey);if(L<.05)continue;const ux=ex/L,uy=ey/L,m=r.hw+Math.abs(r.s)+6;
    const c0=Math.max(0,Math.ceil((Math.min(ax,ax+ex)-m-x0)/dx)),c1=Math.min(nx-1,Math.floor((Math.max(ax,ax+ex)+m-x0)/dx)),r0=Math.max(0,Math.ceil((y1-Math.max(ay,ay+ey)-m)/dy)),r1=Math.min(ny-1,Math.floor((y1-Math.min(ay,ay+ey)+m)/dy));

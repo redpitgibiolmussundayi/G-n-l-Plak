@@ -166,7 +166,7 @@ const UMG={tris:0,hidden:[],built:[],mesh:{}};
    // dış yön: duvar ortasının dışına 0.35 m sondala
    let mx=0,my=0;for(const p of pts){mx+=p.x;my+=p.y;}mx/=pts.length;my/=pts.length;
    const inSelf=solidOf(bi,mx+nx*0.35,my+ny*0.35);
-   if(inSelf){nx=-nx;ny=-ny;}
+   if(inSelf&&!solidOf(bi,mx-nx*0.35,my-ny*0.35)){nx=-nx;ny=-ny;}   // iki yan da binanın içindeyse (geri çekilmiş üst kat) LoD2 sarımı doğrudur
    const F0=Fr([0,0],nx,ny);
    // u,z koordinatları
    let umin=1e9,umax=-1e9,zmin=1e9,zmax=-1e9;const U=pts.map(p=>{const u=p.x*F0.tx+p.y*F0.ty;umin=Math.min(umin,u);umax=Math.max(umax,u);zmin=Math.min(zmin,p.z);zmax=Math.max(zmax,p.z);return u;});
