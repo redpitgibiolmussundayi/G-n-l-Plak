@@ -431,7 +431,7 @@ const LBBW=(function(){
   let acc=0;const up=EXT_WORLD.update;
   EXT_WORLD.update=function(dt){up.apply(this,arguments);if(!window.__settings||!__settings.ext||typeof P==='undefined')return;
    acc+=dt||.016;if(S.ready&&acc<.25)return;acc=0;const c=EXT_WORLD.chunks.get('3_1');if(!c||!c.h)return;
-   if(!S.ready&&!S.failed&&Math.hypot(P.x,P.y-860)<900){try{build();}catch(e){S.failed=true;console.error('LBBW',e);}}
+   if(!S.ready&&!S.failed&&Math.hypot(P.x,P.y-860)<900&&TEL.izin('LBBW',330,0,860)){try{build();}catch(e){S.failed=true;console.error('LBBW',e);}}
    if(S.ready&&c.wm&&c.d&&c.has&&c.has.bld&&!c.wm.userData.lbbwHid){try{hideIn(c);}catch(e){console.warn('lbbw gizleme',e);c.wm.userData.lbbwHid=true;}}};
   const rm=EXT_WORLD.rayMeshes;
   EXT_WORLD.rayMeshes=function(x,y,rad){const out=rm.apply(this,arguments);if(PROXY&&Math.hypot(x,y-860)<rad+90)out.push(PROXY);return out;};}

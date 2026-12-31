@@ -73,5 +73,5 @@ function bauen(){const D=O.D,PT=D.kot.peron,SO=D.kot.ray,ZB=D.kot.yatak-.1,R=THR
  // uzakta çizilmez
  const sicht=()=>{const [u,v]=O.uv(camera.position.x,-camera.position.z),d=Math.hypot(Math.max(0,-u,u-450),Math.max(0,-8-v,v-148));O.meshes.forEach((m,i)=>m.visible=d<(i>2?160:650));};sicht();setInterval(sicht,400);
  console.info('Hbf oben: 8 peron, 16 tampon ·',Math.round(O.tris),'üçgen');}
-const say=setInterval(()=>{if(!O.ready||typeof HBF==='undefined'||!HBF.ready)return;clearInterval(say);if(O.D)try{bauen();}catch(e){console.error('Hbf oben',e);}},250);
+const say=setInterval(()=>{if(!O.ready||typeof HBF==='undefined'||!HBF.ready||!TEL.izin('Hbf üst',330))return;clearInterval(say);if(O.D)try{bauen();}catch(e){console.error('Hbf oben',e);}},250);
 })();

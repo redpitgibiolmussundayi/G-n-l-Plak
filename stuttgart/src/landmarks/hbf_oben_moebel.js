@@ -109,5 +109,5 @@ function bauen(){const D=O.D,M=D.moebel,PT=D.kot.peron,N=S.yer2(),yuz=O.yuz,rnd=
  const sicht=()=>{const [u,v]=O.uv(camera.position.x,-camera.position.z),d=Math.hypot(Math.max(0,-8-u,u-450),Math.max(0,-6-v,v-150)),n=NT();for(const k in X)X[k].visible=d<(k==='kabin'||k==='glas'?320:110);
   zeit();mD.emissiveIntensity=.38*n;mG.emissiveIntensity=1.15*n;mU.emissiveIntensity=.05+.75*n;};sicht();setInterval(sicht,500);
  S.ready=true;console.info('Hbf Eşya:',Object.entries(S.zahl).map(([k,v])=>k+' '+v).join(' · '),'· kaydırılan',N.kaydi,'en çok',N.max,'m');}
-const say=setInterval(()=>{if(!O.ready||!HBF_SALON.ready||typeof HBF_DACH==='undefined'||!HBF_DACH.ready)return;clearInterval(say);if(O.D&&O.D.moebel)try{bauen();}catch(e){console.error('Hbf Eşya',e);}},300);
+const say=setInterval(()=>{if(!O.ready||!HBF_SALON.ready||typeof HBF_DACH==='undefined'||!HBF_DACH.ready||!TEL.izin('Hbf eşya',330))return;clearInterval(say);if(O.D&&O.D.moebel)try{bauen();}catch(e){console.error('Hbf Eşya',e);}},300);
 })();

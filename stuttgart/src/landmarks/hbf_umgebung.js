@@ -433,7 +433,7 @@ EXT_WORLD.update=function(dt){_upd.apply(this,arguments);
  const C=EXT_WORLD.chunks.get(CHUNK);
  if(!C)return;
  if(!built){
-  if(!gen){if(C.d&&C.h&&C.wm&&C.has&&C.has.bld&&P&&Math.hypot(P.x+60,P.y-570)<1400){startT=performance.now();gen=job(C);}}
+  if(!gen){if(C.d&&C.h&&C.wm&&C.has&&C.has.bld&&P&&Math.hypot(P.x+60,P.y-570)<1400&&TEL.izin('Hbf çevresi',330,-60,570)){startT=performance.now();gen=job(C);}}
   if(gen){const t0=performance.now();let r;do{r=gen.next();}while(!r.done&&performance.now()-t0<6);if(r.done)gen=null;}}
  acc+=dt||.016;
  if(built&&acc>.2){acc=0;if(C.wm&&C.rm&&C.d&&C.has&&C.has.bld&&!C.wm.userData.hbfuHid){try{const idx=findIdx(C);hideIn(C,idx);for(const i of idx)if(!HBFU.hidden.some(h=>h.index===i))HBFU.hidden.push({chunk:C.id,index:i,name:C.d.buildings[i].n});}catch(e){console.warn('hbf_umgebung gizleme',e);C.wm.userData.hbfuHid=C.rm.userData.hbfuHid=true;}}}};

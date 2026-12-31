@@ -757,10 +757,10 @@ EXT_WORLD.update=function(dt){_upd.apply(this,arguments);
  if(!window.__settings||!__settings.ext)return;
  acc+=dt||0.016;
  // 1) LoD2 gizleme (yeni kurulan chunk meshleri)
- if(acc>0.2||!built){const ch=EXT_WORLD.chunks;for(const id of TARGET_CH){const C=ch.get(id);if(C&&C.wm&&C.rm&&C.d&&C.has&&C.has.bld&&!C.wm.userData.hbfHid){try{hideIn(C);}catch(e){console.warn('hbf gizleme hatası',e);C.wm.userData.hbfHid=C.rm.userData.hbfHid=true;}}}if(acc>0.2)acc=0;}
+ if((acc>0.2||!built)&&(!TEL.on||stepI>0||built)){const ch=EXT_WORLD.chunks;for(const id of TARGET_CH){const C=ch.get(id);if(C&&C.wm&&C.rm&&C.d&&C.has&&C.has.bld&&!C.wm.userData.hbfHid){try{hideIn(C);}catch(e){console.warn('hbf gizleme hatası',e);C.wm.userData.hbfHid=C.rm.userData.hbfHid=true;}}}if(acc>0.2)acc=0;}
  // 2) kurulum: gerekli chunk arazileri hazır olunca, kare başına bir adım
  if(!built){const ch=EXT_WORLD.chunks;let ok=true;for(const id of NEED){const C=ch.get(id);if(!C||!C.h){ok=false;break;}}if(typeof HBF_OBEN!=='undefined'&&!HBF_OBEN.ready)ok=false;
-  if(ok&&(stepI>0||(P&&Math.hypot(P.x-60,P.y-640)<1500)))buildStep();}};
+  if(ok&&(stepI>0||(P&&Math.hypot(P.x-60,P.y-640)<1500&&TEL.izin('Hbf',340)))&&TEL.adim())buildStep();}};
 // kamera çarpışması: gizlenen binaların vekil meshleri
 const _rm=EXT_WORLD.rayMeshes;
 EXT_WORLD.rayMeshes=function(x,y,rad){const out=_rm.apply(this,arguments);if(Math.hypot(x-60,y-650)<rad+150)for(const id in PROXY)if(PROXY[id])out.push(PROXY[id]);return out;};

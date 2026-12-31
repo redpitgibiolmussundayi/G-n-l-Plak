@@ -126,5 +126,5 @@ function bauen(){
  const M=[S.mesh(ms,'hbf-oben-schilder'),B.mesh(mb,'hbf-oben-kioske',true),L.mesh(ml,'hbf-oben-linien')];
  setInterval(()=>{const [u,w]=hbfToLocal(camera.position.x,-camera.position.z),d=Math.hypot(Math.max(0,-125-u,u-75),Math.max(0,-195-w,w+165)),n=(typeof NIGHT!=='undefined'&&NIGHT.U&&NIGHT.U.uNight)?NIGHT.U.uNight.value:0;M[0].visible=M[2].visible=d<130;M[1].visible=d<400;ml.color.setScalar(.8-.38*n);ms.color.setScalar(.84-.14*n);},300);
  console.info('Hbf oben: tabelalar, kiosklar, çizgiler ·',Math.round((S.p.length+B.p.length+L.p.length)/9),'üçgen');}
-const say=setInterval(()=>{if(!bereit||typeof HBF_GLEISE==='undefined'||!HBF_GLEISE.ready||typeof HBF==='undefined'||!HBF.platforms)return;clearInterval(say);try{bauen();window.HBF_SCHILDER=true;}catch(e){console.error('Hbf tabelalar',e);}},300);
+const say=setInterval(()=>{if(!bereit||typeof HBF_GLEISE==='undefined'||!HBF_GLEISE.ready||typeof HBF==='undefined'||!HBF.platforms||!TEL.izin('Hbf tabela',330))return;clearInterval(say);try{bauen();window.HBF_SCHILDER=true;}catch(e){console.error('Hbf tabelalar',e);}},300);
 })();

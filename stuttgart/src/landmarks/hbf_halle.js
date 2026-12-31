@@ -316,7 +316,7 @@ const HBF_GLEISE=(function(){
   q.len=s;return q;}
 
  function build(){
-  if(S.ready||typeof HBF==='undefined'||!HBF.ready||!HBF.platforms)return;
+  if(S.ready||typeof HBF==='undefined'||!HBF.ready||!HBF.platforms||!TEL.izin('Hbf geçitleri',330))return;
   const PT=HBF.platforms[0].z,HZ=PT+0.02;
   TUN.forEach((o,ti)=>{const HW=o.hw,q=sample(o.R,HW,o.ro),N=q.length,len=q.len;if(o.rise)o.flat=len-o.rise;
    // kot: girişten perona düz rampa; arazi/Trog tavanı yüksekse üstünden geçer, eğim ≤ %6

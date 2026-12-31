@@ -573,7 +573,7 @@ const HBF_UG=(function(){const _t0=performance.now();
  const prev=scene.onBeforeRender;let fc=0;
  scene.onBeforeRender=function(r,s,cam){if(prev)prev.apply(this,arguments);if(cam!==camera||typeof P==='undefined')return;
   if(!S.ready&&!S.building){if((fc++%20)===0){const ch=(typeof EXT_WORLD!=='undefined'&&EXT_WORLD.chunks)?EXT_WORLD.chunks.get('3_2'):null;
-    if(ch&&ch.h&&Math.hypot(P.x-0,P.y-600)<420)build();}return;}
+    if(ch&&ch.h&&Math.hypot(P.x-0,P.y-600)<420&&TEL.izin('Hbf yeraltı',270,0,600))build();}return;}
   if(!S.ready)return;
   const ls=liftState();nearLift=ls;const key=ls?ls.L.id+ls.i:null;if(key!==toastedFor){toastedFor=key;if(ls&&typeof toast==='function')toast(ls.L.name,typeof TOUCH!=='undefined'&&TOUCH.on?'Kat değiştirmek için düğmeye dokun':'F tuşu: sonraki kat');}
   // Schachtnähe: Figur nach der Maske zeichnen (Stencil-Loch), sonst verschwindet sie unter dem Gelände

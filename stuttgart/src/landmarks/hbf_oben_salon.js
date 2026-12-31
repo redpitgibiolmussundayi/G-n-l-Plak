@@ -114,5 +114,5 @@ function bauen(){const D=O.D.salon,PT=O.D.kot.peron,N=S.yer(),yuz=O.yuz,UP=[0,0,
   for(const k in M)M[k].visible=d<(k==='ince'||k==='lamba'||k==='cubuk'?170:900);
   mC.emissiveIntensity=lerp(.34,.13,n);mL.emissiveIntensity=lerp(.35,1.35,n);mA.emissiveIntensity=.2*n;for(const o of gece){o.visible=n>.03&&d<300;o.material.opacity=.42*n;}};sicht();setInterval(sicht,300);
  S.ready=true;console.info('Hbf Salon:',N.peron.length,'çelik,',N.beton.length+N.bas.length,'beton kolon ·',Object.values(L).map(l=>l.length).join('/'),'instance');}
-const say=setInterval(()=>{if(!O.ready||!O.meshes)return;clearInterval(say);try{bauen();}catch(e){console.error('Hbf Salon',e);}},250);
+const say=setInterval(()=>{if(!O.ready||!O.meshes||!TEL.izin('Hbf salon',330))return;clearInterval(say);try{bauen();}catch(e){console.error('Hbf Salon',e);}},250);
 })();

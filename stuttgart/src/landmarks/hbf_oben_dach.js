@@ -95,5 +95,5 @@ function bauen(){const D=O.D,PT=D.kot.peron,N=S.yer(),yuz=O.yuz,rnd=O.rnd,R=THRE
   for(const k in M)M[k].visible=d<({ince:140,lamba:260,mast:260,gras:90,harf:120,kies:350})[k]||(!({ince:1,lamba:1,mast:1,gras:1,harf:1,kies:1})[k]&&d<900);
   mD.emissiveIntensity=.07+.18*n;mH.emissiveIntensity=.35*n;mL.emissiveIntensity=.2+1.2*n;mN.emissiveIntensity=1.5*n;for(const o of gece){o.visible=n>.03&&d<320;o.material.opacity=.42*n;}};sicht();setInterval(sicht,400);
  S.ready=true;console.info('Hbf Dach:',N.saeule.length,'kolon,',N.mast.length,'lamba direği,',N.tm.length,'T direk,',gras.length,'ot ·',Object.values(L).map(l=>l.length).join('/'),'instance');}
-const say=setInterval(()=>{if(!O.ready||!HBF_SALON.ready||(window.RAYLAR&&!RAYLAR.D))return;clearInterval(say);if(O.D&&O.D.dach)try{bauen();}catch(e){console.error('Hbf Dach',e);}},300);
+const say=setInterval(()=>{if(!O.ready||!HBF_SALON.ready||(window.RAYLAR&&!RAYLAR.D)||!TEL.izin('Hbf çatı',330))return;clearInterval(say);if(O.D&&O.D.dach)try{bauen();}catch(e){console.error('Hbf Dach',e);}},300);
 })();

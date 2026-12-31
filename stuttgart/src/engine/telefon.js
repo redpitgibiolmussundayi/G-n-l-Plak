@@ -5,20 +5,32 @@
 //  3) büyük sabit modellerin normal/uv/renk dizileri ekran kartına gidince bırakılır (konum kalır: kamera ışını kullanıyor)
 const TEL=(function(){
  const on=!/[?&]tam\b/.test(location.search)&&(matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0)||/[?&]touch=1/.test(location.search));
- const T={on,sayac:{resim:0,dizi:0,mb:0},tik(){}};if(!on)return T;
+ const T={on,sayac:{resim:0,dizi:0,mb:0},tik(){},izin(){return true;},adim(){return true;}};if(!on)return T;
+ /* Büyük yapılar sırayla kurulur: hepsi aynı anda başlayınca iOS sayfayı kapatıyordu.
+    izin(ad, uzaklık sınırı): oyuncu yakınsa ve son büyük işin üstünden 4 sn geçtiyse bir kez true döner. */
+ let sonIs=0,sonAdim=0;const IZ=[];T.iz=IZ;const not=a=>{IZ.push([Math.round(performance.now()/1000),a]);if(IZ.length>14)IZ.shift();T.yaz&&T.yaz();};T.not=not;
+ const hbfUz=()=>{const ax=60,ay=640,dx=360,dy=370,t=Math.max(0,Math.min(1,((P.x-ax)*dx+(P.y-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(P.x-ax-dx*t,P.y-ay-dy*t);};
+ T.izin=function(ad,r,x,y){if(typeof P==='undefined'||!T.basladi)return false;const n=performance.now();if(n-sonIs<4000)return false;if((x===undefined?hbfUz():Math.hypot(P.x-x,P.y-y))>r)return false;sonIs=n;not(ad);return true;};
+ T.adim=()=>{const n=performance.now();if(n-sonAdim<220)return false;sonAdim=n;sonIs=n;return true;};
  /* çökme takibi: sayfa görünürken haber vermeden kapandıysa (bellek) bir sonraki açılış bir kademe hafif olur ve aynı yerden başlar */
  const LS={al(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},koy(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
  const c0=LS.al('sow_acik'),e0=LS.al('sow_hafif')||{s:0,t:0},simdi=Date.now();let sev=simdi-e0.t<6*3600e3?e0.s:0,don=null;
- if(c0&&simdi-c0.t<15*60e3){sev=Math.min(2,sev+1);LS.koy('sow_hafif',{s:sev,t:simdi});if(isFinite(c0.x))don=c0;}T.sev=sev;
- const kayit=()=>{if(document.visibilityState!=='visible')return;const v={t:Date.now()};if(T.basladi){v.x=Math.round(P.x);v.y=Math.round(P.y);}else if(don){v.x=don.x;v.y=don.y;}LS.koy('sow_acik',v);},sil=()=>LS.koy('sow_acik',null);
+ if(c0&&simdi-c0.t<15*60e3){sev=Math.min(2,sev+1);LS.koy('sow_hafif',{s:sev,t:simdi});if(isFinite(c0.x))don=c0;T.son={tur:'sayfa kapandı',...c0};}{const y0=LS.al('sow_yer');if(y0&&simdi-y0.t<15*60e3)sev=Math.min(2,(y0.s||0)+1);}T.sev=sev;
+ const kayit=()=>{if(document.visibilityState!=='visible')return;const v={t:Date.now()};if(T.basladi){v.x=Math.round(P.x);v.y=Math.round(P.y);}else if(don){v.x=don.x;v.y=don.y;}v.iz=IZ;v.s=T.sev;if(typeof renderer!=='undefined'){const i=renderer.info;v.g=[i.render.frame,i.render.calls,i.render.triangles,i.programs?i.programs.length:0,i.memory.textures,i.memory.geometries];}LS.koy('sow_acik',v);},sil=()=>LS.koy('sow_acik',null);
+ T.yaz=()=>kayit();
  setInterval(kayit,5000);addEventListener('pagehide',sil);document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'?kayit():sil());
  kayit();
  window.__settings=Object.assign({aerialHi:0,drawDist:[380,280,220][sev],life:sev>1?0:1},window.__settings||{});if(sev>1)window.PANO_OFF=true;
  const MAX=sev?512:1024,DETAY=sev?256:512;
  // ekran kartı bağlantısı koparsa (iOS arka planda yapar) bırakılan kopyalar geri yüklenemez: sayfa aynı yerden yeniden açılır
- addEventListener('webglcontextlost',e=>{if(!e.target||e.target!==(typeof renderer!=='undefined'&&renderer.domElement))return;e.preventDefault();LS.koy('sow_yer',{t:Date.now(),x:Math.round(P.x),y:Math.round(P.y)});sil();const git=()=>{if(document.visibilityState==='visible')location.reload();};git();document.addEventListener('visibilitychange',git);},true);
- {const y=LS.al('sow_yer');LS.koy('sow_yer',null);if(y&&simdi-y.t<15*60e3)don=y;}
- T.donus=()=>{T.basladi=true;if(don&&window.__adm)try{__adm.tp(don.x,don.y,null);if(sev&&typeof toast==='function')toast('Hafif mod','Telefonun belleği yetmemiş, görüntüyü biraz azalttım.');}catch(e){}don=null;};
+ addEventListener('webglcontextlost',e=>{if(!e.target||e.target!==(typeof renderer!=='undefined'&&renderer.domElement))return;e.preventDefault();const gk=LS.al('sow_acik')||{};LS.koy('sow_yer',{iz:IZ,g:gk.g,s:sev,m:String(e.statusMessage||''),t:Date.now(),x:Math.round(P.x),y:Math.round(P.y)});sil();const git=()=>{if(document.visibilityState==='visible')location.reload();};git();document.addEventListener('visibilitychange',git);},true);
+ {const y=LS.al('sow_yer');LS.koy('sow_yer',null);if(y&&simdi-y.t<15*60e3){don=y;T.son={tur:'ekran kartı bağlantısı koptu',...y};LS.koy('sow_hafif',{s:Math.min(2,(y.s||0)+1),t:simdi});}}
+ /* kapanma raporu: gerçek telefonda ne olduğunu görmek için, kopyalanıp Eren'e/geliştiriciye gönderilir */
+ function rapor(){const o=T.son;if(!o)return;const y='Stuttgart Open World kapanma raporu\n'+o.tur+(o.m?' ('+o.m+')':'')+'\nyer '+o.x+','+o.y+' · hafiflik '+(o.s||0)+'\nkare/çizim/üçgen/shader/doku/model '+(o.g||[]).join(' / ')+'\n'+(o.iz||[]).map(i=>i[0]+' sn '+i[1]).join('\n')+'\n'+navigator.userAgent+' '+screen.width+'x'+screen.height+'@'+devicePixelRatio;
+  const d=document.createElement('div');d.style.cssText='position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(6px + env(safe-area-inset-top));z-index:95;background:#0d1220;color:#f3f4f8;border-radius:12px;padding:10px 12px;font:500 14px Barlow,system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #0009;white-space:nowrap';d.append('Oyun geçen sefer kapandı.');
+  const b=document.createElement('button');b.textContent='Raporu kopyala';b.style.cssText='background:#ffd02e;color:#0d1220;border:0;border-radius:8px;padding:9px 12px;font:600 14px Barlow,system-ui,sans-serif';b.onclick=()=>{const ok=()=>{b.textContent='Kopyalandı';setTimeout(()=>d.remove(),1500);};const el=()=>{const t=document.createElement('textarea');t.value=y;document.body.append(t);t.select();try{document.execCommand('copy');}catch(e){}t.remove();ok();};navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(y).then(ok,el):el();};
+  const k=document.createElement('button');k.textContent='✕';k.setAttribute('aria-label','Kapat');k.style.cssText='background:none;border:0;color:#a4aec7;font-size:17px;padding:8px';k.onclick=()=>d.remove();d.append(b,k);document.body.append(d);}
+ T.donus=()=>{T.basladi=true;not('oyun başladı');try{rapor();}catch(e){}if(don&&window.__adm)try{__adm.tp(don.x,don.y,null);if(sev&&typeof toast==='function')toast('Hafif mod','Telefonun belleği yetmemiş, görüntüyü biraz azalttım.');}catch(e){}don=null;};
  for(const C of [window.WebGL2RenderingContext,window.WebGLRenderingContext])if(C){const p=C.prototype,g=p.getParameter,b=p.bufferData,s=p.bufferSubData;
   p.getParameter=function(q){const v=g.call(this,q);return q===3379?Math.min(MAX,v):v;};
   p.bufferData=function(t,d){if(d&&typeof d==='object')GIT.add(d);return b.apply(this,arguments);};}

@@ -24,7 +24,7 @@ function build(cell){   // bir küme: arazi + binalar, karo başına indeks aral
  for(const id of cell.ids){const e=ENT.get(id),d=D[id];if(!d)continue;const b0=e.bounds,T=i16(d.t),N=16,v0=tp.length/3,s0=ti.length;
   for(let r=0;r<=N;r++)for(let c=0;c<=N;c++){const x=b0[0]+c*EC/N,y=b0[3]-r*EC/N;tp.push(x,T[r*(N+1)+c]/10,-y);tu.push((x-B[0])/(B[1]-B[0]),(y-B[2])/(B[3]-B[2]));}
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const a=v0+r*(N+1)+c;ti.push(a,a+N+1,a+1,a+1,a+N+1,a+N+2);}
-  const S=i16(d.b),pt={id,t0:s0,t1:ti.length,b0:bp.length/3,ends:[]};let q=0,k=0;
+  const S=TEL.on?new Int16Array(0):i16(d.b),pt={id,t0:s0,t1:ti.length,b0:bp.length/3,ends:[]};let q=0,k=0;
   while(q<S.length){let n=S[q];const g=n>100;if(g)n-=100;const z=S[q+1]/10-1.5,ev=S[q+1]/10+S[q+2]/10,top=S[q+1]/10+S[q+3]/10,c5=S[q+4]+32768,P=[];for(let i=0;i<n;i++)P.push([S[q+5+i*2]/10+b0[0],S[q+6+i*2]/10+b0[2]]);q+=5+n*2;k++;
    const rc=[(c5>>11)/31,(c5>>5&63)/63,(c5&31)/31],hs=Math.abs(Math.sin(P[0][0]*12.9+P[0][1]*7.3)*43758.5)%1,wl=.52+.24*hs,wc=[wl,wl*(.93+.03*hs),wl*(.80+.12*((hs*7)%1))];
    const tri=(a,b,c,nx,ny,nz,C)=>{for(const v of [a,b,c]){bp.push(v[0],v[2],-v[1]);bn.push(nx,ny,nz);bc.push(C[0],C[1],C[2]);}};
@@ -75,5 +75,5 @@ function turmIsik(nt){if(!api.isik)return;api.cam.emissive.setRGB(1,.66,.30);api
 let bi=0,ts=0;
 (function loop(){requestAnimationFrame(loop);const on=api.on&&!!__settings.ext&&!(typeof UBAHN_STATION!=='undefined'&&UBAHN_STATION.underground);root.visible=on;if(api.turm)api.turm.visible=!!__settings.ext;if(!on)return;
  const nt=(typeof NIGHT!=='undefined'&&NIGHT.U&&NIGHT.U.uNight)?NIGHT.U.uNight.value:0;api.U.value=nt;turmIsik(nt);
- if(bi<cells.length){build(cells[bi++]);ts=0;return;}const n=performance.now();if(n<ts)return;ts=n+400;for(const c of cells)sync(c);})();
+ if(bi<cells.length){if(TEL.on){const n=performance.now();if(n<ts)return;ts=n+500;build(cells[bi++]);return;}build(cells[bi++]);ts=0;return;}const n=performance.now();if(n<ts)return;ts=n+400;for(const c of cells)sync(c);})();
 return api;})();

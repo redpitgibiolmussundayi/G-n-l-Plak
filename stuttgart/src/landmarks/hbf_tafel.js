@@ -93,5 +93,5 @@ function anzeigen(D){
   const min=Math.floor((((typeof __settings!=='undefined'?__settings.time:12)%24+24)%24)*60);const L=[];for(let gl=1;gl<=16;gl++)L.push(naechste(gl,min));
   const s=JSON.stringify(L)+(document.fonts.check('600 20px HbfText')?1:0);if(s!==alt){alt=s;malen(L);}};
  up();setInterval(up,500);window.HBF_ANZEIGER={mesh,naechste};}
-const say=setInterval(()=>{if(!window.HBF_SCHILDER)return;clearInterval(say);fetch('data/bahn/hbf_abfahrt.json').then(r=>r.json()).then(D=>{anzeigen(D);bauen(D);}).catch(e=>console.error('Hbf kalkış tablosu',e));},400);
+const say=setInterval(()=>{if(!window.HBF_SCHILDER||!TEL.izin('Hbf tablo',330))return;clearInterval(say);fetch('data/bahn/hbf_abfahrt.json').then(r=>r.json()).then(D=>{anzeigen(D);bauen(D);}).catch(e=>console.error('Hbf kalkış tablosu',e));},400);
 })();

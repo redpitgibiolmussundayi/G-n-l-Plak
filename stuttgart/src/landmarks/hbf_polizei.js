@@ -78,5 +78,5 @@ function bauen(){
  const M=[[G,mb,'hbf-polizei'],[H,ms,'hbf-polizei-tabela']].map(([g,m,n])=>{g.computeBoundingSphere();const o=new THREE.Mesh(g,m);o.name=n;o.matrixAutoUpdate=false;scene.add(o);return o;});M[0].castShadow=M[0].receiveShadow=true;
  setInterval(()=>{const [u,w]=hbfToLocal(camera.position.x,-camera.position.z),d=Math.hypot(Math.max(0,39-u,u-62),Math.max(0,-242-w,w+178)),n=(typeof NIGHT!=='undefined'&&NIGHT.U&&NIGHT.U.uNight)?NIGHT.U.uNight.value:0;M[0].visible=d<350;M[1].visible=d<130;ms.color.setScalar(.84-.14*n);},400);
  window.HBF_POLIZEI={tris:(B.p.length+S.p.length)/9,zg,z0,ust};}
-const say=setInterval(()=>{if(!window.HBF_SCHILDER||!HBF_GLEISE.ready)return;clearInterval(say);try{bauen();}catch(e){console.error('Hbf polizei',e);}},300);
+const say=setInterval(()=>{if(!window.HBF_SCHILDER||!HBF_GLEISE.ready||!TEL.izin('Hbf polis',330))return;clearInterval(say);try{bauen();}catch(e){console.error('Hbf polizei',e);}},300);
 })();
