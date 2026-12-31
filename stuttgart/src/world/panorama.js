@@ -78,5 +78,5 @@ function turmIsik(nt){if(!api.isik)return;api.cam.emissive.setRGB(1,.66,.30);api
 let bi=0,ts=0;
 (function loop(){requestAnimationFrame(loop);const on=api.on&&!!__settings.ext&&!(typeof UBAHN_STATION!=='undefined'&&UBAHN_STATION.underground);root.visible=on;if(api.turm)api.turm.visible=!!__settings.ext;if(!on)return;
  const nt=(typeof NIGHT!=='undefined'&&NIGHT.U&&NIGHT.U.uNight)?NIGHT.U.uNight.value:0;api.U.value=nt;turmIsik(nt);
- if(bi<cells.length){if(TEL.on){const n=performance.now();if(n<ts)return;ts=n+350;const uz=c=>Math.hypot((c.b[0]+c.b[1])/2-P.x,(c.b[2]+c.b[3])/2-P.y);let e=bi;for(let i=bi;i<cells.length;i++)if(uz(cells[i])<uz(cells[e]))e=i;[cells[bi],cells[e]]=[cells[e],cells[bi]];build(cells[bi++]);for(let i=0;i<bi;i++)sync(cells[i]);return;}build(cells[bi++]);ts=0;return;}const n=performance.now();if(n<ts)return;ts=n+400;for(const c of cells)sync(c);})();
+ if(bi<cells.length){if(TEL.on){const n=performance.now();if(n<ts||typeof P==='undefined')return;ts=n+350;const uz=c=>Math.hypot((c.b[0]+c.b[1])/2-P.x,(c.b[2]+c.b[3])/2-P.y);let e=bi;for(let i=bi;i<cells.length;i++)if(uz(cells[i])<uz(cells[e]))e=i;[cells[bi],cells[e]]=[cells[e],cells[bi]];build(cells[bi++]);for(let i=0;i<bi;i++)sync(cells[i]);return;}build(cells[bi++]);ts=0;return;}const n=performance.now();if(n<ts)return;ts=n+400;for(const c of cells)sync(c);})();
 return api;})();
