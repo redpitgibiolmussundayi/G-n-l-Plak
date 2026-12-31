@@ -34,7 +34,7 @@ body.touch #mpPanel{left:calc(16px + env(safe-area-inset-left));bottom:auto;top:
 body.cut #mpPanel,body.adm #mpPanel{display:none}`;document.head.appendChild(st);
 
 /* ---------- giriş ekranı ---------- */
-const G=mk('div','mpGiris'),K=mk('div','mpKart','',G);mk('h2','','Stuttgart Open World',K);mk('div','','Kapalı Beta · Early Access',K).className='et';
+const G=mk('div','mpGiris'),K=mk('div','mpKart','',G);mk('h2','','Stuttgart Open World',K);mk('div','','Kapalı Beta · Early Access'+(window.SURUM?' · Sürüm '+SURUM:''),K).className='et';
 const lb=mk('label','','Oyundaki adın',K),inp=mk('input','mpIsim','',K);lb.htmlFor='mpIsim';inp.maxLength=16;inp.autocomplete='off';inp.value=store.get();
 const durum=mk('p','mpDurum','Bağlanıyor…',K);durum.setAttribute('role','status');
 mk('p','','Erken sürüm: eksikler ve hatalar var. Yayalar ve arabalar herkeste farklı görünür.',K);
@@ -44,7 +44,7 @@ const odaK=mk('div','mpOda','');K.insertBefore(odaK,bas);odaK.hidden=true;
 const oyn=mk('button','mpKur','Oda kur',odaK),kodS=mk('div','mpKodS','',odaK),kodI=mk('input','mpKod','',kodS),kat=mk('button','mpKatil','Katıl',kodS);
 oyn.className=kat.className='mpB';kodI.maxLength=12;kodI.placeholder='Oda kodu';kodI.setAttribute('aria-label','Oda kodu');kodI.autocomplete='off';kodI.autocapitalize='characters';
 const mesgul=v=>{for(const b of [oyn,kat,bas])b.disabled=v;};
-async function odaya(is,yazi){me.n=str(inp.value,16)||'Oyuncu';mesgul(true);durum.textContent=yazi;try{const o=await is();baglan(o);gir();panel.classList.add('liste');imza='';ciz();}catch(e){durum.textContent=(e&&e.message||'Bağlanılamadı')+'. Tekrar dene.';}mesgul(false);}
+async function odaya(is,yazi){me.n=str(inp.value,16)||'Oyuncu';mesgul(true);durum.textContent=yazi;try{const o=await is();baglan(o);gir();if(!TOUCH.on)panel.classList.add('liste');imza='';ciz();}catch(e){durum.textContent=(e&&e.message||'Bağlanılamadı')+'. Tekrar dene.';}mesgul(false);}
 oyn.addEventListener('click',()=>odaya(()=>ODA.kur().then(r=>{r.kuran=true;return r;}),'Oda kuruluyor…'));const katil=()=>odaya(()=>ODA.katil(kodI.value),'Odaya bağlanılıyor…');kat.addEventListener('click',katil);
 kodI.addEventListener('keydown',e=>{if(e.key==='Enter'){e.stopPropagation();katil();}});
 async function paylas(){if(!room||!room.kod)return;const url=ODA.link(room.kod),text='Stuttgart Open World odama gel! Oda kodu: '+room.kod;

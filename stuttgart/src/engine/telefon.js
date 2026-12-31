@@ -10,7 +10,9 @@ const TEL=(function(){
     izin(ad, uzaklık sınırı): oyuncu yakınsa ve son büyük işin üstünden 4 sn geçtiyse bir kez true döner. */
  let sonIs=0,sonAdim=0;const IZ=[];T.iz=IZ;const not=a=>{IZ.push([Math.round(performance.now()/1000),a]);if(IZ.length>14)IZ.shift();T.yaz&&T.yaz();};T.not=not;
  const hbfUz=()=>{const ax=60,ay=640,dx=360,dy=370,t=Math.max(0,Math.min(1,((P.x-ax)*dx+(P.y-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(P.x-ax-dx*t,P.y-ay-dy*t);};
- T.izin=function(ad,r,x,y){if(typeof P==='undefined'||!T.basladi)return false;const n=performance.now();if(n-sonIs<4000)return false;if((x===undefined?hbfUz():Math.hypot(P.x-x,P.y-y))>r)return false;sonIs=n;not(ad);return true;};
+ // içeride görülen parçalar: üstünden uçarken kurulmaz, yürürken de ancak iyice yaklaşınca
+ const IC=new Set(['Hbf salon','Hbf eşya','Hbf geçitleri','Hbf tabela','Hbf tablo','Hbf polis','Hbf yeraltı']);
+ T.izin=function(ad,r,x,y){if(typeof P==='undefined'||!T.basladi)return false;const n=performance.now();if(n-sonIs<4000)return false;if(IC.has(ad)){r=Math.min(r,220);if(typeof MOD!=='undefined'&&MOD.kam&&MOD.kp&&MOD.kp.y>hAt(P.x,P.y)-1)return false;}if((x===undefined?hbfUz():Math.hypot(P.x-x,P.y-y))>r)return false;sonIs=n;not(ad);return true;};
  T.adim=()=>{const n=performance.now();if(n-sonAdim<220)return false;sonAdim=n;sonIs=n;return true;};
  /* çökme takibi: sayfa görünürken haber vermeden kapandıysa (bellek) bir sonraki açılış bir kademe hafif olur ve aynı yerden başlar */
  const LS={al(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},koy(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};

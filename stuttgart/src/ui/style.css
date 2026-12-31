@@ -85,3 +85,5 @@ body.touch #mpPanel{left:calc(12px + env(safe-area-inset-left));top:calc(62px + 
 
 
 body.sur #hint,body.zug #hint{display:none}
+/* alçak telefon ekranı (Safari çubuğu açıkken): kamera düğmeleri mini haritanın soluna, zıplama düğmesine binmesin */
+@media(max-height:400px){body.touch #mKam{top:calc(10px + env(safe-area-inset-top));right:calc(140px + env(safe-area-inset-right))}body.touch #mGoz{top:calc(56px + env(safe-area-inset-top));right:calc(140px + env(safe-area-inset-right))}body.touch #gps{right:0;top:calc(100% + 5px)}body.touch #mpListe{width:220px}}
