@@ -2036,8 +2036,10 @@ const CHARLOTTENPLATZ={
   for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];const ha=SH(cx+a[0],cy+a[1]),hb=SH(cx+b[0],cy+b[1]);
    CO.quad([cx+a[0],ha,-(cy+a[1])],[cx+b[0],hb,-(cy+b[1])],[cx+b[0],h+0.9,-(cy+b[1])],[cx+a[0],h+0.9,-(cy+a[1])],[0.7,0.7,0.95,0.95],[[i,0.7],[i+1,0.7],[i+1,0.85],[i,0.85]],[(a[0]+b[0])/2,0,-(a[1]+b[1])/2]);}
   const tri=THREE.ShapeUtils.triangulateShape(pts.map(p=>new THREE.Vector2(p[0],p[1])),[]);
-  for(const t of tri)MO.quad([cx+pts[t[0]][0],h+0.9,-(cy+pts[t[0]][1])],[cx+pts[t[1]][0],h+0.9,-(cy+pts[t[1]][1])],[cx+pts[t[2]][0],h+0.9,-(cy+pts[t[2]][1])],[cx+pts[t[2]][0],h+0.9,-(cy+pts[t[2]][1])],0.28,null,UP);
-  for(let x=-5.2;x<=5.2;x+=0.6){const y0=-0.5-4.6*Math.sqrt(Math.max(0,1-(x/5.6)**2))+0.25;bx(MO,F,x-0.03,x+0.03,y0,4.15,h+0.9,h+0.93,0.5,{});}
+  // üstü açık beton çukur, iç duvar + eğimli taban + korkuluk (fotoğraf IMG_7864)
+  for(const t of tri)CO.quad(...[0,1,2,2].map(k=>{const q=pts[t[k]];return [cx+q[0],h+0.12+0.05*(q[0]+5.6),-(cy+q[1])];}),0.45,null,UP);
+  for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],s=.95;CO.quad([cx+a[0]*s,h+.05,-(cy+a[1]*s)],[cx+b[0]*s,h+.05,-(cy+b[1]*s)],[cx+b[0]*s,h+.9,-(cy+b[1]*s)],[cx+a[0]*s,h+.9,-(cy+a[1]*s)],0.5,null,[-(a[0]+b[0])/2,0,(a[1]+b[1])/2]);
+   CO.quad([cx+a[0],h+.9,-(cy+a[1])],[cx+b[0],h+.9,-(cy+b[1])],[cx+b[0]*s,h+.9,-(cy+b[1]*s)],[cx+a[0]*s,h+.9,-(cy+a[1]*s)],0.9,null,UP);railing([[cx+a[0]*.97,cy+a[1]*.97,h+.85],[cx+b[0]*.97,cy+b[1]*.97,h+.85]]);}
   LANDMARKS.lib.collider&&LANDMARKS.lib.collider(pts.map(p=>[cx+p[0],cy+p[1]]),h-0.2,h+0.95);}
 
  /* ---------- 9) SOKAK MOBİLYASI ---------- */
@@ -2122,49 +2124,7 @@ const CHARLOTTENPLATZ={
     - "Stuttgarter Stadtgeschichten" beton steli: kulübenin arkasında (fotoğraf). Yükseklik ~6 m VARSAYIM.
     - Mavi "sağdan geç" (Z 222) + kırmızı-beyaz yönlendirme babası: küçük çimli adanın batı ucunda (fotoğraf; tam yer EMİN DEĞİL).
     - "BUS" şerit yazısı: Konrad-Adenauer-Str. kuzeye giden sağ şerit (bordür yanı), fotoğraftaki gibi. */
- {const KF=mkFr(174,-206,64),KL=7.0,KD=4.4,KH=3.0,kz=SH(174,-206)+0.02;
-  const FRM=[0.42,0.44,0.45],GLW=new GB(),POS=new GB();
-  // çerçeve: köşe ve ara dikmeler, üst kuşak, çatı plağı (saçaklı), alt opak bant
-  for(const u of [-KL/2,-KL/6,KL/6,KL/2])for(const d of [-KD/2,KD/2])bx(MO,KF,u-0.06,u+0.06,d-0.06,d+0.06,kz,kz+KH,FRM,{});
-  for(const d of [-KD/2,0,KD/2])bx(MO,KF,-KL/2-0.06,-KL/2+0.06,d-0.06,d+0.06,kz,kz+KH,FRM,{});
-  bx(MO,KF,-KL/2-0.35,KL/2+0.35,-KD/2-0.35,KD/2+0.35,kz+KH,kz+KH+0.28,[0.55,0.56,0.57],{bottom:true});            // çatı
-  bx(MO,KF,-KL/2,KL/2,-KD/2,KD/2,kz+KH-0.35,kz+KH,0.3,{});                                                        // üst kuşak
-  for(const [u0,u1,d0,d1] of [[-KL/2,KL/2,-KD/2-0.02,-KD/2+0.02],[-KL/2,KL/2,KD/2-0.02,KD/2+0.02],[KL/2-0.02,KL/2+0.02,-KD/2,KD/2]])
-   bx(MO,KF,u0,u1,d0,d1,kz,kz+0.35,0.38,{});
-  // cam: üç yüz (merdiven ağzı batıda, −u ucu açık)
-  const P=KF.P;
-  GL.quad(P(-KL/2,-KD/2,kz+0.35),P(KL/2,-KD/2,kz+0.35),P(KL/2,-KD/2,kz+KH-0.35),P(-KL/2,-KD/2,kz+KH-0.35),[0.8,0.9,0.92],null,KF.O(0,-1,0));
-  GL.quad(P(-KL/2,KD/2,kz+0.35),P(KL/2,KD/2,kz+0.35),P(KL/2,KD/2,kz+KH-0.35),P(-KL/2,KD/2,kz+KH-0.35),[0.8,0.9,0.92],null,KF.O(0,1,0));
-  GL.quad(P(KL/2,-KD/2,kz+0.35),P(KL/2,KD/2,kz+0.35),P(KL/2,KD/2,kz+KH-0.35),P(KL/2,-KD/2,kz+KH-0.35),[0.8,0.9,0.92],null,KF.O(1,0,0));
-  // iç: koyu zemin + aşağı inen merdiven izlenimi + tavan ışık şeritleri (gece yanık)
-  for(let k=0;k<9;k++){const u0=-KL/2+0.6+k*0.62;bx(MO,KF,u0,u0+0.62,-KD/2+0.3,KD/2-0.3,kz-0.4-k*0.17,kz-0.25-k*0.17,0.22,{});}
-  bx(MO,KF,-KL/2+0.1,-KL/2+0.6,-KD/2+0.1,KD/2-0.1,kz-0.25,kz,0.25,{});
-  for(const d of [-1.2,0,1.2])LENS.geo(new THREE.BoxGeometry(KL-1.2,0.02,0.12),KF,0,d,kz+KH-0.37,()=>[1,0.93,0.8]);
-  STREET_LIGHTS.push({x:174,y:-206,h:kz+KH-0.4,type:'white'});
-  // bilet makinesi + ilan panoları (yol tarafında, kulübe boyunca)
-  const pcv=mkCv(512,128),px_=pcv.getContext('2d');const PC=['#d8282e','#f2f2ee','#1f5fa8','#f0c419','#2e2e2e'];
-  for(let i=0;i<4;i++){const x0=i*128;px_.fillStyle='#f4f4f0';px_.fillRect(x0,0,128,128);px_.fillStyle=PC[i];px_.fillRect(x0+10,10,108,70);px_.fillStyle=PC[(i+2)%5];px_.fillRect(x0+18,86,92,10);px_.fillRect(x0+18,102,60,8);
-   px_.fillStyle='#ffffff';px_.font='bold 22px Arial';px_.fillText(['SSB','Kultur','StadtPalais','Ticket'][i],x0+16,50);}
-  const ptex=toTex(pcv,false,false);
-  for(let k=0;k<5;k++){const u=-2.6+k*1.3,d=KD/2+1.1;const isT=k===2;   // +d = yol tarafı (BKB)
-   bx(MO,KF,u-0.45,u+0.45,d-0.22,d+0.22,kz,kz+(isT?1.75:2.0),isT?[0.85,0.62,0.05]:[0.78,0.78,0.76],{});
-   const v=k%4,zz0=kz+(isT?0.95:0.25),zz1=kz+(isT?1.6:1.9);
-   POS.quad(P(u+0.4,d+0.225,zz0),P(u-0.4,d+0.225,zz0),P(u-0.4,d+0.225,zz1),P(u+0.4,d+0.225,zz1),[1,1,1],[[v/4,0],[(v+1)/4,0],[(v+1)/4,1],[v/4,1]],KF.O(0,1,0));}
-  {const pm=new THREE.MeshStandardMaterial({map:ptex,vertexColors:true,roughness:0.5,emissive:0x000000,emissiveMap:ptex});if(typeof NIGHT!=='undefined')NIGHT.emissiveAtNight(pm,0xffffff,0.7,'night');POS.mesh(pm,false,true);}
-  // sarı U pilonu (kulübenin GD köşesi): sarı ışıklı gövde + tepede mavi U
-  {const u=KL/2+0.9,d=KD/2+0.6,w=KF.W(u,d),z=SH(w[0],w[1])+0.02;bx(MO,KF,u-0.18,u+0.18,d-0.12,d+0.12,z,z+3.0,0.3,{});
-   const yc=mkCv(64,256),yx=yc.getContext('2d');yx.fillStyle='#f6c400';yx.fillRect(0,0,64,256);yx.fillStyle='#1d1d1b';yx.font='bold 26px Arial';yx.save();yx.translate(40,240);yx.rotate(-Math.PI/2);yx.fillText('Charlottenplatz',0,0);yx.restore();
-   const ym=new THREE.MeshStandardMaterial({map:toTex(yc,false,false),emissive:0x000000,emissiveMap:toTex(yc,false,false),roughness:0.5});if(typeof NIGHT!=='undefined')NIGHT.emissiveAtNight(ym,0xffffff,1.0,'night');
-   const yg=new THREE.BoxGeometry(0.46,2.2,0.34);const m=new THREE.Mesh(yg,ym);const pp=KF.P(u,d,z+1.55);m.position.set(pp[0],pp[1],pp[2]);m.rotation.y=Math.atan2(KF.ty,KF.tx);scene.add(m);
-   const um=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.62,0.62),new THREE.MeshStandardMaterial({roughness:0.6,map:ubahnSignTex()}));const pu=KF.P(u,d,z+3.05);um.position.set(pu[0],pu[1],pu[2]);um.rotation.y=m.rotation.y;scene.add(um);
-   SP_COLLIDERS.push([w[0],w[1],0.3]);}
-  // StadtPalais steli: beton, dikey yazı
-  {const u=1.0,d=-KD/2-3.2,w=KF.W(u,d),z=SH(w[0],w[1])+0.02;bx(CO,KF,u-0.65,u+0.65,d-0.2,d+0.2,z-0.1,z+6.0,[0.78,0.77,0.74],{});
-   const sc=mkCv(96,512),sx=sc.getContext('2d');sx.fillStyle='#e9e7e1';sx.fillRect(0,0,96,512);sx.fillStyle='#1b1b1b';sx.fillRect(10,10,76,70);sx.fillStyle='#e9e7e1';sx.font='bold 40px Arial';sx.fillText('S',32,60);
-   sx.fillStyle='#1b1b1b';sx.font='bold 28px Arial';sx.save();sx.translate(58,495);sx.rotate(-Math.PI/2);sx.fillText('Stuttgarter',0,0);sx.translate(0,30);sx.fillText('Stadtgeschichten',0,0);sx.restore();
-   const sm=new THREE.MeshStandardMaterial({roughness:0.6,map:toTex(sc,false,false)});
-   for(const sg of [-1,1]){const g=new THREE.PlaneGeometry(1.1,5.4);const m=new THREE.Mesh(g,sm);const pp=KF.P(u,d+sg*0.205,z+3.0);m.position.set(pp[0],pp[1],pp[2]);m.rotation.y=-Math.atan2(KF.ty,KF.tx)+(sg>0?0:Math.PI)+Math.PI/2*0;
-    m.lookAt(pp[0]+KF.nx*sg,pp[1],pp[2]-KF.ny*sg);scene.add(m);}}
+ {   // cam kulübe ve ince stel kaldırıldı: oradaki yapı afiş kulesi (Eren'in fotoğrafları), src/landmarks/kulturmeile.js
   // mavi "sağdan geç" (Zeichen 222) + kırmızı-beyaz Leitbake (küçük çimli adanın batı ucu)
   {const x=151.2,y=-203.2,z=SH(x,y)+KERB,F=mkFr(x,y,200);pole(x,y,2.4,0.04);
    const bc=mkCv(64,256),bxx=bc.getContext('2d');bxx.fillStyle='#ffffff';bxx.fillRect(0,0,64,256);bxx.fillStyle='#d01f1f';for(let k=-2;k<8;k++){bxx.save();bxx.beginPath();bxx.moveTo(0,k*48);bxx.lineTo(64,k*48+40);bxx.lineTo(64,k*48+64);bxx.lineTo(0,k*48+24);bxx.closePath();bxx.fill();bxx.restore();}
@@ -2201,7 +2161,7 @@ const CHARLOTTENPLATZ={
      if(Q.some(q=>bad(q[0],q[1])))continue;let poly=Q;let ar=0;for(let j=0;j<4;j++){const p_=poly[j],q_=poly[(j+1)%4];ar+=p_[0]*q_[1]-q_[0]*p_[1];}if(ar<0)poly=poly.slice().reverse();
      drape(A,poly,[],(xx,yy)=>SH(xx,yy)+0.028,(xx,yy)=>{const rx=xx-a[0],ry=yy-a[1];return [(rx*tx+ry*ty)/2.0,(rx*nx+ry*ny)/2.0];},()=>[1,1,1]);nq++;}}
    A.mesh(mat,false,1,'sidewalk');C.stats.sidewalkQuads=nq;}
-  GLW.mesh(MC.glass,false,false);}
+ }
 
  /* ---------- 10) YÖN TABELALARI (sarı zemin, B14/B27 numara kutuları) — içerik EMİN DEĞİL ---------- */
  const SWc=768,SHc=226;

@@ -37,8 +37,17 @@ YZ.oy=function(h,nx,ny,x0,y1,dx,dy){const A=new Float32Array(nx*ny),B=new Float3
     const ram=r.R&&r.R[i]&&h[o]>z+1&&d<2.3;let a=ram?1:1-sm(1.5,5,d);if(ram);else if(r.f===1)a*=1-sm(.8,1.2,df);else if(d>0)a*=1-sm(.7,1.3,df);else if(z>h[o]+3)a=0;   // arazi yoldan yüksekse istinat duvarı/şev yola taşmış demektir: her zaman yol kotu
 if(a<=0)continue;
     const w=a*(1+6*Math.max(0,Math.min(3,-d+.5)));A[o]+=w*z;B[o]+=w;if(a>C[o])C[o]=a;}}}
- let n=0;for(let o=0;o<h.length;o++)if(C[o]>0){const c=o%nx,R=(o/nx)|0,k=koru(x0+c*dx,y1-R*dy);if(k<=0)continue;h[o]+=(A[o]/B[o]-h[o])*C[o]*k;n++;}return n;};
-YZ.oy(TH,TX,TY,X0,Y1,(X1-X0)/(TX-1),(Y1-Y0)/(TY-1));
+ let n=0;for(let o=0;o<h.length;o++)if(C[o]>0){const c=o%nx,R=(o/nx)|0,k=koru(x0+c*dx,y1-R*dy);if(k<=0)continue;h[o]+=(A[o]/B[o]-h[o])*C[o]*k;n++;}
+ // duvar arkası
+ {const S=3+1.5*dx,HH=(x,y)=>{const fx=Math.max(0,Math.min(nx-1.001,(x-x0)/dx)),fy=Math.max(0,Math.min(ny-1.001,(y1-y)/dy)),i=fx|0,j=fy|0,u=fx-i,v=fy-j,k=j*nx+i;return(h[k]*(1-u)+h[k+1]*u)*(1-v)+(h[k+nx]*(1-u)+h[k+nx+1]*u)*v;},Y=new Map();
+  for(const q of YZ.rampa){const r=q.r,m=r.hw+Math.abs(r.s)+S;for(let i=0;i<r.n;i++){if(!r.R[i]||r.X[i]<x0-m||r.X[i]>x0+dx*nx+m||r.Y[i]>y1+m||r.Y[i]<y1-dy*ny-m)continue;for(let R=Math.max(0,Math.ceil((y1-r.Y[i]-m)/dy));R<=Math.min(ny-1,(y1-r.Y[i]+m)/dy);R++)for(let c=Math.max(0,Math.ceil((r.X[i]-m-x0)/dx));c<=Math.min(nx-1,(r.X[i]+m-x0)/dx);c++){const o=R*nx+c;if(Y.has(o))continue;const t=YZ.sirt(x0+c*dx,y1-R*dy,HH,S);Y.set(o,t!==null&&h[o]<t-.12?t:null);}}}
+  for(const [o,t] of Y)if(t!==null)h[o]=t;}
+ return n;};
+
+/* istinat duvarının arkası: DGM ızgarası duvarı eğime çeviriyor (duvarla zemin arasında sivri çukur). Rampa kenarından S m'ye kadar zemin, S m dışarıdaki kota kaldırılır.
+   Dönüş: hedef kot ya da null. H: yükseklik okuyucu */
+YZ.sirt=function(x,y,H,S){let B=null;for(const q of YZ.rampa){if(Math.abs(x-q.x)>140||Math.abs(y-q.y)>140)continue;const r=q.r;for(let i=1;i<r.n;i++){if(!r.R[i]&&!r.R[i-1])continue;const ex=r.X[i]-r.X[i-1],ey=r.Y[i]-r.Y[i-1],L2=ex*ex+ey*ey;if(L2<1e-4)continue;const tt=((x-r.X[i-1])*ex+(y-r.Y[i-1])*ey)/L2;if(tt<-.12||tt>1.12)continue;const l=Math.sqrt(L2),v=((x-r.X[i-1])*ey-(y-r.Y[i-1])*ex)/l-r.s,d=Math.abs(v)-r.hw;if(d<1.95)return null;if(d>S||B&&d>=B.d)continue;B={d,ri:r.ri,sg:Math.sign(v),nx:ey/l,ny:-ex/l,z:r.Z[i-1]+(r.Z[i]-r.Z[i-1])*Math.max(0,Math.min(1,tt))};}}
+ if(!B||B.ri===9003&&B.sg>0)return null;const o=(S-B.d+.3)*B.sg,X=x+B.nx*o,Y=y+B.ny*o;if(YZ.rampaH(X,Y,1.5)!==null)return null;const t=H(X,Y);return t>B.z+.45&&t<B.z+14?t:null;};
 
 /* ---------- tünel ağızları ---------- */
 // gerçek kesit (data/tunel_stil.js): {hw: iç yarı genişlik, yh: araç yolu yarısı, h: yükseklik, …}
@@ -47,6 +56,7 @@ YZ.kesit=function(ri,hw){const m=((window.YOL_TUNEL||{}).yol||{})[ri],s=m&&STL.g
 const AG=YZ.agiz=((window.YOL_TUNEL||{}).agiz||[]).map(a=>{const r=YZ.yollar.find(q=>q.ri===a[6]);return{x:a[0]+a[3]*r.s*(a[7]?1:-1),y:a[1]-a[2]*r.s*(a[7]?1:-1),dx:a[2],dy:a[3],z:a[4],g:a[5],ri:a[6],bas:a[7],hw:YZ.kesit(a[6],r.hw).hw,lid:YZ.kesit(a[6],r.hw).h+.65};});
 // rampadaki yol kotu (şerit çizgileri için; kaba arazi ızgarası ağızda yukarı sıçrar). Rampada değilse null
 YZ.rampaH=function(x,y,ek=.3){for(const q of YZ.rampa){if(Math.abs(x-q.x)>120||Math.abs(y-q.y)>120)continue;const r=q.r;for(let i=1;i<r.n;i++){if(!r.R[i]&&!r.R[i-1])continue;const ex=r.X[i]-r.X[i-1],ey=r.Y[i]-r.Y[i-1],L2=ex*ex+ey*ey;if(L2<1e-4)continue;const t=((x-r.X[i-1])*ex+(y-r.Y[i-1])*ey)/L2;if(t<-.05||t>1.05)continue;const v=((x-r.X[i-1])*ey-(y-r.Y[i-1])*ex)/Math.sqrt(L2)-r.s;if(Math.abs(v)>r.hw+ek)continue;return r.Z[i-1]+(r.Z[i]-r.Z[i-1])*t+r.K[i]*v;}}return null;};
+YZ.oy(TH,TX,TY,X0,Y1,(X1-X0)/(TX-1),(Y1-Y0)/(TY-1));
 YZ.agizda=(x,y)=>AG.some(a=>{const X=x-a.x,Y=y-a.y,s=X*a.dx+Y*a.dy,v=X*a.dy-Y*a.dx;return s>-5&&s<16&&Math.abs(v)<a.hw+1.5;});
 // geom dizilerine ağız yamasını ekler: buildTerrain içinden çağrılır. Dönüş: {atla:Set(hücre), P,N,U,I}
 YZ.yama=function(b,step,ds,h,TXN){if(step>4)return null;const x0=b[0],y1=b[3],cs=step*ds,NC=Math.round((b[1]-x0)/cs),L=AG.filter(a=>a.x>x0-25&&a.x<b[1]+25&&a.y>b[2]-25&&a.y<y1+25);
@@ -54,13 +64,13 @@ YZ.yama=function(b,step,ds,h,TXN){if(step>4)return null;const x0=b[0],y1=b[3],cs
  for(const a of L){const R=a.hw+16,c0=Math.floor((a.x-R-x0)/cs),c1=Math.floor((a.x+R-x0)/cs),r0=Math.floor((y1-a.y-R)/cs),r1=Math.floor((y1-a.y+R)/cs);
   for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){if(!on(c,r))continue;const [s,v]=loc(a,x0+(c+.5)*cs,y1-(r+.5)*cs),m=cs*.71;if(s>-4-m&&s<8+m&&Math.abs(v)<a.hw+2+m)at.add(r*NC+c);}}
  // rampa boyunca da 1 m ızgara (yol kenarı şev yerine keskin)
- for(const q of YZ.rampa){const r=q.r;for(let i=0;i<r.n;i++){if(!r.R[i]||r.X[i]<x0-20||r.X[i]>b[1]+20||r.Y[i]<b[2]-20||r.Y[i]>y1+20)continue;const R=r.hw+4;for(let y=-R;y<=R;y+=cs/2)for(let x=-R;x<=R;x+=cs/2){if(x*x+y*y>R*R)continue;const c=Math.floor((r.X[i]+x-x0)/cs),w=Math.floor((y1-r.Y[i]-y)/cs);if(on(c,w))at.add(w*NC+c);}}}
+ for(const q of YZ.rampa){const r=q.r;for(let i=0;i<r.n;i++){if(!r.R[i]||r.X[i]<x0-20||r.X[i]>b[1]+20||r.Y[i]<b[2]-20||r.Y[i]>y1+20)continue;const R=r.hw+Math.abs(r.s)+5.5;for(let y=-R;y<=R;y+=cs/2)for(let x=-R;x<=R;x+=cs/2){if(x*x+y*y>R*R)continue;const c=Math.floor((r.X[i]+x-x0)/cs),w=Math.floor((y1-r.Y[i]-y)/cs);if(on(c,w))at.add(w*NC+c);}}}
  if(!at.size)return null;const K=Math.max(2,Math.round(cs/1.02)),P=[],N=[],U=[],I=[],w=b[1]-x0;
  const H=(x,y)=>{const fx=Math.max(0,Math.min(TXN-1.001,(x-x0)/ds)),fy=Math.max(0,Math.min(TXN-1.001,(y1-y)/ds)),i=fx|0,j=fy|0,u=fx-i,v=fy-j,k=j*TXN+i;return(h[k]*(1-u)+h[k+1]*u)*(1-v)+(h[k+TXN]*(1-u)+h[k+TXN+1]*u)*v;};
  for(const q of at){const c=q%NC,r=(q/NC)|0,b0=P.length/3,cl=[],cz=(i,j)=>H(x0+(c+i)*cs,y1-(r+j)*cs),z00=cz(0,0),z10=cz(1,0),z01=cz(0,1),z11=cz(1,1);
   for(let j=0;j<=K;j++)for(let i=0;i<=K;i++){const u=i/K,v=j/K,x=x0+(c+u)*cs,y=y1-(r+v)*cs;let z=H(x,y),k=0;
    if(i===0&&!at.has(q-1)||i===K&&!at.has(q+1)||j===0&&!at.has(q-NC)||j===K&&!at.has(q+NC))z=j===0||j===K?(j?z01+(z11-z01)*u:z00+(z10-z00)*u):(i?z10+(z11-z10)*v:z00+(z01-z00)*v);
-   {const rz=YZ.rampaH(x,y,1.5);if(rz!==null&&z>rz+.3)z=rz-.03;}   // istinat duvarının önünde arazi sivrilmesin
+   {const rz=YZ.rampaH(x,y,1.95);if(rz!==null&&z>rz+.3)z=rz-.03;else if(rz===null&&k===0){const t=YZ.sirt(x,y,H,3+1.5*ds);if(t!==null&&z<t-.05)z=t;}}   // istinat duvarının önünde arazi sivrilmesin
    for(const a of L){const [s,o]=loc(a,x,y);if(Math.abs(o)>a.hw+.5||s<-5||s>14)continue;if(s<0){z=Math.min(z,a.z+a.g*s-.05);k=1;}else{const zz=a.z+a.g*s+a.lid;if(z<zz)z=zz;k=2;}}
    P.push(x,z,-y);N.push(0,1,0);U.push((x-x0)/w,1-(y1-y)/w);cl.push(k);}
   const e=K+1;for(let j=0;j<K;j++)for(let i=0;i<K;i++){const a=j*e+i,t=[[a,a+e,a+1],[a+1,a+e,a+e+1]];for(const m of t){const k=m.map(o=>cl[o]);if(k.includes(1)&&k.includes(2))continue;I.push(b0+m[0],b0+m[1],b0+m[2]);}}}

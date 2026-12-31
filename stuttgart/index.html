@@ -31,17 +31,18 @@
   <div class="ui" id="load"><div><b>STUTTGART</b><span id="lmsg">Şehir kuruluyor…</span><div class="bar"><i id="lbar"></i></div></div></div>
   <div class="ui" id="err"></div>
 </div>
-<script>/* sürüm: tarayıcı eski dosyayla açılmasın */window.SURUM="31.12. 16:22";(function(){var V="4e4ea8c8",J={"data/yol.json":"4433cbec","data/cannstatt_neckar.json":"d0567ed0","data/panorama.json":"138ae334","data/wegweiser.json":"041ba3bf","data/eckensee.json":"17651556","data/tree_colors.json":"6dcd36ff","data/bridges.json":"a4394129","data/roads.json":"f0e6bf5a","data/roof_colors.json":"b584f5f5","data/marken.json":"2f8d7713","data/tabelalar.json":"d6250dba","data/serit.json":"ce036622","data/hbf_strasse.json":"712a2ce8","data/cannstatt.json":"691826b9","data/koenigstrasse.json":"189a1ed0","data/harita/yerler.json":"6fd369c7","data/harita/yol_agi.json":"1232fb7a","data/story/cutscenes/kapidan_cikis.json":"6520cdfe","data/transit/stops.json":"f751f425","data/transit/lines.json":"dea41d2e","data/bahn/gleise_netz.json":"e62d147a","data/bahn/gleise_hbf.json":"9d4da71f","data/bahn/hbf_abfahrt.json":"35fe724b","data/bahn/hbf_oben.json":"7a1b99ad"},f=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&J[u])u+="?v="+J[u];return f.call(this,u,o);};function bak(){f("surum.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){var k="yen_"+j.v;try{if(j.v===V||sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);}catch(e){return;}var u=new URL(location.href);u.searchParams.set("s",j.v);location.replace(u);}).catch(function(){});}bak();addEventListener("pageshow",function(e){if(e.persisted)bak();});})();</script>
+<script>/* sürüm: tarayıcı eski dosyayla açılmasın */window.SURUM="31.12. 17:23";(function(){var V="a088824d",J={"data/yol.json":"4433cbec","data/cannstatt_neckar.json":"d0567ed0","data/panorama.json":"138ae334","data/wegweiser.json":"041ba3bf","data/eckensee.json":"17651556","data/tree_colors.json":"6dcd36ff","data/bridges.json":"a4394129","data/roads.json":"f0e6bf5a","data/roof_colors.json":"b584f5f5","data/marken.json":"2f8d7713","data/tabelalar.json":"d6250dba","data/serit.json":"ce036622","data/hbf_strasse.json":"712a2ce8","data/cannstatt.json":"691826b9","data/koenigstrasse.json":"189a1ed0","data/harita/yerler.json":"6fd369c7","data/harita/yol_agi.json":"1232fb7a","data/story/cutscenes/kapidan_cikis.json":"6520cdfe","data/transit/stops.json":"f751f425","data/transit/lines.json":"dea41d2e","data/bahn/gleise_netz.json":"e62d147a","data/bahn/gleise_hbf.json":"9d4da71f","data/bahn/hbf_abfahrt.json":"35fe724b","data/bahn/hbf_oben.json":"7a1b99ad"},f=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&J[u])u+="?v="+J[u];return f.call(this,u,o);};function bak(){f("surum.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){var k="yen_"+j.v;try{if(j.v===V||sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);}catch(e){return;}var u=new URL(location.href);u.searchParams.set("s",j.v);location.replace(u);}).catch(function(){});}bak();addEventListener("pageshow",function(e){if(e.persisted)bak();});})();</script>
 <script src="lib/three.min.js?v=eb854986"></script>
 <script src="lib/GLTFLoader.js?v=34a424e0"></script>
 <script src="data/map.js?v=24f274bc"></script>
 <script src="data/map_ext.js?v=24e08028"></script>
+<script src="data/kulturmeile.js?v=025cb341"></script>
 <script src="src/engine/telefon.js?v=4d1e81b1"></script>
 <script src="src/engine/core.js?v=5e9ca6b3"></script>
 <script src="data/tunel_stil.js?v=f4a3e64a"></script>
 <script src="data/yol_profil.js?v=400ffbbb"></script>
-<script src="data/tunel_ek.js?v=a7a51dec"></script>
-<script src="src/engine/yol_zemin.js?v=7a2a3d1c"></script>
+<script src="data/tunel_ek.js?v=c77b0dc8"></script>
+<script src="src/engine/yol_zemin.js?v=c8ee7bb6"></script>
 <script src="src/world/raylar.js?v=f4702668"></script>
 <script src="src/engine/hizlandirma.js?v=81526fde"></script>
 <script src="src/engine/lighting.js?v=abd3e7bf"></script>
@@ -61,9 +62,10 @@
 <script src="src/world/koenig_on.js?v=54f47a57"></script>
 <script src="src/world/panorama.js?v=0f320dbb"></script>
 <script src="src/world/trees.js?v=d17a8708"></script>
-<script src="src/landmarks/schlossplatz.js?v=6dbbd1fd"></script>
+<script src="src/landmarks/schlossplatz.js?v=988819d0"></script>
 <script src="src/landmarks/ubahn_stations.js?v=d69bf0d5"></script>
-<script src="src/landmarks/umgebung.js?v=c3bf2761"></script>
+<script src="src/landmarks/umgebung.js?v=1a1f3573"></script>
+<script src="src/landmarks/kulturmeile.js?v=66df2d1b"></script>
 <script src="src/landmarks/hbf_oben.js?v=fa0137ef"></script>
 <script src="src/landmarks/hbf_oben_salon.js?v=81ded8f4"></script>
 <script src="src/landmarks/hbf_oben_moebel.js?v=700b9e9c"></script>
@@ -86,7 +88,7 @@
 <script src="src/landmarks/cannstatt_neckar.js?v=c02f9b7d"></script>
 <script src="src/animation/character.js?v=d386f62b"></script>
 <script src="src/game/player.js?v=40cca9ea"></script>
-<script src="src/game/collision.js?v=552ab776"></script>
+<script src="src/game/collision.js?v=81c2695a"></script>
 <script src="src/game/discovery.js?v=d036c261"></script>
 <script src="src/game/camera.js?v=d6e97c6d"></script>
 <script src="src/ui/minimap.js?v=641a8eb4"></script>
@@ -96,12 +98,12 @@
 <script src="data/transit/transit.js?v=bb99f82d"></script>
 <script src="src/world/araba_modelleri.js?v=bfda4e1f"></script>
 <script src="src/world/strassenleben.js?v=3c7a336d"></script>
-<script src="src/world/tuneller.js?v=a31c8a37"></script>
-<script src="src/world/santiye.js?v=d0d79613"></script>
+<script src="src/world/tuneller.js?v=b02fbd68"></script>
+<script src="src/world/santiye.js?v=d5b67e1f"></script>
 <script src="src/world/eckensee.js?v=3619d494"></script>
 <script src="src/world/tabela.js?v=6de28110"></script>
 <script src="src/world/wegweiser.js?v=263751e1"></script>
-<script src="src/world/ana_trafik.js?v=4c86306d"></script>
+<script src="src/world/ana_trafik.js?v=adf17756"></script>
 <script src="src/world/bahn_modelle.js?v=83088f56"></script>
 <script src="src/world/bahnverkehr.js?v=1bb01ca3"></script>
 <script src="src/world/fernbahn.js?v=84f3a918"></script>

@@ -392,6 +392,8 @@ const UMG={tris:0,hidden:[],built:[],mesh:{}};
  }
 
  /* ---------- 7) çalıştır ---------- */
+ UMG.gizle=hideLoD2;UMG.vekil=proxyCollider;   // kulturmeile.js de kullanır
+ if(window.KULTUR&&!/[?&]nokultur/.test(location.search))for(let k=SPEC.length-1;k>=0;k--)if([270].includes(SPEC[k].i))SPEC.splice(k,1);
  const idx=SPEC.map(s=>s.i);
  const ok=hideLoD2(idx);
  if(!ok)return;

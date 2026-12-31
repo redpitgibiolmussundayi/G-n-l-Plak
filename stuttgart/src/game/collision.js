@@ -12,6 +12,7 @@ function blocked(x,y){const r=0.35;if(x<X0+2||x>X1-2||y<Y0+2||y>Y1-2){if(typeof 
  // U-Bahn istasyonları (ubahn_stations.js): içerideyse kendi duvar/kenar kuralları; yeraltındaysa yüzey binaları/ağaçlar atlanır
  const zN=(typeof hero!=='undefined')?hero.position.y:null;
  if(window.ECKENSEE&&ECKENSEE.ici(x,y))return true;
+ if(window.KULTUR_ICI&&KULTUR_ICI(x,y))return true;   // Landesbibliothek yeni binası (src/landmarks/kulturmeile.js)
  if(zN!==null&&window.SANTIYE&&SANTIYE.blocked(x,y,zN))return true;
  if(zN!==null&&typeof CHARLOTTENPLATZ!=='undefined'&&CHARLOTTENPLATZ.tupte){const t=CHARLOTTENPLATZ.tupte(x,y,zN);if(t)return t.dolu;}
  if(zN!==null&&window.TUNEL){const t=TUNEL.blocked(x,y,zN);if(t!==null)return t;}   // araba tünelleri (src/world/tuneller.js)

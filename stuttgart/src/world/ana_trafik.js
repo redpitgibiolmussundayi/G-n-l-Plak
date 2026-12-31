@@ -7,7 +7,7 @@ const {CAR_BODY,CAR_TYPES,roadMat,lightMat,pickCol,lightPos}=SL.kit,SET=window._
 const ZONES=[[-60,280,-360,-40],[-210,260,440,720]],inZone=(x,y)=>ZONES.some(z=>x>z[0]&&x<z[1]&&y>z[2]&&y<z[3]);
 const T={cars:[]};window.ANA_TRAFIK=T;const W=[],NODE=new Map(),touch=()=>typeof TOUCH!=='undefined'&&TOUCH.on;
 const RK={motorway:6,trunk:6,primary:5,secondary:4,tertiary:2.5,unclassified:1};
-fetch('data/roads.json').then(r=>r.json()).then(j=>{for(let ri=0;ri<j.ways.length;ri++){const w=j.ways[ri];if(w.f===1&&!(window.TUNEL&&TUNEL.var(ri))||window.TUNEL_EK&&TUNEL_EK.trafiksiz.includes(ri))continue;const p=w.p,X=[],Yy=[],S=[0];let L=0;for(let i=0;i<p.length;i+=2){X.push(p[i]);Yy.push(p[i+1]);if(i){L+=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]);S.push(L);}}
+fetch('data/roads.json').then(r=>r.json()).then(j=>{for(let ri=0;ri<j.ways.length;ri++){const w=j.ways[ri];const es=window.TUNEL_EK&&TUNEL_EK.es&&TUNEL_EK.es[ri];if(w.f===1&&!(window.TUNEL&&TUNEL.var(es||ri))||window.TUNEL_EK&&TUNEL_EK.trafiksiz.includes(ri))continue;const p=w.p,X=[],Yy=[],S=[0];let L=0;for(let i=0;i<p.length;i+=2){X.push(p[i]);Yy.push(p[i+1]);if(i){L+=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]);S.push(L);}}
   if(L<1)continue;const k=w.k.split('_')[0];const e={X,Y:Yy,S,L,l:w.l,b:w.b,ow:w.o,lw:w.lw,sh:w.s,v:Math.min(w.v,60)/3.6*.92,f:w.f,ri,a:w.a,z:w.z,rk:RK[k]||1,bb:[Math.min(...X),Math.max(...X),Math.min(...Yy),Math.max(...Yy)]};W.push(e);
   const add=(n,d)=>{let l=NODE.get(n);if(!l)NODE.set(n,l=[]);l.push([e,d]);};add(w.a,1);if(w.b>0)add(w.z,-1);}T.ready=true;}).catch(e=>console.warn('roads.json',e));
 const MES={},root=new THREE.Group();root.name='ana-trafik';scene.add(root);
@@ -20,7 +20,7 @@ function pt(e,d,s,lane,o){const q=d>0?s:e.L-s,S=e.S;let lo=0,hi=S.length-1;while
 const nl=(e,d)=>d>0?e.l-e.b:e.b,A={},B={};
 // arazi yüklü mü (yoksa hAt ortalama döner, araç havada görünür)
 const G_=MAP_EXT.grid,ok=(x,y)=>{if(x>X0&&x<X1&&y>Y0&&y<Y1)return true;const C=EXT_WORLD.chunks&&EXT_WORLD.chunks.get((Math.floor((x-G_.x0)/G_.cell)+(G_.i0||0))+'_'+(Math.floor((G_.y1-y)/G_.cell)+(G_.j0||0)));return !!(C&&C.h&&C.tm);};
-const hz=(e,x,y)=>{if(e.f===1){const z=TUNEL.zYol(e.ri,x,y);if(z!==null)return z+.02;}if(e.f===2){const z=YOLLAR.deckH(x,y,null);if(z!==null)return z+.02;}return hAt(x,y);};
+const hz=(e,x,y)=>{if(e.f===1){const z=TUNEL.zYol(window.TUNEL_EK&&TUNEL_EK.es&&TUNEL_EK.es[e.ri]||e.ri,x,y);if(z!==null)return z+.02;}if(e.f===2){const z=YOLLAR.deckH(x,y,null);if(z!==null)return z+.02;}return hAt(x,y);};
 function spawn(px,py,R,near){for(let k=0;k<14;k++){const e=T.act[Math.floor(Math.random()*T.act.length)];if(!e||Math.random()*5>e.rk+e.L/60)continue;const d=e.b>0&&Math.random()<.5?-1:1,n=nl(e,d);if(n<1)continue;const s=Math.random()*e.L,lane=Math.floor(Math.random()*n);pt(e,d,s,lane,A);const r=Math.hypot(A.x-px,A.y-py);
   if(r>R||r<near||inZone(A.x,A.y)||!ok(A.x,A.y)||T.cars.some(c=>Math.hypot(c.x-A.x,c.y-A.y)<14))continue;let type=TY[Math.floor(Math.random()*TY.length)];if(type==='bus'&&(e.rk<2||Math.random()<.4))type='golf';if(T.cars.filter(c=>c.type===type).length>=(type==='bus'?4:12))continue;const sp=CAR_TYPES[type];
   T.cars.push({e,d,s,lane,x:A.x,y:A.y,a:A.a,z:hz(e,A.x,A.y),ox:0,oy:0,v:e.v*.8,k:.85+Math.random()*.25,type,len:sp.L,sp,br:0,id:Math.random(),w:0,col:new THREE.Color(type==='taxi'?0xf1e8c8:type==='bus'?0xf2c200:type==='van'?0xf2f2f2:pickCol())});return true;}return false;}
