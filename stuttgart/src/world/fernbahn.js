@@ -10,7 +10,7 @@ const F=window.FERNBAHN={ready:false,zuege:[],wege:{},blocked(){return false;},i
 const U=(m,l)=>[m,l],TYP={KX:{ad:'KX',art:'kx',autos:[U('kxU',26.4),U('kxM',24.8),U('kxM',24.8),U('kxM',24.8),U('kxU',26.4)],fern:[.9,.9,.89]},RE:{ad:'RE',art:'re',autos:[U('reU',26.8),U('reM',26),U('reM',26),U('reU',26.8)],fern:[.3,.45,.44]},RB:{ad:'RB',art:'rk',autos:[U('rkU',20),U('rkM',17.8),U('rkM',17.8),U('rkU',20)],fern:[.9,.9,.88]}};
 for(const t of Object.values(TYP)){let a=0;t.k=t.autos.map(([m,l],i)=>{const c={m,l,s:a+l/2,um:i===0,art:t.art,cab:m.endsWith('U')};a+=l;return c;});t.L=a;}   // um: burun tampona bakar
 F.TYP=TYP;
-const P0=9,MUND=430,Z1=1300,HOLD=1330,V1=11,VN=22,VC=31;
+const P0=9,MUND=430,Z1=1720,HOLD=1750,V1=11,VN=22,VC=31;
 const pos=F.pos=(W,s,o)=>{const S=W.S,n=S.length;s=Math.max(0,Math.min(W.L,s));let i=Math.min(n-2,Math.floor(s/W.d));while(i>0&&S[i]>s)i--;while(i<n-2&&S[i+1]<s)i++;const t=(s-S[i])/((S[i+1]-S[i])||1);o.x=W.X[i]+(W.X[i+1]-W.X[i])*t;o.y=W.Y[i]+(W.Y[i+1]-W.Y[i])*t;o.z=W.Z[i]+(W.Z[i+1]-W.Z[i])*t;return o;};
 function weg(p,ek){const Q=[];for(let i=0;i<p.length;i+=3)Q.push([p[i],p[i+1],p[i+2]]);
  if(ek){const a=Q[Q.length-9],b=Q[Q.length-1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let d=5;d<=ek;d+=5)Q.push([b[0]+(b[0]-a[0])/l*d,b[1]+(b[1]-a[1])/l*d,b[2]]);}
@@ -19,9 +19,9 @@ function weg(p,ek){const Q=[];for(let i=0;i<p.length;i+=3)Q.push([p[i],p[i+1],p[
  W.bei=x=>{let i=W.X.length-1;while(i>0&&W.X[i]>x)i--;return W.S[i];};return W;}
 function start(NETZ,PLAN){
  const WG=F.wege,CA={},CE={},cn=NETZ.cannstatt||{aus:{},ein:{}};for(const g in NETZ.fahrwege)WG[g]=weg(NETZ.fahrwege[g]);
- for(const g in cn.aus){CA[g]=weg(cn.aus[g],150);CE[g]=weg(cn.ein[g],150);}
+ for(const g in cn.aus){CA[g]=weg(cn.aus[g]);CE[g]=weg(cn.ein[g]);}
  const GL=Object.keys(WG).map(Number),istC=g=>!!CA[g];F.nachCannstatt=istC;
- // makas alanında (tampondan 1300 m'ye kadar) aynı raya düşen yollar birbirini kilitler
+ // makas alanında (tampondan 1700 m'ye kadar) aynı raya düşen yollar birbirini kilitler
  const KON={},raster={};for(const g of GL)KON[g]=new Set();for(const g of GL)for(const [W,bis] of istC(g)?[[CA[g],Z1],[CE[g],Z1]]:[[WG[g],1e9]]){const o={};for(let s=MUND-40;s<Math.min(bis,W.L);s+=5){pos(W,s,o);const i=Math.round(o.x/4),j=Math.round(o.y/4);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const h=raster[(i+a)+'_'+(j+b)];if(h)for(const q of h)if(q[0]!==g&&Math.hypot(q[1]-o.x,q[2]-o.y)<3.4){KON[g].add(q[0]);KON[q[0]].add(g);}}(raster[i+'_'+j]=raster[i+'_'+j]||[]).push([g,o.x,o.y]);}}
  for(const g of GL)for(const h of GL)if(g!==h&&istC(g)&&istC(h))KON[g].add(h);   // Cannstatt hattında birleşirler: makas alanına aynı anda tek tren
  // ---- trenler

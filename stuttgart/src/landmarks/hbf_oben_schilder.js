@@ -69,8 +69,10 @@ function bauen(){
  const HZ=HBF.platforms[0].z+.02,S=new Acc(),B=new Acc(),L=new Acc();
  // yüz: a→b izleyicinin solundan sağına [u,w,zAlt]; h yükseklik
  const bild=(k,a,b,h,A)=>{const r=REG[k];(A||S).quad(W(a[0],a[1],a[2]),W(b[0],b[1],b[2]),W(b[0],b[1],b[2]+h),W(a[0],a[1],a[2]+h),WHITE,[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]]);};
- const box=(u0,u1,w0,w1,z0,z1,c,A)=>{A=A||B;const P=(u,w,z)=>W(u,w,z);A.quad(P(u0,w0,z0),P(u1,w0,z0),P(u1,w0,z1),P(u0,w0,z1),c);/* −w yüzü */const f=A.p.length;
-  A.quad(P(u1,w1,z0),P(u0,w1,z0),P(u0,w1,z1),P(u1,w1,z1),c);A.quad(P(u0,w1,z0),P(u0,w0,z0),P(u0,w0,z1),P(u0,w1,z1),c);A.quad(P(u1,w0,z0),P(u1,w1,z0),P(u1,w1,z1),P(u1,w0,z1),c);A.quad(P(u0,w0,z1),P(u1,w0,z1),P(u1,w1,z1),P(u0,w1,z1),c);A.quad(P(u0,w1,z0),P(u1,w1,z0),P(u1,w0,z0),P(u0,w0,z0),c);};
+ // dış yüzler dışa bakar (u,w,z → three eşlemesinde köşe sırası terstir)
+ const box=(u0,u1,w0,w1,z0,z1,c,A)=>{A=A||B;const P=(u,w,z)=>W(u,w,z),q=(a,b,d,e)=>A.quad(P(...a),P(...e),P(...d),P(...b),c);
+  q([u0,w0,z0],[u1,w0,z0],[u1,w0,z1],[u0,w0,z1]);q([u1,w1,z0],[u0,w1,z0],[u0,w1,z1],[u1,w1,z1]);q([u0,w1,z0],[u0,w0,z0],[u0,w0,z1],[u0,w1,z1]);
+  q([u1,w0,z0],[u1,w1,z0],[u1,w1,z1],[u1,w0,z1]);q([u0,w0,z1],[u1,w0,z1],[u1,w1,z1],[u0,w1,z1]);q([u0,w1,z0],[u1,w1,z0],[u1,w0,z0],[u0,w0,z0]);};
  const O=(u0,u1,w0,w1)=>HBF_GLEISE.obstacles.push([Math.min(u0,u1),Math.max(u0,u1),Math.min(w0,w1),Math.max(w0,w1)]);
  const alu=hex(0x9a9ea2),dark=hex(0x3b3e43),zin=hex(0x8d9196),holz=hex(0x6e5136);
  // Südsteg'in son düz parçası: eksen ve kot
@@ -79,11 +81,11 @@ function bauen(){
  for(let i=0;i<4;i++){const r=REG.expo,k0=i/4,k1=(i+1)/4,u0=39.35+14*k0,u1=39.35+14*k1,x=k=>r[0]+(r[2]-r[0])*k;S.quad(W(u0,N(u0),zS(u0)+.15),W(u1,N(u1),zS(u1)+.15),W(u1,N(u1),zS(u1)+2.65),W(u0,N(u0),zS(u0)+2.65),WHITE,[[x(k0),r[1]],[x(k1),r[1]],[x(k1),r[3]],[x(k0),r[3]]]);}
  bild('blau',[50.2,Z(50.2),zS(50.2)+.15],[40.9,Z(40.9),zS(40.9)+.15],2.5);
  for(const s of [-1,1])for(let u=39.4;u<68;u+=4){const w=v=>mid(v)+s*4.34,a=u,b=Math.min(68,u+4);for(const z of [.88])box2(a,b,w(a),w(b),zS(a)+z,zS(b)+z,.03,alu);}
- function box2(u0,u1,wa,wb,za,zb,t,c){const P=(u,w,z)=>W(u,w,z);B.quad(P(u0,wa-t,za-t),P(u1,wb-t,zb-t),P(u1,wb-t,zb+t),P(u0,wa-t,za+t),c);B.quad(P(u1,wb+t,zb-t),P(u0,wa+t,za-t),P(u0,wa+t,za+t),P(u1,wb+t,zb+t),c);B.quad(P(u0,wa-t,za+t),P(u1,wb-t,zb+t),P(u1,wb+t,zb+t),P(u0,wa+t,za+t),c);}
+ function box2(u0,u1,wa,wb,za,zb,t,c){const P=(u,w,z)=>W(u,w,z);B.quad(P(u0,wa-t,za-t),P(u0,wa-t,za+t),P(u1,wb-t,zb+t),P(u1,wb-t,zb-t),c);B.quad(P(u1,wb+t,zb-t),P(u1,wb+t,zb+t),P(u0,wa+t,za+t),P(u0,wa+t,za-t),c);B.quad(P(u0,wa-t,za+t),P(u0,wa+t,za+t),P(u1,wb+t,zb+t),P(u1,wb-t,zb+t),c);}
  bild('t4',[39.36,-177.96,HZ+1.55],[39.36,-178.25,HZ+1.55],.42);
  // Vorraum: dolaplar (güney duvarı), Shuttle afişi + bank (uç duvar)
  box(28.5,38.9,-169.15,-168.5,HZ,HZ+2.08,hex(0x2a2e36));bild('fach',[38.9,-169.17,HZ+.02],[28.5,-169.17,HZ+.02],2.05);O(28.4,39.2,-169.2,-168.4);
- bild('shuttle',[28.5,-169.8,HZ+.95],[28.5,-174.1,HZ+.95],1.5);
+ bild('shuttle',[28.52,-169.8,HZ+.95],[28.52,-174.1,HZ+.95],1.5);
  box(28.55,28.95,-173.7,-171.3,HZ+.42,HZ+.48,holz);box(28.5,28.56,-173.7,-171.3,HZ+.6,HZ+.85,holz);for(const w of [-173.4,-171.6])box(28.6,28.9,w-.04,w+.04,HZ,HZ+.42,dark);O(28.4,29,-173.7,-171.3);
  // asılı tabelalar + askı boruları
  const ask=(u,w,z,z1)=>box(u-.04,u+.04,w-.04,w+.04,z,z1,hex(0xb9bcbe));
@@ -94,9 +96,20 @@ function bauen(){
  // direk kaplamaları (Gleis 14, 12, 8/9, 6/7 önü)
  for(const v of [130,109.9,70,49.8]){const l=hbfToLocal(...HBF_OBEN.xy(-3.4,v)),u=l[0],w=l[1],a=.62,b=.5;box(u-a,u+a,w-b,w+b,HZ,HZ+2.75,dark);bild('bild',[u+a+.01,w+b-.06,HZ+.7],[u+a+.01,w-b+.06,HZ+.7],1.95);bild('rot',[u+a-.12,w-b-.01,HZ+.25],[u-a+.12,w-b-.01,HZ+.25],2.3);bild('rot',[u-a-.01,w-b+.06,HZ+.7],[u-a-.01,w+b-.06,HZ+.7],1.95);O(u-a,u+a,w-b,w+b);}
  // kiosklar: tampon aralarında, Querbahnsteig'a bakar
- [30,50,70,90,110,130].forEach((v,i)=>{const c=hbfToLocal(...HBF_OBEN.xy(4,v))[0],u0=c-3.9,u1=c+3.9,w1=-182.72,w0=-189.2,g=i===5?hex(0x54575c):hex(0x4a4d52);
+ [30,50,70,90,110,130].forEach((v,i)=>{const c=hbfToLocal(...HBF_OBEN.xy(4,v))[0],u0=c-3.9,u1=c+3.9,w1=-182.72,w0=-189.2,g=i===5?hex(0xa4a8ac):hex(0x94989d);
   box(u0-.25,u1+.25,w0-.25,w1+.1,HZ-1.6,HZ+.02,hex(0x8f8c86));box(u0,u1,w0,w1,HZ,HZ+3.15,g);box(u0-.12,u1+.12,w0-.12,w1+.12,HZ+3.15,HZ+3.35,hex(0x36393d));
   bild('k'+i,[u0+.5,w1+.03,HZ+2.45],[u1-.5,w1+.03,HZ+2.45],.62);
+  // yan ve arka yüzler: pano dikişleri, süpürgelik, havalandırma ızgarası, afiş (özgün, sade), servis kapısı, çatıda klima. ANNAHME: videoda bu yüzler yakından görünmüyor
+  {const dk=hex(0x34373c),dikis=hex(0x6c7075),ac=hex(0xc4c8cb),P6=[0x2f6f8f,0x8a4b32,0x4f7a4a,0xb08a2e,0x6a4a7a,0x35607a][i];
+   for(const [ua,ub,s] of [[u0-.012,u0,-1],[u1,u1+.012,1]]){const x=(d,e)=>[Math.min(ua+s*d,ub+s*e),Math.max(ua+s*d,ub+s*e)],k=(wa,wb,za,zb,c,d)=>{const [a,b]=x(d||0,d||0);box(a,b,wa,wb,HZ+za,HZ+zb,c);};
+    k(w0,w1,0,.22,dk);k(w0,w1,2.62,2.66,dikis);for(let w=w0+1.6;w<w1-.5;w+=1.62)k(w-.015,w+.015,.22,3.15,dikis,.004);
+    k(w1-2.55,w1-.85,.75,2.35,ac,.012);k(w1-2.47,w1-.93,.83,2.27,hex(P6),.022);k(w1-2.3,w1-1.1,1.95,2.08,hex(0xf0efe8),.03);k(w1-2.3,w1-1.45,1.72,1.82,hex(0xf0efe8),.03);k(w1-2.3,w1-1.1,.98,1.5,hex(0xe4d9c2),.03);
+    k(w0+.45,w0+1.45,.45,1.25,dk,.012);for(let z=.52;z<1.2;z+=.12)k(w0+.52,w0+1.38,z,z+.05,ac,.022);}
+   const arka=(a,b,za,zb,c,d)=>box(a,b,w0-.012-(d||0),w0,HZ+za,HZ+zb,c);
+   arka(u0,u1,0,.22,dk);arka(u0,u1,2.62,2.66,dikis);for(let u=u0+1.56;u<u1-.5;u+=1.56)arka(u-.015,u+.015,.22,3.15,dikis,.004);
+   arka(u0+.55,u0+1.6,0,2.2,ac,.012);arka(u0+.62,u0+1.53,0,2.13,hex(0x70757b),.022);arka(u0+1.34,u0+1.46,1.02,1.08,hex(0xd0d2d4),.05);
+   arka(u1-2.3,u1-.6,1.75,2.4,dk,.012);for(let z=1.82;z<2.34;z+=.12)arka(u1-2.22,u1-.68,z,z+.05,ac,.022);
+   box(u0+.9,u0+2.5,w0+.8,w0+2.0,HZ+3.35,HZ+3.8,hex(0x8d9196));box(u0+1.1,u0+2.3,w0+1.0,w0+1.8,HZ+3.8,HZ+3.84,dk);box(u1-1.6,u1-1.2,w0+1.2,w0+1.6,HZ+3.35,HZ+3.95,hex(0x70757a));}
   const F=(a,b,z0,z1,col,e)=>L.quad(W(a,w1+e,HZ+z0),W(b,w1+e,HZ+z0),W(b,w1+e,HZ+z1),W(a,w1+e,HZ+z1),col);
   if(i===5){for(let k=0;k<14;k++)F(u0+.6,c+1,.15+k*.16,.29+k*.16,k%2?hex(0x7d8186):hex(0x73777c),.02);F(c+1.4,u1-.5,.9,2.35,hex(0xf3ddb4),.02);}
   else{F(u0+.6,u1-.6,1.05,2.35,hex(0xf6e3bd),.02);F(u0+.6,u1-.6,.95,1.05,hex(0xb9bcbf),.03);for(let k=0;k<7;k++)F(u0+.8+k*.95,u0+1.45+k*.95,1.05,1.32+(k%3)*.08,[hex(0xc98f4a),hex(0xa5552f),hex(0xd9b36a)][k%3],.03);for(let k=0;k<4;k++)F(u0+.9+k*1.6,u0+2.1+k*1.6,1.85,2.25,hex(k%2?0x2b2e33:0x8a2f28),.03);}});

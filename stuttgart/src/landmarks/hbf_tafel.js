@@ -61,7 +61,7 @@ function bauen(D){
    if(i===4){q.strokeStyle='#5c6a92';q.lineWidth=7;q.beginPath();q.moveTo(X+20,250);q.quadraticCurveTo(X+170,90,X+320,250);q.moveTo(X,250);q.lineTo(X+pw,250);for(let k=1;k<9;k++){const x=X+20+k*33,t=k/9;q.moveTo(x,250);q.lineTo(x,250-320*t*(1-t));}q.stroke();re(X,254,pw,90,'#a8bdd8');}
    if(i===5){re(X+60,90,70,110,'#26282c');re(X+72,106,46,34,'#eeece6');di(X+80,180,7,'#eeece6');di(X+110,180,7,'#eeece6');q.strokeStyle='#26282c';q.lineWidth=12;q.beginPath();q.moveTo(X+290,150);q.lineTo(X+180,150);q.moveTo(X+216,112);q.lineTo(X+178,150);q.lineTo(X+216,188);q.stroke();q.fillStyle='#26282c';q.font='600 34px HbfText, Arial';q.fillText('Gleise 1–16',X+60,264);}
    re(X,0,3,H,'rgba(0,0,0,.18)');q.restore();}
-  afis.map=tq;const P=[],U=[],w=WWALL-.09;for(let k=0;k<14;k++){const u0=-64.4-k*3.2,u1=u0-3.2,i=k%6,a=pos(u0,w,HZ+.62),b=pos(u1,w,HZ+.62),c=pos(u1,w,HZ+2.72),d=pos(u0,w,HZ+2.72),x0=i/6+.001,x1=(i+1)/6-.001;for(const [v,x,y] of [[a,x0,0],[b,x1,0],[c,x1,1],[a,x0,0],[c,x1,1],[d,x0,1]]){P.push(v.x,v.y,v.z);U.push(x,y);}}afis.side=THREE.DoubleSide;geo(P,U,null,afis);}
+  afis.map=tq;const P=[],U=[],w=WWALL-.125;for(let k=0;k<14;k++){const u0=-64.4-k*3.2,u1=u0-3.2,i=k%6,a=pos(u0,w,HZ+.62),b=pos(u1,w,HZ+.62),c=pos(u1,w,HZ+2.72),d=pos(u0,w,HZ+2.72),x0=i/6+.001,x1=(i+1)/6-.001;for(const [v,x,y] of [[a,x0,0],[b,x1,0],[c,x1,1],[a,x0,0],[c,x1,1],[d,x0,1]]){P.push(v.x,v.y,v.z);U.push(x,y);}}afis.side=THREE.DoubleSide;geo(P,U,null,afis);}
  {const P=[],C=[],z=HZ+.019,ye=[.66,.56,.12],we=[.62,.61,.56],rf=[.42,.41,.38],str=(a,b,t,c,dz)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),x=(b[0]-a[0])/l*t/2,y=(b[1]-a[1])/l*t/2,V=[[a[0]-y,a[1]+x],[b[0]-y,b[1]+x],[b[0]+y,b[1]-x],[a[0]+y,a[1]-x]].map(p=>pos(p[0],p[1],z+(dz||0)));for(const k of [0,1,2,0,2,3]){P.push(V[k].x,V[k].y,V[k].z);C.push(...c);}};
   const A=-63,E=-104,w0=-181.95,w1=-176.55;str([A,w0],[E,w0],.14,ye);str([A,w1],[E,w1],.14,ye);for(let u=A;u>E+5;u-=2.7)str([u,w0],[u-5.4,w1],.14,ye);   // sarı tarama
   for(const u of [-71.5,-90]){str([u,-182.5],[u,-176],.32,we,.004);for(let k=-2;k<=2;k++)str([u+k*.06,-182.5],[u+k*.06,-176],.014,rf,.006);str([u-.5,-180],[u+.5,-180],1,we,.008);for(let i=0;i<7;i++)for(let j=0;j<7;j++)str([u-.43+i*.14,-180.42+j*.14-.025],[u-.43+i*.14,-180.42+j*.14+.025],.05,rf,.011);}   // çapraz kabartma şerit + noktalı plaka
@@ -69,5 +69,29 @@ function bauen(D){
  scene.add(grp);let alt=-1;
  const up=()=>{const p=hbfToWorld(UT,WT),d=Math.hypot(camera.position.x-p[0],camera.position.z+p[1]);grp.visible=d<130&&camera.position.y>HZ-1;const nv=(typeof NIGHT!=='undefined'&&NIGHT.U&&NIGHT.U.uNight)?NIGHT.U.uNight.value:0;lin.color.setScalar(1.15-.45*nv);afis.color.setScalar(.88-.2*nv);if(d>60)return;const m=Math.floor((((typeof __settings!=='undefined'?__settings.time:12)%24+24)%24)*60);if(m!==alt){alt=m;malen(g,D,m);t.needsUpdate=true;}};
  up();setInterval(up,500);window.HBF_TAFEL=true;}
-const say=setInterval(()=>{if(!window.HBF_SCHILDER)return;clearInterval(say);fetch('data/bahn/hbf_abfahrt.json').then(r=>r.json()).then(bauen).catch(e=>console.error('Hbf kalkış tablosu',e));},400);
+/* Peron göstergeleri (salondaki asılı levhalar + çatı ucu LCD'leri): her biri KENDİ Gleis'inin sıradaki trenini yazar.
+   Atlas 1024²: 8 peron hücresi 512×128 (iki Gleis) + 16 tek Gleis hücresi 256×80. Yalnız yazı değişince (en sık oyun dakikasında bir) ve yakındayken yeniden çizilir. */
+const SONST={1:['RB 11','Feuerbach'],3:['RB 17','Pforzheim Hbf'],4:['KX 7','Mannheim Hbf'],5:['RB 18','Osterburken'],6:['RB 17','Bruchsal'],7:['KX 2','Karlsruhe Hbf'],10:['RE 4','Würzburg Hbf'],11:['RE 6','Heilbronn Hbf']};   // src/world/fernbahn.js ile aynı (tabloda olmayanlar, ANNAHME; saatleri yok)
+function anzeigen(D){
+ const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d'),tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;
+ const mat=new THREE.MeshBasicMaterial({map:tx,toneMapped:false,color:0xdddddd}),mesh=new THREE.Mesh(new THREE.BufferGeometry(),mat);mesh.name='hbf-anzeiger';mesh.matrixAutoUpdate=false;mesh.visible=false;scene.add(mesh);
+ const z2=n=>String(n).padStart(2,'0');
+ const naechste=(gl,min)=>{let best=null,d=1e9;for(const z of D.zuege){if(+z.gleis!==gl)continue;const q=(z.min-min%60+60)%60;if(q<d){d=q;best=z;}}
+  if(!best){const s=SONST[gl]||['',''];return {zeit:'',zug:s[0],ziel:s[1]};}const m=(min+d)%1440;return {zeit:z2(m/60|0)+':'+z2(m%60),zug:best.zug.replace('IC','KX'),ziel:best.ziel};};
+ const T=(t,x,y,s,col,a,m,w)=>{g.fillStyle=col;g.font=(w||600)+' '+s+'px HbfText, Arial';g.textAlign=a||'left';g.textBaseline='alphabetic';g.fillText(t,x,y,m);};
+ const uv=(x,y,w,h)=>{const a=(x+1)/1024,b=(x+w-1)/1024,v0=1-(y+h-1)/1024,v1=1-(y+1)/1024;return [[a,v0],[b,v0],[b,v1],[a,v1]];};
+ const UVp=k=>uv(k%2*512,(k>>1)*128,512,128),UVg=gl=>uv((gl-1)%4*256,512+((gl-1)>>2)*80,256,80);
+ function malen(L){L.forEach((z,i)=>{const gl=i+1,k=i>>1;
+   {const x=k%2*512,y=(k>>1)*128+(i%2)*64;g.fillStyle='#14237a';g.fillRect(x,y,512,64);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x+8,y,496,1);
+    T(z.zeit,x+10,y+41,26,'#fff');T(z.zug,x+90,y+40,22,'#dfe4ff','left',86);T(z.ziel,x+186,y+41,27,'#fff','left',250);T('Gleis',x+476,y+23,13,'#c7d2ff','center',null,500);T(gl,x+476,y+52,28,'#fff','center');}
+   {const x=(gl-1)%4*256,y=512+((gl-1)>>2)*80;g.fillStyle='#14237a';g.fillRect(x,y,256,80);T(z.zeit,x+10,y+28,24,'#fff');T(z.zug,x+(z.zeit?92:10),y+28,19,'#dfe4ff','left',150);T(z.ziel,x+10,y+56,24,'#fff','left',236);T('Gleis '+gl,x+246,y+74,14,'#c7d2ff','right');}});
+  tx.needsUpdate=true;}
+ let n=0,alt='',acik=0;
+ const up=()=>{const l=HBF_OBEN.anzeigen;if(l.length!==n){n=l.length;const P=[],U=[];for(const a of l){const q=a.g.length>1?UVp((a.g[0]-1)>>1):UVg(a.g[0]);for(const i of [0,1,2,0,2,3]){P.push(...a.p[i]);U.push(...q[i]);}}
+   mesh.geometry.dispose();const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));G.computeBoundingSphere();mesh.geometry=G;}
+  const [u,v]=HBF_OBEN.uv(camera.position.x,-camera.position.z),d=Math.hypot(Math.max(0,-20-u,u-450),Math.max(0,-8-v,v-150));mesh.visible=n>0&&d<130;if(!mesh.visible)return;
+  const min=Math.floor((((typeof __settings!=='undefined'?__settings.time:12)%24+24)%24)*60);const L=[];for(let gl=1;gl<=16;gl++)L.push(naechste(gl,min));
+  const s=JSON.stringify(L)+(document.fonts.check('600 20px HbfText')?1:0);if(s!==alt){alt=s;malen(L);}};
+ up();setInterval(up,500);window.HBF_ANZEIGER={mesh,naechste};}
+const say=setInterval(()=>{if(!window.HBF_SCHILDER)return;clearInterval(say);fetch('data/bahn/hbf_abfahrt.json').then(r=>r.json()).then(D=>{anzeigen(D);bauen(D);}).catch(e=>console.error('Hbf kalkış tablosu',e));},400);
 })();

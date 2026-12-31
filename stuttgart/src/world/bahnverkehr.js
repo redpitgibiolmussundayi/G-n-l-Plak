@@ -119,11 +119,15 @@ function aufGleise(pts,u){if(!window.RAYLAR||!RAYLAR.ready)return pts;const n=pt
  if(!any)return pts;const F=[C[0].map(c=>c.q)],B=[[]];
  for(let i=1;i<n;i++){const f=[],b=[];for(const c of C[i]){let m=1e18,mi=0;for(let j=0;j<C[i-1].length;j++){const o=C[i-1][j];let t;if(c.r&&o.r){const dx=c.x-o.x,dy=c.y-o.y;t=Math.abs(dx*c.gy-dy*c.gx);t=t*t*60;}else t=c.r!==o.r?6:0;const v=F[i-1][j]+t;if(v<m){m=v;mi=j;}}f.push(m+c.q);b.push(mi);}F.push(f);B.push(b);}
  let j=F[n-1].indexOf(Math.min(...F[n-1]));const out=new Array(n);for(let i=n-1;i>=0;i--){const c=C[i][j];out[i]={x:c.x,y:c.y,z:c.r?c.z:pts[i].z,k:c.r?0:pts[i].k,f:pts[i].f,g:!!c.r};j=B[i][j]||0;}return out;}
+// S1–S3: Hbf → Rosenstein tüneli kendi iki rayında (data/bahn/gleise_netz.json "sbahn": 0 gidiş, 1 dönüş)
+function cannstattHat(pts){const S=window.RAYLAR&&RAYLAR.ready&&RAYLAR.netz&&RAYLAR.netz.sbahn;if(!S)return pts;const e=pts[pts.length-1],aus=e.x>1700;if(!aus&&!(pts[0].x>1700))return pts;
+ const q=S[aus?0:1],A=[];for(let i=0;i<q.length;i+=3)A.push({x:q[i],y:q[i+1],z:q[i+2],k:0,f:false,g:true});if(!aus)A.reverse();const B=densPts3(A),a=aus?A[0]:A[A.length-1],i=nearIdx(pts,a.x,a.y);return aus?pts.slice(0,i-1).concat(B):B.concat(pts.slice(i+2));}
+function densPts3(A){const o=[];A.forEach((b,i)=>{if(i){const a=A[i-1],n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/3);for(let k=1;k<n;k++)o.push({...b,x:lerp(a.x,b.x,k/n),y:lerp(a.y,b.y,k/n),z:lerp(a.z,b.z,k/n)});}o.push(b);});return o;}
 function buildPath(line,idx){const mode=line.type==='S'?'S':'U';if(!line.dep_first_wd||!line.dep_first_wd.length)return null;
  const run=runPoints(line.shape_xy);if(!run||run.pts.length<30)return null;let pts=run.pts;const spl=[];
  for(const D of STATIONS){const r=spliceStation(pts,D);if(r){pts=r.pts;spl.push({D,tr:r.tr});}}
  if(mode==='U')pts=spliceRamp(pts);
- pts=densPts(pts);pts=aufGleise(pts,mode==='U');smoothPts(pts,40);const n=pts.length,X=new Float64Array(n),Y=new Float64Array(n),S=new Float64Array(n),Z=new Float64Array(n),K=new Int8Array(n);
+ pts=densPts(pts);pts=aufGleise(pts,mode==='U');if(mode==='S')pts=cannstattHat(pts);smoothPts(pts,40);const n=pts.length,X=new Float64Array(n),Y=new Float64Array(n),S=new Float64Array(n),Z=new Float64Array(n),K=new Int8Array(n);
  for(let i=0;i<n;i++){X[i]=pts[i].x;Y[i]=pts[i].y;S[i]=i?S[i-1]+Math.hypot(X[i]-X[i-1],Y[i]-Y[i-1]):0;K[i]=pts[i].k;Z[i]=pts[i].z;}
  if(pts.some(p=>p.g)){const q=Z.slice();for(let r=0;r<20;r++){for(let i=1;i<n-1;i++)if(pts[i].g&&isFinite(Z[i-1])&&isFinite(Z[i+1]))q[i]=(Z[i-1]+2*Z[i]+Z[i+1])/4;Z.set(q);}for(let i=0;i<n;i++)if(mode==='S'&&!pts[i].g&&Y[i]>MUND&&X[i]>200&&K[i]<0)K[i]=0;}
  const L=S[n-1],stops=[];let prevS=-999;const T=TRANSIT;

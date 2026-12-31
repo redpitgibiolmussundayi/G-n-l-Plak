@@ -53,10 +53,9 @@ function bauen(){const D=O.D,M=D.moebel,PT=D.kot.peron,N=S.yer2(),yuz=O.yuz,rnd=
  {const b=teil();b.k(-.05,.05,0,.95,-.05,.05,'#84898c');b.k(-.1,.1,.95,1.3,-.1,.1,'#c8652c');b.k(.09,.11,1.1,1.14,-.07,.07,'#17181a');T.entwerter=b.son();}
  {const b=teil();for(const z of [-.68,.68])b.k(-.04,.04,0,2.15,z-.04,z+.04,'#767c80');b.k(-.06,.06,.72,2.1,-.64,.64,'#596066');b.k(-.09,.09,2.1,2.22,-.75,.75,'#1b2560');T.info=b.son();}
  {const b=teil();b.k(-.33,.33,0,2,-1.18,1.18,'#8b9196');for(let i=0;i<6;i++)for(let j=0;j<3;j++)b.k(.32,.345,.1+j*.64,.68+j*.64,-1.14+i*.385,-.8+i*.385,(i+j)%4?'#6f767c':'#d2a92e');T.fach=b.son();}
- // ---- atlas 1024²: 0–320 LCD (4×4), 320–880 istasyon levhası (2×4), 880–1024 yazılar ve ön yüzler
- const at=(x,y,w,h)=>[x/1024,1-(y+h)/1024,(x+w)/1024,1-y/1024],UVl=n=>at(n%4*256,(n>>2)*80,256,80),UVs=k=>at(k%2*512,320+(k>>1)*140,512,140),A={warte:at(0,880,256,72),stadt:at(256,880,192,72),warn:at(448,880,72,72),fahr:at(520,880,72,144),snack:at(592,880,96,144),plan:at(688,880,136,144),rauch:at(824,880,72,104),glas:at(896,880,128,144)};
+ // ---- atlas 1024²: 320–880 istasyon levhası (2×4), 880–1024 yazılar ve ön yüzler
+ const at=(x,y,w,h)=>[x/1024,1-(y+h)/1024,(x+w)/1024,1-y/1024],UVs=k=>at(k%2*512,320+(k>>1)*140,512,140),A={warte:at(0,880,256,72),stadt:at(256,880,192,72),warn:at(448,880,72,72),fahr:at(520,880,72,144),snack:at(592,880,96,144),plan:at(688,880,136,144),rauch:at(824,880,72,104),glas:at(896,880,128,144)};
  const atlas=O.tuval(1024,1024,(g,w,h)=>{const F='Arial,Helvetica,sans-serif',tx=(t,x,y,s,c,a,b,m)=>{g.fillStyle=c;g.font=(b===0?'':'bold ')+s+'px '+F;g.textAlign=a||'left';g.textBaseline='middle';g.fillText(t,x,y,m);};g.fillStyle='#6b6e72';g.fillRect(0,0,w,h);
-  for(let n=0;n<16;n++){const x=n%4*256,y=(n>>2)*80;g.fillStyle='#11185a';g.fillRect(x,y,256,80);g.fillStyle='#1c2a8e';g.fillRect(x+6,y+6,244,68);tx('Vorsicht Zugverkehr',x+128,y+28,19,'#eef2ff','center',1);tx('Bitte Aushänge beachten',x+16,y+58,13,'#c7d2ff','left',0);tx('Gleis '+(n+1),x+244,y+59,15,'#ffffff','right');}
   for(let k=0;k<8;k++){const x=k%2*512,y=320+(k>>1)*140;g.fillStyle='#2465a8';g.fillRect(x,y,512,140);g.fillStyle='#f1f3f3';g.fillRect(x+8,y+8,496,70);g.fillRect(x+8,y+84,496,48);tx('Stuttgart Hbf (oben)',x+256,y+45,48,'#15171a','center',1,470);
    for(const [a,n] of [[x+16,2*k+1],[x+446,2*k+2]]){g.strokeStyle='#15171a';g.lineWidth=1.5;g.strokeRect(a,y+87,50,42);tx('Gleis',a+25,y+95,10,'#15171a','center',0);tx(''+n,a+25,y+115,24,'#15171a','center');}}
   g.fillStyle='#55585d';g.fillRect(0,880,448,144);tx('Warteraum',128,917,42,'#d6d9da','center',1,236);tx('Stuttgart',352,917,36,'#d6d9da','center',1,176);
@@ -77,7 +76,7 @@ function bauen(){const D=O.D,M=D.moebel,PT=D.kot.peron,N=S.yer2(),yuz=O.yuz,rnd=
  for(const [,u,v,d] of M.fahrkarte){stell('fahrkarte',u,v,d);tafel(dek,u+RI[d][0]*.27,v+RI[d][1]*.27,d,.345,.16,2.0,A.fahr);}
  for(const [,u,v,d] of M.snack){stell('snack',u,v,d);tafel(dek,u+RI[d][0]*.392,v+RI[d][1]*.392,d,.45,.05,1.76,A.snack);}
  for(const [,u,v] of M.info){stell('info',u,v,1);for(const d of [1,3])tafel(dek,u,v+RI[d][1]*.065,d,.6,.78,2.05,A.plan);}
- for(const [,u,v] of M.rauch){stell('rauch',u,v,0);for(const d of [0,2])tafel(dek,u+RI[d][0]*.024,v,d,.27,1.16,1.94,A.rauch);for(const s of [-1,1]){kir([u-1.6,v+s*1.1,.004],[u+1.6,v+s*1.1,.004],.08,.008,'#d8b13a');kir([u+s*1.6,v-1.1,.004],[u+s*1.6,v+1.1,.004],.08,.008,'#d8b13a');}}
+ for(const [,u,v] of M.rauch){stell('rauch',u,v,0);for(const d of [0,2])tafel(dek,u+RI[d][0]*.036,v,d,.27,1.16,1.94,A.rauch);for(const s of [-1,1]){kir([u-1.6,v+s*1.1,.004],[u+1.6,v+s*1.1,.004],.08,.008,'#d8b13a');kir([u+s*1.6,v-1.1,.004],[u+s*1.6,v+1.1,.004],.08,.008,'#d8b13a');}}
  for(const [,u,v] of M.streu)stell('streu',u,v,1);for(const [,u,v] of M.entwerter)stell('entwerter',u,v,0);for(const [,u,v] of M.fach||[])stell('fach',u,v,1);
  // ---- kabinler
  for(const [k,a,b,c,d] of M.warte){const m=(c+d)/2;
@@ -93,7 +92,7 @@ function bauen(){const D=O.D,M=D.moebel,PT=D.kot.peron,N=S.yer2(),yuz=O.yuz,rnd=
  for(const [k,a,b,c,d] of M.dienst){blok(a,b,c,d,.08,2.7,'#b4b8b7');blok(a-.07,b+.07,c-.07,d+.07,2.7,2.82,'#d9dcda');blok(a+.1,b-.1,c+.1,d-.1,0,.1,'#5c5f60');for(let u=a+.7;u<b-.2;u+=.7)for(const v of [c-.006,d+.006])kir([u,v,.1],[u,v,2.68],.02,.02,'#959a99');for(const s of [1,3])tafel(glas,(a+b)/2+.9,s===1?d+.02:c-.02,s,.55,1.2,2.1,A.glas);}
  // ---- istasyon levhası (foto 350): raya paralel, iki yüz; çatı ucunda LCD (foto 357, 1021)
  for(const [k,u,v] of N.schild){for(const s of [-1,1])kir([u+s,v,0],[u+s,v,2.2],.09,.09,'#9a9ea0');blok(u-1.55,u+1.55,v-.05,v+.05,2.15,3.0,'#2465a8');for(const s of [1,3])tafel(dek,u,v+RI[s][1]*.056,s,1.55,2.15,3.0,UVs(k));}
- for(const [k,u,v,j] of N.lcd){blok(u-.09,u+.09,v-1,v+1,2.7,3.36,'#11174a');for(const d of [0,2])tafel(dek,u+RI[d][0]*.096,v,d,.98,2.72,3.34,UVl(2*k+j));for(const s of [-.7,.7])kir([u,v+s,3.36],[u,v+s,3.9],.04,.04,'#5f5d5a');}
+ for(const [k,u,v,j] of N.lcd){blok(u-.09,u+.09,v-1,v+1,2.7,3.36,'#11174a');for(const d of [0,2]){const su=RI[d][1],sv=-RI[d][0],uu=u+RI[d][0]*.096;O.anzeigen.push({g:[2*k+j+1],p:[[-1,2.72],[1,2.72],[1,3.34],[-1,3.34]].map(([a,z])=>{const q=V(uu+su*.98*a,v+sv*.98*a,z);return [q[0],q[2],-q[1]];})});}for(const s of [-.7,.7])kir([u,v+s,3.36],[u,v+s,3.9],.04,.04,'#5f5d5a');}
  // sarı üçgen: kolonlarda, raya bakar (her üçüncü çerçeve: ANNAHME)
  HBF_DACH.yer().saeule.forEach(([k,u,v],i)=>{if((i>>1)%3)return;const s=i%2?1:3;tafel(dek,u,v+RI[s][1]*.137,s,.17,2.1,2.44,A.warn);});
  // ---- malzeme ve mesh

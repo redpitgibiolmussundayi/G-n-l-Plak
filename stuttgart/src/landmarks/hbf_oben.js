@@ -3,7 +3,7 @@
    Foto 1341, 1355, 1616: koyu asfalt, açık beton kenar taşı, krem oluklu şerit, galvaniz çelik tampon, beyaz numara levhası.
    ANNAHME: kenar taşı 0,85 m, aradaki asfalt 0,45 m, Leitstreifen 0,35 m, tampon ölçüleri (yükseklik 1,1 m, boy 2,9 m), asfalt yamaları.
    hbf.js'ten ÖNCE yüklenir (saçak ve mobilya peron eksenini buradan alır); çizim HBF hazır olunca yapılır. */
-const HBF_OBEN=window.HBF_OBEN={ready:false,D:null,tris:0};
+const HBF_OBEN=window.HBF_OBEN={ready:false,D:null,tris:0,anzeigen:[]};   // anzeigen: peron göstergeleri {g:[gleis…], p:4 köşe (three)}; hbf_tafel.js çizer
 (function(){
 'use strict';
 const O=HBF_OBEN;let sn=0,cs=1,OX=0,OY=0,E=[];

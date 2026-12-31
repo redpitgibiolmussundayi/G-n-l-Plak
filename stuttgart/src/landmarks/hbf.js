@@ -197,7 +197,7 @@ const TXD=ctex(512,512,(g,w,h)=>{const tau=6.2832;
  disc(384,128,128,'#2f4a5c');disc(384,128,112,'#f4f1e6');for(let i=0;i<60;i++)ray(384,128,i/60*tau,i%5?98:82,106,i%5?3:9,'#16181a');hands(384,128,'#16181a',1);disc(384,128,8,'#16181a');
  g.textBaseline='middle';
  g.fillStyle='#14237a';g.fillRect(0,256,512,128);g.fillStyle='#eef1ff';g.font='bold 30px Arial';g.textAlign='center';g.fillText('Vorsicht Zugverkehr',256,283);
- g.textAlign='left';g.font='22px Arial';g.fillText('13:23   FLX 10   Ankunft von Berlin Hbf',24,330);g.fillText('13:38   ICE 573  Ankunft von Kiel Hbf',24,362);g.fillRect(16,307,480,2);
+ g.fillRect(16,307,480,2);
  g.fillStyle='#868b90';g.fillRect(0,384,320,64);g.fillStyle='#f4f5f6';g.font='bold 46px Arial';g.textAlign='center';g.fillText('Warteraum',160,418);
  g.fillStyle='#8a8a86';g.fillRect(320,384,64,64);g.fillStyle='#f2b81c';g.beginPath();g.moveTo(352,387);g.lineTo(382,442);g.lineTo(322,442);g.fill();g.strokeStyle='#15171a';g.lineWidth=4;g.stroke();g.fillStyle='#15171a';g.fillRect(343,418,14,18);g.fillRect(361,412,5,24);
  for(let i=0;i<16;i++){g.fillStyle='#18256e';g.fillRect(i*32,448,32,64);g.fillStyle='#fff';g.font='bold '+(i>8?26:36)+'px Arial';g.fillText(String(i+1),i*32+16,482);}
@@ -525,7 +525,7 @@ function stepHall(S){
   // tabelalar: LCD (iki yön), peron numaraları, uyarı üçgeni
   const sign=(u,w,z,wd,ht,uv)=>{Q(S.decal,[u-wd/2,w+.08,z],[u+wd/2,w+.08,z],[u+wd/2,w+.08,z+ht],[u-wd/2,w+.08,z+ht],[1,1,1],[0,1,0],uv);Q(S.decal,[u+wd/2,w-.08,z],[u-wd/2,w-.08,z],[u-wd/2,w-.08,z+ht],[u+wd/2,w-.08,z+ht],[1,1,1],[0,-1,0],uv);};
   // salonda levhalar gerçek kirişe asılı: önde baş kısmın makası, arkada son çerçeve
-  for(const [w,zt] of SAL?SAL.levha[k].map(a=>[-181.5-a[0],PT+a[1]]):[]){box(um-1.55,um+1.55,w+.07,w-.07,PT+2.95,PT+3.85,hex('#1b2150'),{bot:1});sign(um,w,PT+3.02,2.95,.75,DEC.lcd);for(const d of [-1.2,1.2])barL(pl,[um+d,w,PT+3.85],[um+d,w,zt],.03,C.steel);
+  for(const [w,zt] of SAL?SAL.levha[k].map(a=>[-181.5-a[0],PT+a[1]]):[]){box(um-1.55,um+1.55,w+.07,w-.07,PT+2.95,PT+3.85,hex('#1b2150'),{bot:1});for(const s of [1,-1])HBF_OBEN.anzeigen.push({g:[2*k+1,2*k+2],p:[[-s,0],[s,0],[s,1],[-s,1]].map(([a,b])=>{const q=hbfToWorld(um+a*1.475,w+s*.08);return [q[0],PT+3.02+b*.75,-q[1]];})});for(const d of [-1.2,1.2])barL(pl,[um+d,w,PT+3.85],[um+d,w,zt],.03,C.steel);
    for(const [d,n] of [[-3.3,2*k+1],[3.3,2*k+2]]){sign(um+d,w,PT+3.6,.45,.8,DEC.num(n-1));barL(pl,[um+d,w,PT+4.4],[um+d,w,zt],.025,C.steel);}}
  }
  // uzun beyaz çatı, Gleis 1 yanı (JSON: 308 × 8 m, u 12,9…320,9, peronun 5,8 m üstü ÖLÇÜM; altı bilinmiyor → kapalı kütle, ANNAHME). Service-Gebäude'nin önü boş kalır
