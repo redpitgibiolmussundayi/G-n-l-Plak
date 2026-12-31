@@ -405,7 +405,8 @@ function stepBonatz(S){
    for(let u=a0+.8;u<a1;u+=1.5)barL(pl,[u,KW+.1,z+.62],[u,wf-.1,z+.36],.035,hex('#777b7f'));
    for(let u=a0+2;u<=a1-2;u+=5.2){barL(pl,[u,wf-.3,z+.34],[u,KW+.05,z+2.0],.04,C.steel);}
    barL(pl,[a0,wf-.05,z+.95],[a1,wf-.05,z+.95],.05,C.steelL);for(let u=a0;u<=a1;u+=2.8)barL(pl,[u,wf-.05,z+.34],[u,wf-.05,z+.95],.035,C.steelL);
-   for(let u=a0+1.2;u<a1-2;u+=3.4)Q(S.lamp,[u,KW+.6,z-.01],[u+2.2,KW+.6,z-.01],[u+2.2,KW+.95,z-.01],[u,KW+.95,z-.01],hex('#fff0cc'),[0,0,-1]);}
+   Q(pl,[a0,KW+.01,z-.01],[a1,KW+.01,z-.01],[a1,wf,z-.01],[a0,wf,z-.01],[.6,.59,.57],[0,0,-1]);   // açık renk alt yüz: gölgede simsiyah kalmasın (renk ANNAHME)
+   for(let u=a0+1.2;u<a1-2;u+=3.4)Q(S.lamp,[u,KW+.6,z-.03],[u+2.2,KW+.6,z-.03],[u+2.2,KW+.95,z-.03],[u,KW+.95,z-.03],hex('#fff0cc'),[0,0,-1]);}
   // Verbindungsbau zum Turm: u 39,8…53, w −43,7…−41,2 (LoD2 roof 17,4→13,8)
   boxL(st,39.8,53,-43.7,-41.2,ZB,13.8,C.stone,{noBack:1});}
  /* --- 6.4 Querbau (LoD2 #11): u −128,6…39,9, w −61,5…−41,2 ; Satteldach Traufe 19,07 First 22,07 --- */
