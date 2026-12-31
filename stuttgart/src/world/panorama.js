@@ -24,7 +24,7 @@ function build(cell){   // bir küme: arazi + binalar, karo başına indeks aral
  for(const id of cell.ids){const e=ENT.get(id),d=D[id];if(!d)continue;const b0=e.bounds,T=i16(d.t),N=16,v0=tp.length/3,s0=ti.length;
   for(let r=0;r<=N;r++)for(let c=0;c<=N;c++){const x=b0[0]+c*EC/N,y=b0[3]-r*EC/N;tp.push(x,T[r*(N+1)+c]/10,-y);tu.push((x-B[0])/(B[1]-B[0]),(y-B[2])/(B[3]-B[2]));}
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const a=v0+r*(N+1)+c;ti.push(a,a+N+1,a+1,a+1,a+N+1,a+N+2);}
-  const S=TEL.on?new Int16Array(0):i16(d.b),pt={id,t0:s0,t1:ti.length,b0:bp.length/3,ends:[]};let q=0,k=0;
+  const oran=TEL.on?[.6,.3,0][TEL.sev]:1,S=oran?i16(d.b):new Int16Array(0),pt={id,t0:s0,t1:ti.length,b0:bp.length/3,ends:[]};let q=0,k=0;
   while(q<S.length){let n=S[q];const g=n>100;if(g)n-=100;const z=S[q+1]/10-1.5,ev=S[q+1]/10+S[q+2]/10,top=S[q+1]/10+S[q+3]/10,c5=S[q+4]+32768,P=[];for(let i=0;i<n;i++)P.push([S[q+5+i*2]/10+b0[0],S[q+6+i*2]/10+b0[2]]);q+=5+n*2;k++;
    const rc=[(c5>>11)/31,(c5>>5&63)/63,(c5&31)/31],hs=Math.abs(Math.sin(P[0][0]*12.9+P[0][1]*7.3)*43758.5)%1,wl=.52+.24*hs,wc=[wl,wl*(.93+.03*hs),wl*(.80+.12*((hs*7)%1))];
    const tri=(a,b,c,nx,ny,nz,C)=>{for(const v of [a,b,c]){bp.push(v[0],v[2],-v[1]);bn.push(nx,ny,nz);bc.push(C[0],C[1],C[2]);}};
@@ -34,7 +34,7 @@ function build(cell){   // bir küme: arazi + binalar, karo başına indeks aral
    if(g){const Q=i=>P[(i+s)%4],m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,top],m0=m(Q(0),Q(1)),m1=m(Q(2),Q(3));
     for(const [u,v,mv,mu] of [[Q(1),Q(2),m1,m0],[Q(3),Q(0),m0,m1]]){const l=Math.hypot(v[0]-u[0],v[1]-u[1])||1,ox=(v[1]-u[1])/l,oy=-(v[0]-u[0])/l,w=Math.abs((mu[0]-u[0])*ox+(mu[1]-u[1])*oy)||1,H=top-ev,hl=Math.hypot(H,w),U=[u[0],u[1],ev],V=[v[0],v[1],ev];tri(U,V,mv,ox*H/hl,w/hl,-oy*H/hl,rc);tri(U,mv,mu,ox*H/hl,w/hl,-oy*H/hl,rc);}}
    else for(const t of (n===3?[[0,1,2]]:n===4?[[0,1,2],[0,2,3]]:THREE.ShapeUtils.triangulateShape(P.map(p=>new THREE.Vector2(p[0],p[1])),[])))tri([...P[t[0]],top],[...P[t[1]],top],[...P[t[2]],top],0,1,0,rc);
-   if(TEL.on&&k>=Math.ceil(d.n*.6)){pt.ends.push(bp.length/3);break;}
+   if(oran<1&&k>=Math.ceil(d.n*oran)){pt.ends.push(bp.length/3);break;}
    if(k===Math.ceil(d.n*.3)||k===Math.ceil(d.n*.6)||k===d.n)pt.ends.push(bp.length/3);}
   while(pt.ends.length<3)pt.ends.push(bp.length/3);cell.parts.push(pt);}
  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(tp,3));tg.setAttribute('uv',new THREE.Float32BufferAttribute(tu,2));tg.setIndex(ti);tg.computeVertexNormals();cell.ti=tg.index.array.slice();
@@ -51,7 +51,10 @@ function sync(cell){   // hangi karolar sade çizilecek, uzaklığa göre kaç b
 fetch('data/panorama.json').then(r=>r.json()).then(j=>{D=j.chunks;const M=new Map();for(const e of MAP_EXT.chunks){const k=Math.floor((e.i+1)/3)+'_'+Math.floor((e.j+7)/3);let c=M.get(k);if(!c)M.set(k,c={ids:[],b:[1e9,-1e9,1e9,-1e9]});c.ids.push(e.id);const b=e.bounds;c.b=[Math.min(c.b[0],b[0]),Math.max(c.b[1],b[1]),Math.min(c.b[2],b[2]),Math.max(c.b[3],b[3])];}
  cells.push(...M.values());api.on=true;}).catch(e=>console.warn('panorama',e));
 const doku=t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(4,maxAniso);tMat.map=t;tMat.needsUpdate=true;};
-if(touch()&&window.createImageBitmap)fetch('assets/aerial/ext_overview.jpg').then(r=>r.blob()).then(b=>createImageBitmap(b,{resizeWidth:768,resizeHeight:1216,imageOrientation:'flipY'})).then(b=>{const t=new THREE.Texture(b);t.flipY=false;t.needsUpdate=true;doku(t);}).catch(()=>loader.load('assets/aerial/ext_overview.jpg',doku));   // telefonda yarım çözünürlük
+if(touch()&&window.createImageBitmap){const w=TEL.on&&TEL.sev?768:1536,h=TEL.on&&TEL.sev?1216:2432;
+ // telefonda doku sınırı 1024: ham piksel olarak verilince sınır uygulanmaz, uzak zemin bulanık kalmaz; kopya yüklenince bırakılır
+ fetch('assets/aerial/ext_overview.jpg').then(r=>r.blob()).then(b=>createImageBitmap(b,{resizeWidth:w,resizeHeight:h,imageOrientation:'flipY'})).then(b=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);b.close&&b.close();const im=g.getImageData(0,0,w,h);c.width=c.height=1;
+  const t=new THREE.DataTexture(new Uint8Array(im.data.buffer),w,h,THREE.RGBAFormat);t.canli=true;t.flipY=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;t.image={data:null,width:w,height:h};};doku(t);}).catch(()=>loader.load('assets/aerial/ext_overview.jpg',doku));}
 else loader.load('assets/aerial/ext_overview.jpg',doku);
 
 /* ---------- Fernsehturm ---------- */
@@ -75,5 +78,5 @@ function turmIsik(nt){if(!api.isik)return;api.cam.emissive.setRGB(1,.66,.30);api
 let bi=0,ts=0;
 (function loop(){requestAnimationFrame(loop);const on=api.on&&!!__settings.ext&&!(typeof UBAHN_STATION!=='undefined'&&UBAHN_STATION.underground);root.visible=on;if(api.turm)api.turm.visible=!!__settings.ext;if(!on)return;
  const nt=(typeof NIGHT!=='undefined'&&NIGHT.U&&NIGHT.U.uNight)?NIGHT.U.uNight.value:0;api.U.value=nt;turmIsik(nt);
- if(bi<cells.length){if(TEL.on){const n=performance.now();if(n<ts)return;ts=n+500;build(cells[bi++]);return;}build(cells[bi++]);ts=0;return;}const n=performance.now();if(n<ts)return;ts=n+400;for(const c of cells)sync(c);})();
+ if(bi<cells.length){if(TEL.on){const n=performance.now();if(n<ts)return;ts=n+350;const uz=c=>Math.hypot((c.b[0]+c.b[1])/2-P.x,(c.b[2]+c.b[3])/2-P.y);let e=bi;for(let i=bi;i<cells.length;i++)if(uz(cells[i])<uz(cells[e]))e=i;[cells[bi],cells[e]]=[cells[e],cells[bi]];build(cells[bi++]);for(let i=0;i<bi;i++)sync(cells[i]);return;}build(cells[bi++]);ts=0;return;}const n=performance.now();if(n<ts)return;ts=n+400;for(const c of cells)sync(c);})();
 return api;})();
