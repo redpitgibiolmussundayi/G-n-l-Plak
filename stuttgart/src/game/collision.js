@@ -65,6 +65,7 @@ function groundH(x,y){
 
  if(typeof kbStepH==='function'&&x>-260&&x<-90&&y>40&&y<200)return kbStepH(x,y);
  if(typeof PLANIE_TUNNEL!=='undefined'&&PLANIE_TUNNEL.surfaceH){const th=PLANIE_TUNNEL.surfaceH(x,y);if(th!=null)return th;}
+ if(window.ZPLAN){const h=ZPLAN.h(x,y);if(h!==null)return h;}   // düzgün kaldırım/merdiven (src/engine/zemin_plan.js)
  if(typeof CHARLOTTENPLATZ!=='undefined'&&CHARLOTTENPLATZ.surfaceH&&x>15&&x<270&&y>-345&&y<-60)return CHARLOTTENPLATZ.surfaceH(x,y);
  if(window.CANN&&CANN.floorH){const k=CANN.floorH(x,y,typeof hero!=='undefined'?hero.position.y:null);if(k!==null)return k;}
  if(window.KOENIG&&KOENIG.floorH){const k=KOENIG.floorH(x,y);if(k!==null)return k;}

@@ -140,9 +140,9 @@ function* build(id,d,S){
  let YENI=false;const CP0=typeof CHARLOTTENPLATZ!=='undefined'&&CHARLOTTENPLATZ.inRoad?(x,y)=>x>15&&x<270&&y>-345&&y<-60&&CHARLOTTENPLATZ.inRoad(x,y):()=>false,CP=(x,y)=>!YENI&&CP0(x,y);   // orada kendi çizgileri var; ölçülmüş paftada yenisi geçerli
  const CB=typeof CHARLOTTENPLATZ!=='undefined'&&CHARLOTTENPLATZ.acik?CHARLOTTENPLATZ.acik:()=>false;   // B14 çukuru: kendi kotu ve çizgileri var
  const V=(x,y,ox,oy)=>{P.push(x,H(x,y),-y);N.push(0,1,0);O.push(ox,K,-oy);};
- const seg=(x0,y0,x1,y1,w)=>{const L=Math.hypot(x1-x0,y1-y0);if(L<.01||CP(x0,y0)||CP(x1,y1)||YENI&&(CB(x0,y0)||CB(x1,y1)))return;const n=Math.ceil(L/2),ox=(y1-y0)/L*w/2,oy=-(x1-x0)/L*w/2;
+ const seg=(x0,y0,x1,y1,w)=>{const L=Math.hypot(x1-x0,y1-y0);if(L<.01||window.ZPLAN&&(ZPLAN.cizgisiz(x0,y0)||ZPLAN.cizgisiz(x1,y1))||CP(x0,y0)||CP(x1,y1)||YENI&&(CB(x0,y0)||CB(x1,y1)))return;const n=Math.ceil(L/2),ox=(y1-y0)/L*w/2,oy=-(x1-x0)/L*w/2;
   for(let i=0;i<n;i++){const ax=x0+(x1-x0)*i/n,ay=y0+(y1-y0)*i/n,bx=x0+(x1-x0)*(i+1)/n,by=y0+(y1-y0)*(i+1)/n;V(ax,ay,-ox,-oy);V(ax,ay,ox,oy);V(bx,by,ox,oy);V(ax,ay,-ox,-oy);V(bx,by,ox,oy);V(bx,by,-ox,-oy);cnt++;}};
- const T3=(a,b,c)=>{if(CP(a[0],a[1]))return;for(const p of [a,b,c])V(p[0],p[1],0,0);};
+ const T3=(a,b,c)=>{if(CP(a[0],a[1])||window.ZPLAN&&ZPLAN.cizgisiz(a[0],a[1]))return;for(const p of [a,b,c])V(p[0],p[1],0,0);};
  for(const k of ['l','c','m','e','s','f','r'])for(const L of d[k]||[]){br=L[0];K=k==='r'?1:0;const w=WID[k],ds=DASH[k];let ph=0;
   for(let i=1;i+3<L.length;i+=2){const ax=L[i],ay=L[i+1],bx=L[i+2],by=L[i+3],l=Math.hypot(bx-ax,by-ay);if(l<.01)continue;
    if(!ds){seg(ax,ay,bx,by,w);}

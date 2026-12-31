@@ -1605,7 +1605,7 @@ const CHARLOTTENPLATZ={
  stats:{}
 };
 {
- const D=CHARLOTTENPLATZ_DATA,C=CHARLOTTENPLATZ,S=PLANIE_TUNNEL.shared,{jit}=LANDMARKS.lib;
+ const D=window.ZPLAN?ZPLAN.yamala(CHARLOTTENPLATZ_DATA):CHARLOTTENPLATZ_DATA,C=CHARLOTTENPLATZ,S=PLANIE_TUNNEL.shared,{jit}=LANDMARKS.lib;
  const {GB,MT,bx,lin,cuv,mkuv,patch,std,mkCv,toTex,soft,grain,wobble,walk,SFONT}=S;
  let seed=771207;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,R=(a,b)=>a+(b-a)*rnd();
  const UP=[0,1,0],T0=performance.now();
@@ -1698,6 +1698,8 @@ const CHARLOTTENPLATZ={
   glow:new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),
  };
 
+ C.asfalt={mat:MC.road,olcek:JW};
+
  /* ---------- drape birikimcisi: zemin üçgenlerine kırpılmış, yumuşak normalli yüzey ---------- */
  function DA(){this.p=[];this.n=[];this.t=[];this.c=[];}
  DA.prototype.v=function(x,y,z,uv,col){this.p.push(x,z,-y);const e=0.6,hx=(gH(x+e,y)-gH(x-e,y))/(2*e),hy=(gH(x,y+e)-gH(x,y-e))/(2*e),l=Math.hypot(hx,1,hy);
@@ -1762,8 +1764,8 @@ const CHARLOTTENPLATZ={
      const h0=SH(...p0),h1=SH(...p1),hq0=SH(...q0),hq1=SH(...q1);const tone=0.9+0.12*jit(Math.floor((a[0]+b[0])*7+k*3.1));
      const V=(p,z)=>[p[0],z,-p[1]];const on=[(na[0]+nb[0])/2,(na[1]+nb[1])/2];
      KB.quad(V(p0,h0+LIFT-0.03),V(p1,h1+LIFT-0.03),V(p1,h1+KERB),V(p0,h0+KERB),[0.5*tone,0.5*tone,0.74*tone,0.74*tone],null,[-on[0],0,on[1]]);   // yol tarafı yüzü (alt kirli)
-     KB.quad(V(p0,h0+KERB),V(p1,h1+KERB),V(q1,hq1+KERB+0.005),V(q0,hq0+KERB+0.005),0.8*tone,null,UP);                                                      // üst
-     if(apron){const hr0=SH(...r0)+0.012,hr1=SH(...r1)+0.012;KB.quad(V(q0,hq0+KERB+0.005),V(q1,hq1+KERB+0.005),V(r1,hr1),V(r0,hr0),[0.52,0.52,0.46,0.46],null,UP);}}}};
+     KB.quad(V(p0,h0+KERB),V(p1,h1+KERB),V(q1,hq1+KERB+0.025),V(q0,hq0+KERB+0.025),0.8*tone,null,UP);                                                      // üst
+     if(apron){const hr0=SH(...r0)+0.012,hr1=SH(...r1)+0.012;KB.quad(V(q0,hq0+KERB+0.025),V(q1,hq1+KERB+0.025),V(r1,hr1),V(r0,hr0),[0.52,0.52,0.46,0.46],null,UP);}}}};
   // dış sınır: yol içeride → dışa normal; poligon yönüne göre işaret
   const sO=signedA(ROAD)>0?1:-1;curbRun(ROAD,true,i=>RF[i]===1,sO,true);
   for(const h of HOLES){if(h.k==='sb')continue;const s=signedA(h.p)>0?-1:1;curbRun(h.p,true,()=>true,s,false);}}
@@ -1771,7 +1773,7 @@ const CHARLOTTENPLATZ={
  /* ---------- 3) YOL ÇİZGİLERİ (DOP20'den çıkarılmış: şeritler, kesik çizgiler, durma çizgileri, bisiklet geçidi noktaları, oklar) ---------- */
  const PM=new GB(),MK=new GB(),DE=new GB();
  const ML=0.036;
- {const YSB=(a,b)=>window.YOLLAR&&YOLLAR.on&&YOLLAR.seritIc&&YOLLAR.seritIc((a[0]+b[0])/2,(a[1]+b[1])/2);
+ {const YSB=(a,b)=>window.ZPLAN&&ZPLAN.cizgisiz((a[0]+b[0])/2,(a[1]+b[1])/2)||window.YOLLAR&&YOLLAR.on&&YOLLAR.seritIc&&YOLLAR.seritIc((a[0]+b[0])/2,(a[1]+b[1])/2);
   const quadLine=(a,b,w,v0)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<0.05||YSB(a,b))return v0;const tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L,nx=-ty*w/2,ny=tx*w/2,m=Math.max(1,Math.ceil(L/2));
    for(let k=0;k<m;k++){const p0=[a[0]+tx*L*k/m,a[1]+ty*L*k/m],p1=[a[0]+tx*L*(k+1)/m,a[1]+ty*L*(k+1)/m],va=v0+L*k/m/4,vb=v0+L*(k+1)/m/4;
     const z0=SH(...p0)+LIFT+0.006,z1=SH(...p1)+LIFT+0.006;
@@ -2138,7 +2140,7 @@ const CHARLOTTENPLATZ={
    bx_.save();bx_.translate(128,256);bx_.scale(0.95,3.0);bx_.fillText('BUS',0,2);bx_.restore();   // harfler sürüş yönünde ~3 kat uzatılmış (StVO yazı biçimi)
    const bt=toTex(bc,false,false);const bm=new THREE.MeshStandardMaterial({map:bt,transparent:true,alphaTest:0.35,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,depthWrite:false});
    const BG=new GB();
-   for(const [cx,cy,ang] of [[186.3,-154,68],[180.6,-176,74]]){if(!inRoad(cx,cy))continue;const F=mkFr(cx,cy,ang),L=5.2,Wd=1.6,n=6;
+   for(const [cx,cy,ang] of [[190.4,-154.5,65],[180.6,-176,65]]){if(!inRoad(cx,cy))continue;const F=mkFr(cx,cy,ang),L=5.2,Wd=1.6,n=6;
     for(let k=0;k<n;k++){const u0=-L/2+L*k/n,u1=-L/2+L*(k+1)/n,z=(u,d)=>{const w=F.W(u,d);return SH(w[0],w[1])+LIFT+0.012;};
      BG.quad(F.P(u0,-Wd/2,z(u0,-Wd/2)),F.P(u1,-Wd/2,z(u1,-Wd/2)),F.P(u1,Wd/2,z(u1,Wd/2)),F.P(u0,Wd/2,z(u0,Wd/2)),[1,1,1],[[1,k/n],[1,(k+1)/n],[0,(k+1)/n],[0,k/n]],UP);}}
    const m=BG.mesh(bm,false,true,4);}
@@ -2152,7 +2154,7 @@ const CHARLOTTENPLATZ={
    const tex=toTex(cv,true,true);tex.anisotropy=4;
    const mat=patch(std({map:tex,roughness:0.88,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),0.3,0);
    const A=new DA(),sO=signedA(ROAD)>0?1:-1;let nq=0;
-   const bad=(x,y)=>{if(inRoad(x,y))return true;const [u,d]=FB.L(x,y);if(u>B.uNW0-8&&u<B.uIn+8&&d>B.dSE-7&&d<B.dNW+7)return true;
+   const bad=(x,y)=>{if(inRoad(x,y)||window.ZPLAN&&ZPLAN.ic(x,y))return true;const [u,d]=FB.L(x,y);if(u>B.uNW0-8&&u<B.uIn+8&&d>B.dSE-7&&d<B.dNW+7)return true;
     {const [u2,d2]=FS.L(x,y);if(u2>-36&&u2<SB.u1+7&&d2>SB.dS-7&&d2<SB.dN+7)return true;}{const [s2,d3]=FR.L(x,y);if(s2>RP.s0-7&&s2<RP.s1+7&&Math.abs(d3)<RW+7)return true;}
     if(Math.hypot(x-174,y-206)<4.2)return true;return false;};
    for(let i=0;i<ROAD.length;i++){if(RF[i]!==1)continue;const a=ROAD[i],b=ROAD[(i+1)%ROAD.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<0.3)continue;
