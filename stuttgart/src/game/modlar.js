@@ -68,9 +68,9 @@ const st=document.createElement('style');st.textContent=`.modB{display:none}body
 #mKam,#mGoz{right:calc(10px + env(safe-area-inset-right));width:122px;padding:0 6px;font-size:14px;min-height:40px}#mKam{top:calc(120px + env(safe-area-inset-top))}#mGoz{top:calc(166px + env(safe-area-inset-top))}
 #mYuk,#mAsa{right:calc(18px + env(safe-area-inset-right));width:66px;height:58px;padding:0;font-size:22px;touch-action:none}#mYuk{bottom:calc(92px + env(safe-area-inset-bottom))}#mAsa{bottom:calc(26px + env(safe-area-inset-bottom))}
 body.touch #mYuk,body.touch #mAsa{display:none}body.touch.kam #mYuk,body.touch.kam #mAsa{display:block}body.kam #mZip,body.kam #mGoz,body.kam #tfs{display:none!important}
-body.kam #mKam{background:#d9ef8c;color:#1d221b;border:0}body.fps #mGoz{background:#d9ef8c;color:#1d221b;border:0}body.cut .modB,body.adm .modB{display:none!important}
+body.kam #mKam{background:#ffd02e;color:#0d1220;border:0}body.fps #mGoz{background:#ffd02e;color:#0d1220;border:0}body.cut .modB,body.adm .modB{display:none!important}
 #mNis{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fffc;box-shadow:0 0 2px #000;z-index:20;pointer-events:none;display:none}body.fps #mNis{display:block}
-#mBil{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:42;background:rgba(20,24,19,.88);color:#f1f0e6;border-radius:9px;padding:6px 12px;font:14px system-ui,sans-serif;display:none;pointer-events:none;max-width:44vw;text-align:center}#mBil.ac{display:block}
+#mBil{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:42;background:rgba(13,18,32,.88);color:#f3f4f8;border-radius:9px;padding:6px 12px;font:14px Barlow,system-ui,sans-serif;display:none;pointer-events:none;max-width:44vw;text-align:center}#mBil.ac{display:block}
 @media(orientation:portrait){#mBil{top:auto;bottom:210px;max-width:80vw}}`;document.head.appendChild(st);
 mk('mZip','Zıpla').addEventListener('pointerdown',e=>{e.preventDefault();zipla();});
 const bK=mk('mKam','Kamera',()=>M.kamera());bK.classList.add('modKal');const bG=mk('mGoz','1. şahıs',()=>M.gozModu());

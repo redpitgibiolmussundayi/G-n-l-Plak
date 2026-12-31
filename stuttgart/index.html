@@ -9,16 +9,12 @@
 </head>
 <body>
 <div id="stage">
-  <div class="ui" id="top">
-    <div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d221b" stroke-width="2"><path d="M12 2l10 10-10 10L2 12z"/><path d="M12 7l5 5-5 5-5-5z"/></svg></div><div><b>STUTTGART</b><small>OPEN WORLD · 3D</small></div></div>
-    <div class="btn" id="helpBtn">? &nbsp;Kontroller</div>
-  </div>
-  <div class="ui" id="zone"><div class="k">— KEŞİF BÖLGESİ</div><h1 id="zname">Schlossplatz<i>.</i></h1><p id="zsub">Stuttgart'ın tam kalbi.</p>
-    <div class="row"><div>Keşif noktaları<div class="bars" id="bars"></div></div><b id="cnt" style="color:var(--lime)">0 / 3</b></div></div>
-  <div class="ui" id="mode">SERBEST KEŞİF</div>
-  <div class="ui" id="mini"><div class="h"><span>MİNİ HARİTA</span><b>N ↑</b></div><canvas id="mm" width="408" height="328"></canvas><div class="lg"><span class="y">Sen</span><span class="o">Keşif noktası</span></div></div>
+  <div class="ui" id="top"><b id="saat">00:00</b><button id="helpBtn" type="button"><kbd>M</kbd> Harita</button></div>
+  <div class="ui" id="zone" role="status"><h1 id="zname"></h1><p id="zsub"></p></div>
+  <div hidden><div id="bars"></div><b id="cnt"></b></div>
+  <div class="ui" id="mini"><canvas id="mm"></canvas><div id="gps"></div></div>
   <div class="ui" id="attr">Datengrundlage: LGL, www.lgl-bw.de (LoD2, DOP20, DGM1) · dl-de/by-2-0 · Yollar: © OpenStreetMap contributors · Fahrbahnmarkierungen: Landeshauptstadt Stuttgart, Stadtmessungsamt (CC BY 4.0) · Wegweiser-Vorlagen: KartaView, Panoramax (CC BY-SA 4.0)</div>
-  <div class="ui" id="hint"><b>WASD</b> yürü · <b>Boşluk</b> zıpla · <b>F</b> araba · <b>V</b> 1. şahıs · <b>C</b> kamera · <b>H</b> tüm tuşlar</div>
+  <div class="ui" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü <kbd>Shift</kbd> koş <kbd>F</kbd> araba <kbd>M</kbd> harita</div>
   <div class="ui" id="toast"><b id="tt"></b><span id="ts"></span></div>
   <div class="ui" id="help"><div class="card"><h2>Kontroller</h2><table>
     <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> / oklar</td><td>Yürü</td></tr>
@@ -29,8 +25,9 @@
     <tr><td><kbd>C</kbd></td><td>Kamera modu (<kbd>E</kbd> yukarı, <kbd>Q</kbd> aşağı)</td></tr>
     <tr><td>Fare sürükle / <kbd>Q</kbd> <kbd>E</kbd></td><td>Kamerayı döndür</td></tr>
     <tr><td>Tekerlek / <kbd>+</kbd> <kbd>-</kbd></td><td>Yakınlaştır / uzaklaştır</td></tr>
-    <tr><td><kbd>H</kbd></td><td>Bu pencereyi aç/kapat</td></tr></table>
-    <p style="color:var(--muted);font-size:12px;margin-top:14px;max-width:320px">Binalar LGL 3D verisinden (LoD2), zemin ve çatılar 2025 havadan fotoğrafından (DOP20), arazi yükseklikleri DGM1'den. Ağaçlar fotoğraftan otomatik bulundu. Spor araba: “CarConcept”, © Darmstadt Graphics Group GmbH (Eric Chadwick), CC-BY 4.0, değiştirildi. Karakterler: Microsoft Rocketbox, MIT.</p></div></div>
+    <tr><td><kbd>M</kbd> / <kbd>Esc</kbd></td><td>Harita ve menü</td></tr>
+    <tr><td><kbd>H</kbd></td><td>Bu sayfa</td></tr></table>
+    <p class="kay">Binalar LGL 3D verisinden (LoD2), zemin ve çatılar 2025 havadan fotoğrafından (DOP20), arazi yükseklikleri DGM1'den. Ağaçlar fotoğraftan otomatik bulundu. Spor araba: “CarConcept”, © Darmstadt Graphics Group GmbH (Eric Chadwick), CC-BY 4.0, değiştirildi. Karakterler: Microsoft Rocketbox, MIT. Yazı tipi: Barlow, SIL OFL.</p></div></div>
   <div class="ui" id="load"><div><b>STUTTGART</b><span id="lmsg">Şehir kuruluyor…</span><div class="bar"><i id="lbar"></i></div></div></div>
   <div class="ui" id="err"></div>
 </div>

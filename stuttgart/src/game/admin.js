@@ -16,22 +16,22 @@ const SPOTS={
 {const b=MAP_EXT.bounds;for(const k in SPOTS)SPOTS[k]=SPOTS[k].filter(s=>s[1]>b[0]&&s[1]<b[1]&&s[2]>b[2]&&s[2]<b[3]);}
 const ALL=Object.values(SPOTS).flat();
 const css=`#adm{position:fixed;top:70px;right:16px;width:290px;max-height:calc(100% - 90px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;z-index:60;background:rgba(14,16,14,.95);color:#e9ecdf;
-font:13px/1.35 system-ui,sans-serif;border:1px solid #d9ef8c55;border-radius:12px;padding:12px;display:none}
-#adm h3{margin:0;font-size:14px;color:#d9ef8c}#adm .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+font:13px/1.35 system-ui,sans-serif;border:1px solid #ffd02e55;border-radius:12px;padding:12px;display:none}
+#adm h3{margin:0;font-size:14px;color:#ffd02e}#adm .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 #adm button{background:#2a2f26;color:#e9ecdf;border:1px solid #444;border-radius:7px;padding:6px 8px;margin:2px;cursor:pointer;font:inherit;font-size:12px;touch-action:manipulation}
-#adm button:hover{border-color:#d9ef8c}#adm .row{margin:10px 0}#adm input[type=range]{width:100%;height:28px}
+#adm button:hover{border-color:#ffd02e}#adm .row{margin:10px 0}#adm input[type=range]{width:100%;height:28px}
 #adm input[type=number]{width:70px;background:#222;color:#eee;border:1px solid #444;border-radius:4px;padding:3px;font-size:16px}
-#adm button.on{background:#d9ef8c;color:#111}#admPos{font-family:monospace;color:#aab;white-space:pre-line}
+#adm button.on{background:#ffd02e;color:#111}#admPos{font-family:monospace;color:#aab;white-space:pre-line}
 .admBtn{left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}#admMapB{left:calc(116px + env(safe-area-inset-left))}
 body.touch #adm{top:0;bottom:0;left:0;right:auto;width:min(330px,88vw);max-height:none;border-radius:0 14px 14px 0;padding:calc(12px + env(safe-area-inset-top)) 14px 24px calc(14px + env(safe-area-inset-left))}
 body.touch #adm button{min-height:42px;padding:8px 12px;font-size:14px;margin:3px 2px}
-#amap{position:fixed;inset:0;z-index:65;background:#0f120e;display:none;touch-action:none;overflow:hidden}
+#amap{position:fixed;inset:0;z-index:65;background:#0a0d16;display:none;touch-action:none;overflow:hidden}
 #amap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #amap .x{right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
-#amap .go{left:50%;transform:translateX(-50%);bottom:calc(28px + env(safe-area-inset-bottom));background:#d9ef8c;color:#1d221b;border:0;display:none}
-#amap p{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));margin:0;font:600 14px system-ui;color:#f1f0e6;background:#1d221bdd;padding:9px 12px;border-radius:10px;max-width:60vw}
+#amap .go{left:50%;transform:translateX(-50%);bottom:calc(28px + env(safe-area-inset-bottom));background:#ffd02e;color:#0d1220;border:0;display:none}
+#amap p{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));margin:0;font:600 14px system-ui;color:#f3f4f8;background:#0d1220dd;padding:9px 12px;border-radius:10px;max-width:60vw}
 #amap small{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font:9px system-ui;color:#ddd;white-space:nowrap}
-#amap .tb{position:absolute;z-index:2;min-height:44px;border-radius:12px;padding:0 16px;font:600 15px system-ui;cursor:pointer}#amap .x{background:#1d221b;color:#f1f0e6;border:1px solid #d9ef8c88}`;
+#amap .tb{position:absolute;z-index:2;min-height:44px;border-radius:12px;padding:0 16px;font:600 15px system-ui;cursor:pointer}#amap .x{background:#0d1220;color:#f3f4f8;border:1px solid #ffd02e88}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const d=document.createElement('div');d.id='adm';d.innerHTML=`<div class="hd"><h3>Kurucu menüsü</h3><button id="admX2">Kapat ✕</button></div>
 <div id="admPos"></div>
@@ -75,7 +75,7 @@ function buildMap(){const el=document.createElement('div');el.id='amap';el.inner
   const to=(wx,wy)=>[(wx-MX)/MS*k+ox,(MY-wy)/MS*k+oy],from=(sx,sy)=>[MX+(sx-ox)/k*MS,MY-(sy-oy)/k*MS];
   const clampV=()=>{const m=Math.max(W/IW,H/IH);k=Math.max(m,Math.min(9,k));ox=Math.min(0,Math.max(W-IW*k,ox));oy=Math.min(0,Math.max(H-IH*k,oy));};
   redraw=()=>{dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;clampV();x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle='#2a3026';x.fillRect(0,0,W,H);if(img.complete&&img.naturalWidth)x.drawImage(img,ox,oy,IW*k,IH*k);
-   x.font='600 13px system-ui';x.textBaseline='middle';for(const [n,px,py] of PINS){const [a,b]=to(px,py),w=x.measureText(n).width+14;x.fillStyle='#1d221bdd';x.beginPath();x.rect(a-w/2,b-28,w,20);x.fill();x.fillStyle='#d9ef8c';x.beginPath();x.arc(a,b,4,0,7);x.fill();x.fillStyle='#f1f0e6';x.fillText(n,a-w/2+7,b-18);}
+   x.font='600 13px system-ui';x.textBaseline='middle';for(const [n,px,py] of PINS){const [a,b]=to(px,py),w=x.measureText(n).width+14;x.fillStyle='#0d1220dd';x.beginPath();x.rect(a-w/2,b-28,w,20);x.fill();x.fillStyle='#ffd02e';x.beginPath();x.arc(a,b,4,0,7);x.fill();x.fillStyle='#f3f4f8';x.fillText(n,a-w/2+7,b-18);}
    const [a,b]=to(P.x,P.y);x.save();x.translate(a,b);x.rotate(-P.a+Math.PI/2);x.fillStyle='#4aa8ff';x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.moveTo(0,-13);x.lineTo(9,10);x.lineTo(0,5);x.lineTo(-9,10);x.closePath();x.fill();x.stroke();x.restore();
    if(sel){const [p,q]=to(...sel);x.strokeStyle='#ff5a3c';x.lineWidth=3;x.beginPath();x.arc(p,q,12,0,7);x.moveTo(p-18,q);x.lineTo(p+18,q);x.moveTo(p,q-18);x.lineTo(p,q+18);x.stroke();}};
   img.onload=()=>redraw();img.src='assets/aerial/ext_overview.jpg';
@@ -106,7 +106,7 @@ $a('admT').addEventListener('input',e=>{S().time=+e.target.value;apply();});
 addEventListener('keydown',e=>{if(e.code==='F2'||e.code==='Backquote'){e.preventDefault();show(!isOpen());}});
 if(/[?&]touch=1/.test(location.search)||matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0)){
   const mk=(id,t,fn)=>{const b=document.createElement('button');b.id=id;b.className='tb admBtn';b.textContent=t;b.addEventListener('click',()=>{fn();b.blur();});document.body.appendChild(b);};
-  mk('admOpenB','⚙ Kurucu',()=>show(true));mk('admMapB','Harita',()=>openMap(true));$('mini').addEventListener('click',()=>openMap(true));}
+  mk('admOpenB','⚙ Kurucu',()=>show(true));}
 // hız x4: konum farkını büyüt · FPS sayacı
 let lx=null,ly=null,fr=0,ft=performance.now(),fps=0;
 (function loop(now){const P=__g.P;fr++;if(now-ft>1000){fps=Math.round(fr*1000/(now-ft));fr=0;ft=now;}

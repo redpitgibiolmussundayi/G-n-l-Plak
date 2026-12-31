@@ -5,7 +5,7 @@
 // Claude dışında (GitHub Pages) aynı işi oda koduyla src/game/oda.js yapar.
 // Yerel deneme: ?mptest=1 → iki sekme BroadcastChannel ile bağlanır. Yayalar ve arabalar her oyuncuda ayrıdır.
 const MP=(function(){
-const COL=['#d9ef8c','#e9a35a','#6cc4f5','#f58ab8','#b79cf7','#7be0b0'];
+const COL=['#ffd02e','#e9a35a','#6cc4f5','#f58ab8','#b79cf7','#7be0b0'];
 const api={peers:new Map(),on:false};let room=null,me=null,joined=0,ben=null,sahip=false,komut=[],komutNo=0,donmus=new Set(),playing=false,sub=[],msgNo=0;
 const num=(v,a,b)=>typeof v==='number'&&isFinite(v)&&v>=a&&v<=b;
 const str=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,'').trim().slice(0,n):'';
@@ -13,23 +13,23 @@ const mk=(t,id,txt,par)=>{const e=document.createElement(t);if(id)e.id=id;if(txt
 const store={get(){try{return localStorage.getItem('sow_isim')||'';}catch(e){return '';}},set(v){try{localStorage.setItem('sow_isim',v);}catch(e){}}};
 const st=document.createElement('style');st.textContent=`
 #mpGiris{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(15,18,14,.86);padding:12px;overflow:auto}
-#mpKart{width:min(400px,100%);background:#1d221b;border:1px solid #3a4234;border-radius:14px;padding:20px;color:#f1f0e6;margin:auto}
-#mpKart h2{font-size:22px;letter-spacing:.02em}#mpKart .et{color:#d9ef8c;font-weight:600;font-size:14px;margin:2px 0 10px}
-#mpKart p{color:#b9bcae;font-size:14px;line-height:1.4;margin:8px 0}
+#mpKart{width:min(400px,100%);background:#0d1220;border:1px solid #28324c;border-radius:14px;padding:20px;color:#f3f4f8;margin:auto}
+#mpKart h2{font-size:22px;letter-spacing:.02em}#mpKart .et{color:#ffd02e;font-weight:600;font-size:14px;margin:2px 0 10px}
+#mpKart p{color:#a4aec7;font-size:14px;line-height:1.4;margin:8px 0}
 #mpKart label{display:block;font-size:14px;margin-bottom:5px}
-#mpIsim,#mpYaz{width:100%;background:#0f120e;color:#f1f0e6;border:1px solid #55604c;border-radius:8px;padding:10px 12px;font:16px system-ui,sans-serif;-webkit-user-select:text;user-select:text}
-.mpB{min-height:44px;border-radius:9px;border:1px solid #55604c;background:#262c23;color:#f1f0e6;font:600 15px system-ui,sans-serif;padding:0 14px;cursor:pointer;touch-action:manipulation}
-#mpOda{display:flex;flex-direction:column;gap:8px;margin-top:10px}#mpOda[hidden],#mpKur[hidden]{display:none}#mpKur,#mpKatil{background:#d9ef8c;color:#1d221b;border:0}#mpKodS{display:flex;gap:8px}#mpKod{flex:1;min-width:0;background:#0f120e;color:#f1f0e6;border:1px solid #55604c;border-radius:8px;padding:10px 12px;font:600 16px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;-webkit-user-select:text;user-select:text}.mpB:disabled{opacity:.5}#mpBasla.sade{background:#262c23;color:#f1f0e6;border:1px solid #55604c}
+#mpIsim,#mpYaz{width:100%;background:#0a0d16;color:#f3f4f8;border:1px solid #4a5675;border-radius:8px;padding:10px 12px;font:16px Barlow,system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+.mpB{min-height:44px;border-radius:9px;border:1px solid #4a5675;background:#1b2338;color:#f3f4f8;font:600 15px Barlow,system-ui,sans-serif;padding:0 14px;cursor:pointer;touch-action:manipulation}
+#mpOda{display:flex;flex-direction:column;gap:8px;margin-top:10px}#mpOda[hidden],#mpKur[hidden]{display:none}#mpKur,#mpKatil{background:#ffd02e;color:#0d1220;border:0}#mpKodS{display:flex;gap:8px}#mpKod{flex:1;min-width:0;background:#0a0d16;color:#f3f4f8;border:1px solid #4a5675;border-radius:8px;padding:10px 12px;font:600 16px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;-webkit-user-select:text;user-select:text}.mpB:disabled{opacity:.5}#mpBasla.sade{background:#1b2338;color:#f3f4f8;border:1px solid #4a5675}
 @media(max-height:440px){#mpKart{padding:12px 18px;width:min(520px,100%)}#mpKart h2{font-size:18px}#mpKart p{margin:5px 0;font-size:13px}#mpKart .et{margin-bottom:5px}}
-#mpBasla{width:100%;margin-top:12px;background:#d9ef8c;color:#1d221b;border:0}
+#mpBasla{width:100%;margin-top:12px;background:#ffd02e;color:#0d1220;border:0}
 #mpPanel{position:fixed;left:22px;bottom:70px;z-index:42;display:none;flex-direction:column;gap:6px;align-items:flex-start;max-width:260px}
-#mpPanel.ac{display:flex}#mpListe{display:none;flex-direction:column;gap:6px;background:rgba(20,24,19,.92);border:1px solid #3a4234;border-radius:12px;padding:10px;width:250px}
+#mpPanel.ac{display:flex}#mpListe{display:none;flex-direction:column;gap:6px;background:rgba(13,18,32,.92);border:1px solid #28324c;border-radius:12px;padding:10px;width:250px}
 #mpPanel.liste #mpListe{display:flex}
-.mpS{display:flex;align-items:center;gap:8px;font-size:14px;color:#f1f0e6}.mpS span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mpS i{width:10px;height:10px;border-radius:50%;flex:none}
+.mpS{display:flex;align-items:center;gap:8px;font-size:14px;color:#f3f4f8}.mpS span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mpS i{width:10px;height:10px;border-radius:50%;flex:none}
 .mpA{flex-wrap:wrap;gap:5px}.mpS.mpA .mpB{padding:0 8px;font-size:12px}
 .mpS .mpB{min-height:36px;font-size:13px;padding:0 10px}
 #mpSohbet{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;z-index:43;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px}
-#mpSohbet div{background:rgba(20,24,19,.85);color:#f1f0e6;border-radius:9px;padding:5px 11px;font-size:14px;max-width:70vw}
+#mpSohbet div{background:rgba(13,18,32,.85);color:#f3f4f8;border-radius:9px;padding:5px 11px;font-size:14px;max-width:70vw}
 body.touch #mpPanel{left:calc(16px + env(safe-area-inset-left));bottom:auto;top:calc(62px + env(safe-area-inset-top))}
 body.cut #mpPanel,body.adm #mpPanel{display:none}`;document.head.appendChild(st);
 
@@ -75,14 +75,14 @@ function ciz(){const o=others(),bag=!!(room&&room.connected());dug.textContent='
  const s=(n,c,p)=>{const r=mk('div','','',satirlar);r.className='mpS';mk('i','','',r).style.background=COL[c];mk('span','',n+((p?p.id:ben)===ad&&playing?' · admin':'')+(p&&p.h?' · kamerada':''),r);if(p){const b=mk('button','','Yanına git',r);b.className='mpB';b.addEventListener('click',()=>{git(p);b.blur();});}};
  s(me.n+' (sen)',me.c);for(const p of o){s(p.n,p.c,p);if(yet){const r=mk('div','','',satirlar);r.className='mpS mpA';dg('Yanıma çek',()=>buraya(p.id),r);dg('Gönder',()=>__adm.sec(p.n+' buraya gelsin',(x,y)=>emir(p.id,'tp',x,y,null)),r);const dn=donmus.has(p.id);dg(dn?'Çöz':'Dondur',()=>{if(dn)donmus.delete(p.id);else donmus.add(p.id);emir(p.id,dn?'coz':'don');ciz();},r);}}
  if(yet&&o.length>1){const r=mk('div','','',satirlar);r.className='mpS mpA';dg('Herkesi yanıma çek',()=>buraya('*'),r);}
- if(!o.length)mk('div','',bag?'Henüz başka kimse yok.':'Bağlantı yok, tek başınasın.',satirlar).style.cssText='font-size:13px;color:#b9bcae';
+ if(!o.length)mk('div','',bag?'Henüz başka kimse yok.':'Bağlantı yok, tek başınasın.',satirlar).style.cssText='font-size:13px;color:#a4aec7';
  if(!playing&&!odaK.hidden)return;if(!playing)durum.textContent=!bag?'Çevrimdışı: şu an tek başına oynayabilirsin.':o.length?'Oyunda: '+o.map(p=>p.n).join(', '):'Bağlandın. Şu an oyunda başka kimse yok.';}
 function git(p){const yer=typeof YOLLAR!=='undefined'&&YOLLAR.deckH?YOLLAR.deckH(p.tx,p.ty,null):null,h=hAt(p.tx,p.ty),ust=yer!==null&&yer>h?yer:h;
  const ox=p.tx-Math.cos(p.ta)*1.5,oy=p.ty-Math.sin(p.ta)*1.5;__adm.tp(ox,oy,Math.abs(p.tz-ust)>1.2?p.tz:null,Math.cos(p.ta),Math.sin(p.ta),8);}
 
 /* ---------- diğer oyuncuların karakteri ---------- */
 function etiket(n,c){const cv=document.createElement('canvas');cv.width=256;cv.height=64;const x=cv.getContext('2d');x.font='600 30px system-ui,sans-serif';const w=Math.min(248,x.measureText(n).width+30);
- x.fillStyle='rgba(20,24,19,.8)';x.fillRect(128-w/2,8,w,48);x.fillStyle=COL[c];x.fillRect(128-w/2,52,w,4);x.fillStyle='#f1f0e6';x.textAlign='center';x.textBaseline='middle';x.fillText(n,128,31,232);
+ x.fillStyle='rgba(13,18,32,.8)';x.fillRect(128-w/2,8,w,48);x.fillStyle=COL[c];x.fillRect(128-w/2,52,w,4);x.fillStyle='#f3f4f8';x.textAlign='center';x.textBaseline='middle';x.fillText(n,128,31,232);
  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false}));s.scale.set(1.7,.425,1);s.position.y=2.12;s.userData.noAO=true;return s;}
 function kur(p){p.root=new THREE.Group();p.root.name='oyuncu';p.root.visible=false;scene.add(p.root);p.tag=etiket(p.n,p.c);p.root.add(p.tag);
  const r=new THREE.Mesh(new THREE.RingGeometry(.5,.62,28),new THREE.MeshBasicMaterial({color:COL[p.c],transparent:true,opacity:.8}));r.rotation.x=-Math.PI/2;r.position.y=.05;p.ring=r;p.root.add(r);
@@ -127,7 +127,7 @@ let lt=performance.now(),sonSaat=0;
 })();
 // mini harita: diğer oyuncular (dışarıdaysa kenarda)
 const _dm=drawMini;drawMini=function(){_dm();if(!mmImg)return;const S=1024/GW*2.2;for(const p of others()){if(p.h)continue;let x=(p.x-P.x)*S,y=(P.y-p.y)*S;const k=Math.max(Math.abs(x)/190,Math.abs(y)/150,1);x=204+x/k;y=164+y/k;
- mc.beginPath();mc.arc(x,y,9,0,7);mc.fillStyle=COL[p.c];mc.strokeStyle='#1d221b';mc.lineWidth=3;mc.fill();mc.stroke();}};
+ mc.beginPath();mc.arc(x,y,9,0,7);mc.fillStyle=COL[p.c];mc.strokeStyle='#0d1220';mc.lineWidth=3;mc.fill();mc.stroke();}};
 
 /* ---------- bağlantı ---------- */
 function testOda(){const id=Math.random().toString(36).slice(2),bc=new BroadcastChannel('sow'),M=new Map([[id,{peer:id,sameTab:true,kind:'viewer',presence:{}}]]);let f=()=>{};
