@@ -32,8 +32,8 @@ const clamp=(x,a,b)=>x<a?a:x>b?b:x;
 function canvas(n){const c=document.createElement('canvas');c.width=c.height=n;return c;}
 function putRGB(cv,C,n){const x=cv.getContext('2d'),im=x.createImageData(n,n),d=im.data;for(let i=0,k=0,m=n*n;i<m;i++,k+=4){d[k]=clamp(C[i*3],0,255);d[k+1]=clamp(C[i*3+1],0,255);d[k+2]=clamp(C[i*3+2],0,255);d[k+3]=255;}x.putImageData(im,0,0);}
 function putGray(cv,H,n,lo,hi){const x=cv.getContext('2d'),im=x.createImageData(n,n),d=im.data;const k=255/(hi-lo);for(let i=0,p=0,m=n*n;i<m;i++,p+=4){const v=clamp((H[i]-lo)*k,0,255);d[p]=d[p+1]=d[p+2]=v;d[p+3]=255;}x.putImageData(im,0,0);}
-function tex(cv,srgb){const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXA;if(srgb)t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;return t;}
-function meanLin(cv){const n=cv.width,d=cv.getContext('2d').getImageData(0,0,n,n).data;let r=0,g=0,b=0,c=0;
+function tex(cv,srgb){const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXA;if(srgb)t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;if(srgb&&TEL.on)cv.__ort=meanLin(cv);return t;}   // telefonda tuval sonra bırakılır (telefon.js), ortalama şimdiden hesaplanır
+function meanLin(cv){if(cv.__ort)return cv.__ort;const n=cv.width,d=cv.getContext('2d').getImageData(0,0,n,n).data;let r=0,g=0,b=0,c=0;
   for(let i=0;i<d.length;i+=4*5){r+=Math.pow(d[i]/255,2.2);g+=Math.pow(d[i+1]/255,2.2);b+=Math.pow(d[i+2]/255,2.2);c++;}return[r/c,g/c,b/c];}
 // tileable noktasal cizim (sarmalayan): fn(x,y,wgt) yazar
 function stamp(N,cx,cy,rad,fn){const x0=Math.floor(cx-rad),x1=Math.ceil(cx+rad),y0=Math.floor(cy-rad),y1=Math.ceil(cy+rad);

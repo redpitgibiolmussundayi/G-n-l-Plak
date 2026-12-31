@@ -12,7 +12,7 @@ const GERCEK=(function(){
  function load(url){return new Promise((ok,no)=>ld.load(url,ok,undefined,no));}
  function prep(g){const model=g.scene,B={},meshes=[];
   model.traverse(o=>{if(o.isBone||/^Bip01/.test(o.name))B[o.name.replace(/^Bip01_?/,'').replace(/_/g,' ')]=o;
-   if(o.isMesh){meshes.push(o);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.userData.noAO=true;const m=o.material;if(/head/.test(m.name))m.color.setRGB(1.06,1.17,1.23);else if(/body/.test(m.name))m.color.setRGB(1.4,1.48,1.55);   // oyunun tonlaması dokuları koyu/kızıl gösteriyor: telafi
+   if(o.isMesh){meshes.push(o);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.userData.noAO=true;const m=o.material;if(TEL.on&&m.map)TEL.kucult(m.map,512);if(/head/.test(m.name))m.color.setRGB(1.06,1.17,1.23);else if(/body/.test(m.name))m.color.setRGB(1.4,1.48,1.55);   // oyunun tonlaması dokuları koyu/kızıl gösteriyor: telafi
      if(m.transparent){m.transparent=false;m.alphaTest=0.4;m.depthWrite=true;}}});
   const mix=new THREE.AnimationMixer(model),act={};for(const c of g.animations){const a=mix.clipAction(c);a.play();a.setEffectiveWeight(c.name==='idle'?1:0);act[c.name]=a;}
   const spd={walk:1.402,run:3.075};   // kayıtların gerçek yer hızı (m/s, rocketbox_glb.py HIZ çıktısı): ayak kayması olmasın

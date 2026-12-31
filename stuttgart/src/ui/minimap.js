@@ -29,12 +29,12 @@ let YER=[],STR=[],ORT=[],AG=null;
 const kesif=()=>SPOTS.map(s=>({t:'kesif',n:s.name,x:s.p[0],y:s.p[1],a:s.txt,ok:found.includes(s.id)}));
 const pinler=()=>R.pins.map((p,i)=>({t:'isaret',n:p[2]||'İşaret '+(i+1),x:p[0],y:p[1],pin:i}));
 fetch('data/harita/yerler.json').then(r=>r.json()).then(d=>{YER=d.yer.map(p=>({t:p[0],n:p[1],x:p[2],y:p[3],a:p[0]==='bahn'?(p[4]==='S'?'S-Bahn / tren':'Stadtbahn / tarihî hat'):/^\d/.test(p[4])?'':p[4],s:p[4]}));STR=d.str;ORT=d.orte;if(R.acik)ciz();}).catch(e=>console.warn('harita yerleri',e));
-fetch('data/harita/yol_agi.json').then(r=>r.json()).then(ag).catch(e=>console.warn('yol ağı',e));
+let agI=0;const agYukle=()=>{if(agI)return;agI=1;fetch('data/harita/yol_agi.json').then(r=>r.json()).then(ag).catch(e=>{agI=0;console.warn('yol ağı',e);});};   // harita ilk açılınca
 /* bulunduğun semt/meydan */
 R.semt=(x,y)=>{let b=null,bd=1e9,s=null,sd=1e9;for(const o of ORT){const d=Math.hypot(o[2]-x,o[3]-y);if(o[0]===2){if(d<75&&d<bd){bd=d;b=o;}}else if(o[0]<2&&d<sd){sd=d;s=o;}}const m=s?s[1]:'Stuttgart';return b?{n:b[1],s:m}:{n:m,s:'Stuttgart'};};
 /* ---------- karolar ---------- */
-const genel=new Image();genel.onload=()=>{if(R.acik)ciz();};genel.src='assets/map/genel.webp';
-const satir=new Map(),karo=new Map();const MAXK=14;
+const genel=new Image();genel.onload=()=>{if(R.acik)ciz();};genel.src=TEL.on?'assets/map/genel_k.webp':'assets/map/genel.webp';
+const satir=new Map(),karo=new Map();const MAXK=TEL.on?5:14;
 function al(i,j){const id=i+'_'+j;let k=karo.get(id);if(k){karo.delete(id);karo.set(id,k);return k.b;}if(i<0||j<0||i>5||j>9)return null;k={b:null};karo.set(id,k);
  let s=satir.get(j);if(!s){s=fetch('assets/map/r'+j+'.json').then(r=>{if(!r.ok)throw r.status;return r.json();});s.catch(()=>satir.delete(j));satir.set(j,s);}
  s.then(d=>{const im=new Image();im.onload=()=>{k.b=im;while(karo.size>MAXK)karo.delete(karo.keys().next().value);if(R.acik)iste();};im.src='data:image/webp;base64,'+d[id];}).catch(()=>karo.delete(id));return null;}
@@ -59,7 +59,7 @@ function yol(x0,y0,x1,y1,araba){const S=izd(x0,y0,araba),T=izd(x1,y1,araba);if(!
  const z=parca(T.e,T,uy>0?-1:1).reverse();z.shift();return son(o.concat(z));}
 const araba=()=>!!(window.SUR&&SUR.ici);let modA=false,rot=0,direk=null;
 function yenile(){if(!R.hedef)return;modA=araba();let p=AG&&yol(P.x,P.y,R.hedef.x,R.hedef.y,modA);if(!p)p=[[P.x,P.y],[R.hedef.x,R.hedef.y]];const s=[0];for(let i=1;i<p.length;i++)s.push(s[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));const dz=Math.hypot(P.x-R.hedef.x,P.y-R.hedef.y);if(!modA&&dz<300&&s[s.length-1]>dz*2.2){p=[[P.x,P.y],[R.hedef.x,R.hedef.y]];s.length=0;s.push(0,dz);}   /* meydan içinde: düz yürü */R.rota={p,s,i:1};R.kalan=s[s.length-1];}
-R.git=(x,y,n)=>{R.hedef={x,y,n:n||'Hedef'};yenile();if(!direk){direk=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,90,10,1,true),new THREE.MeshBasicMaterial({color:0xff4f7b,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide,fog:false}));direk.name='hedef-isik';direk.frustumCulled=false;scene.add(direk);}direk.position.set(x,hAt(x,y)+45,-y);direk.visible=true;goster();ciz();};
+R.git=(x,y,n)=>{agYukle();R.hedef={x,y,n:n||'Hedef'};yenile();if(!direk){direk=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,90,10,1,true),new THREE.MeshBasicMaterial({color:0xff4f7b,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide,fog:false}));direk.name='hedef-isik';direk.frustumCulled=false;scene.add(direk);}direk.position.set(x,hAt(x,y)+45,-y);direk.visible=true;goster();ciz();};
 R.birak=()=>{R.hedef=R.rota=null;if(direk)direk.visible=false;goster();ciz();};
 function takip(){const r=R.rota;if(!r)return;if(Math.hypot(P.x-R.hedef.x,P.y-R.hedef.y)<(araba()?16:9)){const n=R.hedef.n;R.birak();toast('Vardın',n);return;}
  let bd=1e9,bi=1,bs=0;for(let i=Math.max(1,r.i-3);i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1e-6,t=Math.max(0,Math.min(1,((P.x-a[0])*dx+(P.y-a[1])*dy)/(L*L))),d=Math.hypot(P.x-a[0]-dx*t,P.y-a[1]-dy*t);if(d<bd-.5){bd=d;bi=i;bs=r.s[i-1]+L*t;}if(r.s[i]-r.s[r.i]>400&&bd<40)break;}
@@ -153,7 +153,7 @@ q('[data-p=ayar]').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return
 function git(s){sekme=s;for(const b of el.querySelectorAll('nav button')){b.classList.toggle('sec',b.dataset.s===s);b.setAttribute('aria-current',b.dataset.s===s?'page':'false');}for(const p of el.querySelectorAll('section'))p.hidden=p.dataset.p!==s;if(s==='harita')ciz();if(s==='ilerleme')ilerleme();if(s==='ayar')ayarla();}
 el.querySelector('nav').onclick=e=>{if(e.target.dataset.s)git(e.target.dataset.s);};q('#hmX').onclick=()=>R.ac(false);
 const hazir=()=>!document.getElementById('mpGiris')&&getComputedStyle($('load')).display==='none'&&!(typeof CUTSCENE!=='undefined'&&CUTSCENE.active);
-R.ac=function(s){if(s===false){if(!R.acik)return;R.acik=false;el.classList.remove('ac');document.body.classList.remove('hrt');return;}if(!hazir())return;for(const k in keys)keys[k]=false;R.acik=true;el.classList.add('ac');document.body.classList.add('hrt');q('#hmSaat').textContent=saatY();q('#hmYer').textContent=R.semt(P.x,P.y).n;V.x=P.x;V.y=P.y;V.s=innerWidth<900?.75:1.05;if(R.rota){const p=R.rota.p,x=p.map(q=>q[0]),y=p.map(q=>q[1]),a=Math.min(...x),b=Math.max(...x),c=Math.min(...y),d=Math.max(...y);V.x=(a+b)/2;V.y=(c+d)/2;V.s=Math.min(1.3,innerWidth*.6/(b-a+60),innerHeight*.6/(d-c+60));}acikT=null;sec(null);doldur();git(typeof s==='string'?s:'harita');};
+R.ac=function(s){if(s===false){if(!R.acik)return;R.acik=false;el.classList.remove('ac');document.body.classList.remove('hrt');return;}if(!hazir())return;agYukle();for(const k in keys)keys[k]=false;R.acik=true;el.classList.add('ac');document.body.classList.add('hrt');q('#hmSaat').textContent=saatY();q('#hmYer').textContent=R.semt(P.x,P.y).n;V.x=P.x;V.y=P.y;V.s=innerWidth<900?.75:1.05;if(R.rota){const p=R.rota.p,x=p.map(q=>q[0]),y=p.map(q=>q[1]),a=Math.min(...x),b=Math.max(...x),c=Math.min(...y),d=Math.max(...y);V.x=(a+b)/2;V.y=(c+d)/2;V.s=Math.min(1.3,innerWidth*.6/(b-a+60),innerHeight*.6/(d-c+60));}acikT=null;sec(null);doldur();git(typeof s==='string'?s:'harita');};
 R.dur=()=>R.acik&&!digerleri().length;   // tek başınayken menü oyunu durdurur
 // menü açıkken 3D çizilmez (GPU dinlenir)
 R.bagla=()=>{const f=window.renderFrame;window.renderFrame=function(){if(!R.acik)f();};};

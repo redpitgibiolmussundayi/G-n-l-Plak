@@ -149,14 +149,14 @@ function liteB(e,b0){const h=e[1],z=e[2],ev=Math.max(2.5,Math.min(h,e[3])),p=[];
  else{const t=(h+ev)/2,rr=[];for(let i=0;i<n;i++){const a=p[i],b=p[(i+1)%n];w.push([a[0],a[1],0,b[0],b[1],0,b[0],b[1],t,a[0],a[1],t]);rr.push(a[0],a[1],t);}r.push(rr);}
  return{n:e[0],h,z,w,r,fp:[fp],t:3};}
 function loadTex(path,res,cb,e){
- const pk=EXT.pack&&e&&e.lite;if(pk)res=Math.min(res,512);
+ if(TEL.on)res=Math.min(res,512);const pk=EXT.pack&&e&&e.lite;if(pk)res=Math.min(res,512);
  const fin=t=>{if(!t)return cb(null);t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(8,maxAniso);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;cb(t);};
  const viaLoader=()=>loader.load(path,fin,undefined,()=>cb(null));
  if(res>=1024||!window.createImageBitmap||!window.fetch){viaLoader();return;}
  (pk?YOLLAR.packBlob('assets/aerial/ext/lite_r'+e.j+'.json',e.id,'image/jpeg'):fetch(path).then(r=>{if(!r.ok)throw 0;return r.blob();}))
   .then(b=>createImageBitmap(b,{resizeWidth:res,resizeHeight:res,resizeQuality:'medium',imageOrientation:'flipY'}))
   .then(bm=>{const t=new THREE.Texture(bm);t.flipY=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
-   t.onUpdate=()=>{try{bm.close();}catch(e){}t.onUpdate=null;};t.needsUpdate=true;fin(t);})
+   t.onUpdate=()=>{try{bm.close();}catch(e){}t.canli=true;t.onUpdate=null;};t.needsUpdate=true;fin(t);})
   .catch(viaLoader);}
 
 /* ---------- arazi ---------- */

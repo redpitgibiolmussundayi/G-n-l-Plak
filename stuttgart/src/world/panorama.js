@@ -18,6 +18,7 @@ bMat.onBeforeCompile=sh=>{sh.uniforms.pnNight=api.U;
 bMat.extensions={derivatives:true};bMat.customProgramCacheKey=()=>'pano1';tMat.customProgramCacheKey=()=>'panoT1';api.U={value:0};
 const root=new THREE.Group();root.name='panorama';scene.add(root);
 let D=null;const cells=api.cells;
+function BIRAK(){this.array=null;}   // dışarıda: build içindeki geçici listeleri (90 MB) hayatta tutmasın
 function build(cell){   // bir küme: arazi + binalar, karo başına indeks aralıkları
  const tp=[],tu=[],ti=[],bp=[],bn=[],bc=[];cell.parts=[];
  for(const id of cell.ids){const e=ENT.get(id),d=D[id];if(!d)continue;const b0=e.bounds,T=i16(d.t),N=16,v0=tp.length/3,s0=ti.length;
@@ -33,13 +34,14 @@ function build(cell){   // bir küme: arazi + binalar, karo başına indeks aral
    if(g){const Q=i=>P[(i+s)%4],m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,top],m0=m(Q(0),Q(1)),m1=m(Q(2),Q(3));
     for(const [u,v,mv,mu] of [[Q(1),Q(2),m1,m0],[Q(3),Q(0),m0,m1]]){const l=Math.hypot(v[0]-u[0],v[1]-u[1])||1,ox=(v[1]-u[1])/l,oy=-(v[0]-u[0])/l,w=Math.abs((mu[0]-u[0])*ox+(mu[1]-u[1])*oy)||1,H=top-ev,hl=Math.hypot(H,w),U=[u[0],u[1],ev],V=[v[0],v[1],ev];tri(U,V,mv,ox*H/hl,w/hl,-oy*H/hl,rc);tri(U,mv,mu,ox*H/hl,w/hl,-oy*H/hl,rc);}}
    else for(const t of (n===3?[[0,1,2]]:n===4?[[0,1,2],[0,2,3]]:THREE.ShapeUtils.triangulateShape(P.map(p=>new THREE.Vector2(p[0],p[1])),[])))tri([...P[t[0]],top],[...P[t[1]],top],[...P[t[2]],top],0,1,0,rc);
+   if(TEL.on&&k>=Math.ceil(d.n*.6)){pt.ends.push(bp.length/3);break;}
    if(k===Math.ceil(d.n*.3)||k===Math.ceil(d.n*.6)||k===d.n)pt.ends.push(bp.length/3);}
   while(pt.ends.length<3)pt.ends.push(bp.length/3);cell.parts.push(pt);}
  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(tp,3));tg.setAttribute('uv',new THREE.Float32BufferAttribute(tu,2));tg.setIndex(ti);tg.computeVertexNormals();cell.ti=tg.index.array.slice();
  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));bg.setAttribute('normal',new THREE.Int8BufferAttribute(bn.map(v=>Math.round(v*127)),3,true));bg.setAttribute('color',new THREE.Uint8BufferAttribute(bc.map(v=>Math.round(Math.min(1,v)*255)),3,true));
  bg.setIndex(new THREE.BufferAttribute(new Uint32Array(bp.length/3),1));
  cell.tm=new THREE.Mesh(tg,tMat);cell.bm=new THREE.Mesh(bg,bMat);for(const m of [cell.tm,cell.bm]){m.geometry.computeBoundingSphere();m.matrixAutoUpdate=false;m.userData.noAO=true;m.userData.sabitGolge=true;m.layers.mask=1;root.add(m);}
- for(const g of [tg,bg])for(const k in g.attributes)g.attributes[k].onUpload(function(){this.array=null;});   // ekran kartına gidince kopyayı bırak
+ for(const g of [tg,bg])for(const k in g.attributes)g.attributes[k].onUpload(BIRAK);   // ekran kartına gidince kopyayı bırak
  for(const id of cell.ids)delete D[id];cell.key='';cell.ok=true;}
 function sync(cell){   // hangi karolar sade çizilecek, uzaklığa göre kaç bina
  const dx=Math.max(cell.b[0]-P.x,0,P.x-cell.b[1]),dy=Math.max(cell.b[2]-P.y,0,P.y-cell.b[3]),d=Math.hypot(dx,dy),lv=touch()?(d>1800?0:d>900?1:2):(d>2600?1:2);

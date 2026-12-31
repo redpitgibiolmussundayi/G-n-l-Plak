@@ -605,7 +605,7 @@ const LANDMARKS={colliders:[],hidden:[],stats:{}};
     if(Math.abs(ny)<0.7){const l=Math.hypot(nx,nz)||1;uv[j]=(p[i]*(-nz)+p[i+2]*nx)/l;uv[j+1]=p[i+1];}else{uv[j]=p[i];uv[j+1]=p[i+2];}}
    g.setAttribute('uv',new THREE.BufferAttribute(uv,2));}
   g.computeBoundingSphere();return g;};
- Acc.prototype.mesh=function(mat,cast=true,recv=true){if(!this.p.length)return null;const m=new THREE.Mesh(this.build(),mat);m.castShadow=cast;m.receiveShadow=recv;scene.add(m);LANDMARKS.stats.tris=(LANDMARKS.stats.tris||0)+this.p.length/9;LANDMARKS.stats['m'+Object.keys(LANDMARKS.stats).length]=this.p.length/9;return m;};
+ Acc.prototype.mesh=function(mat,cast=true,recv=true){if(!this.p.length)return null;const m=new THREE.Mesh(this.build(),mat);m.castShadow=cast;m.receiveShadow=recv;scene.add(m);LANDMARKS.stats.tris=(LANDMARKS.stats.tris||0)+this.p.length/9;LANDMARKS.stats['m'+Object.keys(LANDMARKS.stats).length]=this.p.length/9;this.p=[];this.n=[];this.c=[];return m;};
  // yerel çerçeve: a→b doğrultusu u, dış normal d (yönün solu), z mutlak yükseklik. Three: (x, z, -y)
  function Fr(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),tx=dx/L,ty=dy/L;
   return {a,b,L,tx,ty,nx:-ty,ny:tx,P:(u,d,z)=>[a[0]+tx*u-ty*d,z,-(a[1]+ty*u+tx*d)],W:(u,d)=>[a[0]+tx*u-ty*d,a[1]+ty*u+tx*d],O:(du,dd,dz)=>[tx*du-ty*dd,dz,-(ty*du+tx*dd)]};}
@@ -1301,7 +1301,7 @@ const PLANIE_TUNNEL={ox:-50,oy:-53.5,ang:-22.5*Math.PI/180,dS:-8.3,dN:8.0,uEnd:8
   g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(this.t,2));g.computeBoundingSphere();
   const m=new THREE.Mesh(g,mat);m.castShadow=cast;m.receiveShadow=recv;m.renderOrder=ro;scene.add(m);
-  LANDMARKS.stats.tris=(LANDMARKS.stats.tris||0)+this.p.length/9;LANDMARKS.stats.tunnelTris=(LANDMARKS.stats.tunnelTris||0)+this.p.length/9;return m;};
+  LANDMARKS.stats.tris=(LANDMARKS.stats.tris||0)+this.p.length/9;LANDMARKS.stats.tunnelTris=(LANDMARKS.stats.tunnelTris||0)+this.p.length/9;this.p=[];this.n=[];this.c=[];this.t=[];return m;};
  // kutu (çerçeve fr içinde), uv: beton için dünya ölçekli
  const bx=(G,fr,u0,u1,d0,d1,z0,z1,col,o={})=>{const p=fr.P,cl=Array.isArray(col)?col:[col,col,col,col],ct=o.top===undefined?col:o.top;
   const uvU=(a,b,za,zb)=>[[a/CW,1-(z1-za)/CV],[b/CW,1-(z1-za)/CV],[b/CW,1-(z1-zb)/CV],[a/CW,1-(z1-zb)/CV]];
@@ -2328,7 +2328,7 @@ const SP_WATER={mats:[],t:0};
  Acc.prototype.geo=function(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(this.u,2));g.computeBoundingSphere();return g;};
  Acc.prototype.mesh=function(mat,cast=true,recv=true){if(!this.p.length)return null;const m=new THREE.Mesh(this.geo(),mat);m.castShadow=cast;m.receiveShadow=recv;scene.add(m);
-  STATS[this.name]=(STATS[this.name]||0)+this.p.length/9;return m;};
+  STATS[this.name]=(STATS[this.name]||0)+this.p.length/9;this.p=[];this.n=[];this.c=[];this.u=[];return m;};
  // three uzayı matrisi: dünya (x,y,z) + y ekseni etrafında dünya yönü (rad, doğudan saat yönü tersi) + ölçek
  const _q=new THREE.Quaternion(),_e=new THREE.Euler(),_s=new THREE.Vector3(),_p=new THREE.Vector3();
  const MT=(x,y,z,rot=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(_p.set(x,z,-y),_q.setFromEuler(_e.set(0,rot,0)),_s.set(sx,sy,sz));

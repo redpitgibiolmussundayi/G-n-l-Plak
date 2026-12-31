@@ -116,7 +116,7 @@ function buildBridges(){
  for(const R of BR.rails)for(let i=0;i+5<R.length;i+=3){const a=[R[i],R[i+1],R[i+2]],b=[R[i+3],R[i+4],R[i+5]],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<.05)continue;const nn=[dy/L,-dx/L,.35];
   const bar=(z,w)=>{q([a[0],a[1],a[2]+z],[b[0],b[1],b[2]+z],[b[0],b[1],b[2]+z+w],[a[0],a[1],a[2]+z+w],nn,ST);};bar(1.0,.08);bar(.68,.03);bar(.4,.03);bar(0,.22);
   const m=Math.max(1,Math.round(L/2));for(let k=0;k<m;k++){const t=k/m,x=a[0]+dx*t,y=a[1]+dy*t,z=a[2]+(b[2]-a[2])*t,ux=dx/L*.035,uy=dy/L*.035;q([x-ux,y-uy,z],[x+ux,y+uy,z],[x+ux,y+uy,z+1.02],[x-ux,y-uy,z+1.02],nn,ST);}}
- Y.bridgeMesh=mk(P,N,C,null,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),'yolkopr1');}
+ Y.bridgeMesh=mk(P,N,C,null,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),'yolkopr1');P.length=C.length=N.length=0;}
 
 /* ---------- işaret mesh'i ---------- */
 const U2={hsPx:{value:.001}};

@@ -66,13 +66,13 @@ const SUN_DIR=new THREE.Vector3(0.84,0.52,0.24).normalize();
 const hemi=new THREE.HemisphereLight(0xa8c4e2,0x8f7d66,0.34);   // gök: soğuk mavi; zemin sekmesi: sıcak kumtaşı/taş
 scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe7cc,1.25);            // güçlü, sıcak öğleden sonra güneşi
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.castShadow=true;sun.shadow.mapSize.set(TEL.on?1024:2048,TEL.on?1024:2048);
 {const SC=sun.shadow.camera;SC.left=-40;SC.right=40;SC.top=40;SC.bottom=-40;SC.near=1;SC.far=420;}
 sun.shadow.bias=-0.00012;sun.shadow.normalBias=0.035;
 scene.add(sun);scene.add(sun.target);
 // Uzak kademe: yoğunluğu 0, yalnızca gölge haritası için (lighting.js shader'da yakın/uzak seçer). Statik, nadiren güncellenir.
 const sunFar=new THREE.DirectionalLight(0x000000,0);
-sunFar.castShadow=true;sunFar.shadow.mapSize.set(2048,2048);sunFar.shadow.autoUpdate=false;
+sunFar.castShadow=true;sunFar.shadow.mapSize.set(TEL.on?1024:2048,TEL.on?1024:2048);sunFar.shadow.autoUpdate=false;
 {const SC=sunFar.shadow.camera;SC.left=-230;SC.right=230;SC.top=230;SC.bottom=-230;SC.near=1;SC.far=900;}
 sunFar.shadow.bias=-0.0002;sunFar.shadow.normalBias=0.15;
 scene.add(sunFar);scene.add(sunFar.target);

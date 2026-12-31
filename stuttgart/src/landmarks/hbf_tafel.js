@@ -23,7 +23,7 @@ function bauen(D){
  const pos=(u,w,z)=>{const p=hbfToWorld(u,w);return new THREE.Vector3(p[0],z,-p[1]);};
  const o=pos(0,0,0),e=pos(0,-1,0).sub(o),n=pos(1,0,0).sub(o),basis=new THREE.Matrix4().makeBasis(e,new THREE.Vector3(0,1,0),n);   // yerel x = sağa (rayların tarafı), z = izleyiciye (+u)
  const at=(m,u,w,z)=>{m.quaternion.setFromRotationMatrix(basis);m.position.copy(pos(u,w,z));m.updateMatrix();m.matrixAutoUpdate=false;grp.add(m);return m;};
- const tex=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return [c.getContext('2d'),t];};
+ const tex=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.canli=true;return [c.getContext('2d'),t];};
  const [g,t]=tex(1024,468),B=4.6,Hh=2.1,ZT=HZ+3.35,WT=-184.75,UT=-70.6;
  const rahmen=new THREE.MeshLambertMaterial({color:0x15184a}),stahl=new THREE.MeshLambertMaterial({color:0xa9adaf});
  at(new THREE.Mesh(new THREE.BoxGeometry(B+.24,Hh+.24,.42),rahmen),UT,WT,ZT+Hh/2);
@@ -73,7 +73,7 @@ function bauen(D){
    Atlas 1024²: 8 peron hücresi 512×128 (iki Gleis) + 16 tek Gleis hücresi 256×80. Yalnız yazı değişince (en sık oyun dakikasında bir) ve yakındayken yeniden çizilir. */
 const SONST={1:['RB 11','Feuerbach'],3:['RB 17','Pforzheim Hbf'],4:['KX 7','Mannheim Hbf'],5:['RB 18','Osterburken'],6:['RB 17','Bruchsal'],7:['KX 2','Karlsruhe Hbf'],10:['RE 4','Würzburg Hbf'],11:['RE 6','Heilbronn Hbf']};   // src/world/fernbahn.js ile aynı (tabloda olmayanlar, ANNAHME; saatleri yok)
 function anzeigen(D){
- const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d'),tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;
+ const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d'),tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;tx.canli=true;
  const mat=new THREE.MeshBasicMaterial({map:tx,toneMapped:false,color:0xdddddd}),mesh=new THREE.Mesh(new THREE.BufferGeometry(),mat);mesh.name='hbf-anzeiger';mesh.matrixAutoUpdate=false;mesh.visible=false;scene.add(mesh);
  const z2=n=>String(n).padStart(2,'0');
  const naechste=(gl,min)=>{let best=null,d=1e9;for(const z of D.zuege){if(+z.gleis!==gl)continue;const q=(z.min-min%60+60)%60;if(q<d){d=q;best=z;}}

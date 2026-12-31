@@ -165,7 +165,7 @@ const HIZ=(function(){
   else if(lvl>0&&now>upT&&!(failed.get(lvl-1)>now)){const n=setLevel(lvl-1);save();wait=now+900;upT=now+25000;console.info('Otomatik kalite yükseldi: '+n);}}
 
  let weldT=0;
- const api={setLevel,owns:o=>instSeen.has(o),fullInstances,cullInstances,weldStat,prepare(){weldScan(1e9);weldScan(1500);},get inst(){return drawnI+'/'+totalI+' ('+INST.length+')';},set eleme(v){instOn=v;if(!v)for(const E of INST)put(E,true);},frame(){const now=performance.now();updateLod();cull(now);cullInstances();if(now>weldT){weldT=now+150;weldScan(3);}governor(now);},groundTris:0,medMs:0,get hidden(){return hidden;},get level(){return lvl;}};
+ const api={kaynakli:o=>welded.get(o)===o.geometry,setLevel,owns:o=>instSeen.has(o),fullInstances,cullInstances,weldStat,prepare(){weldScan(1e9);weldScan(1500);},get inst(){return drawnI+'/'+totalI+' ('+INST.length+')';},set eleme(v){instOn=v;if(!v)for(const E of INST)put(E,true);},frame(){const now=performance.now();updateLod();cull(now);cullInstances();if(now>weldT){weldT=now+150;weldScan(3);}governor(now);},groundTris:0,medMs:0,get hidden(){return hidden;},get level(){return lvl;}};
  return api;
 })();
 window.__hiz=HIZ;

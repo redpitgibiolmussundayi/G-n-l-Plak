@@ -18,3 +18,4 @@ const wallMat=facadeMaterial();
 const walls=new THREE.Mesh(wallGeo,wallMat);walls.castShadow=walls.receiveShadow=true;scene.add(walls);
 const roofMat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
 const roofs=new THREE.Mesh(mkGeo(roofPos,roofNor,roofUv),roofMat);roofs.castShadow=roofs.receiveShadow=true;scene.add(roofs);
+for(const a of [wallPos,wallNor,wallUv,wallCol,roofPos,roofNor,roofUv])a.length=0;   // ham listeler artık gereksiz

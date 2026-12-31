@@ -166,7 +166,7 @@ const HBF_UG=(function(){const _t0=performance.now();
  reg('lit',432,992,64,32,(x,w,h)=>{fill(x,'#d9e2e6',w,h);x.fillStyle='#f2f6f7';x.fillRect(4,4,w-8,h-8);});
  reg('info',256,992,128,32,(x,w,h)=>{fill(x,'#e6e3da',w,h);x.fillStyle='#777';for(let i=0;i<4;i++)x.fillRect(8,6+i*6,60+((i*37)%50),2);x.fillStyle='#14286e';x.fillRect(100,6,20,8);});
  reg('tm',384,992,32,32,(x,w,h)=>{fill(x,'#d9dadb',w,h);x.fillStyle='#1d2d44';x.fillRect(4,4,24,13);x.fillStyle='#555';for(let i=0;i<3;i++)x.fillRect(5+i*8,21,6,6);});
- const atlas2=new THREE.CanvasTexture(cv2);atlas2.encoding=THREE.sRGBEncoding;atlas2.anisotropy=4;
+ const atlas2=new THREE.CanvasTexture(cv2);atlas2.canli=true;atlas2.encoding=THREE.sRGBEncoding;atlas2.anisotropy=4;
  const signMat=new THREE.MeshBasicMaterial({map:atlas2,toneMapped:false,fog:false,side:THREE.DoubleSide,alphaTest:0.35,color:0xe8e8e8});
  const newBld=()=>{const B=new Bld();B.AT=AT2;B.texMat=signMat;B.opMat=opMat;B.enc=true;B.glows=[];return B;};
  // freihängendes Schild: zwei Vorderseiten → von keiner Seite spiegelverkehrt
@@ -177,7 +177,7 @@ const HBF_UG=(function(){const _t0=performance.now();
  function drawLcd(){const x=lcdCv.getContext('2d');[101,102].forEach((g,k)=>{const y0=k*512;x.fillStyle='#0d1650';x.fillRect(0,y0,1024,512);x.fillStyle='#1d2a7a';x.fillRect(0,y0,1024,64);
    txt(x,'Linie',24,y0+34,32,'#dfe4ff');txt(x,'Ziel',210,y0+34,32,'#dfe4ff');txt(x,'Gleis '+g,1000,y0+34,46,'#fff','right');
    SZIEL[g].slice(0,7).forEach((r,i)=>{const y=y0+68+i*63;if(i&1){x.fillStyle='#18246e';x.fillRect(0,y,1024,63);}badge(x,r[0],20,y+5,150,53);txt(x,r[1],210,y+33,52,'#fff','left',795);});});}
- const lcdTex=new THREE.CanvasTexture(lcdCv);lcdTex.encoding=THREE.sRGBEncoding;lcdTex.anisotropy=4;
+ const lcdTex=new THREE.CanvasTexture(lcdCv);lcdTex.canli=true;lcdTex.encoding=THREE.sRGBEncoding;lcdTex.anisotropy=4;
  const lcdMat=new THREE.MeshBasicMaterial({map:lcdTex,toneMapped:false,fog:false});
 
  /* ---------- gebackene Spiegelungen (additive Lichtflecken am Boden, keine Echtzeitlichter) ---------- */
