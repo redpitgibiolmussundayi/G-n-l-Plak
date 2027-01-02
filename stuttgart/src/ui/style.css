@@ -78,9 +78,10 @@ body.touch #sGos{right:auto;left:50%;transform:translateX(-50%);bottom:calc(30px
 body.touch #mpPanel{left:calc(12px + env(safe-area-inset-left));top:calc(62px + env(safe-area-inset-top))}
 @media(max-width:899px),(max-height:480px){#hm .ust{min-height:50px;gap:8px}#hm nav{gap:18px}#hm nav button{font-size:19px;padding:12px 0 9px}#hmYer{display:none}#hmSaat{font-size:19px}#hmTur{top:10px;max-height:calc(100% - 20px)}#hmListe{top:10px;left:calc(74px + env(safe-area-inset-left));width:min(270px,calc(100% - 90px));bottom:10px}#hmKart{top:auto;bottom:10px;right:calc(66px + env(safe-area-inset-right));width:min(290px,calc(100% - 150px));padding:11px 14px}#hmKart h2{font-size:22px}#hmZum{right:calc(10px + env(safe-area-inset-right));bottom:10px}#hm .ic{padding-top:18px}}
 @media(orientation:portrait){#hmKart{right:12px;left:12px;bottom:26px;width:auto}#hmZum{bottom:auto;top:10px}}
-#load{inset:0;background:#0d1220;display:grid;place-items:center;text-align:center;pointer-events:auto}
-#load b{display:block;font:700 34px BarlowC,sans-serif;margin-bottom:8px}#load span{color:var(--muted);font-size:13px}
-#load .bar{width:240px;height:4px;background:#28324c;border-radius:2px;margin:14px auto 0;overflow:hidden}#load .bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .2s}
+#load{inset:0;background:linear-gradient(0deg,rgba(10,13,22,.88),rgba(10,13,22,0) 46%),url(../../assets/menu/yukleme_1920.webp) 30% 20%/cover #0d1220;display:flex;align-items:flex-end;justify-content:flex-end;text-align:right;pointer-events:auto;padding:0 calc(44px + env(safe-area-inset-right)) calc(34px + env(safe-area-inset-bottom)) 24px}
+#load b{display:block;font:700 46px/.95 BarlowC,sans-serif}#load em{display:block;font:600 19px BarlowC,sans-serif;color:var(--sari);margin:3px 0 12px}#load span{color:#dfe4f2;font-size:14px}
+#load .bar{width:260px;height:4px;background:rgba(255,255,255,.22);border-radius:2px;margin:10px 0 0 auto;overflow:hidden}#load .bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .2s}
+@media(max-width:1000px){#load{background-image:linear-gradient(0deg,rgba(10,13,22,.88),rgba(10,13,22,0) 46%),url(../../assets/menu/yukleme_1280.webp)}}
 #err{left:50%;top:50%;transform:translate(-50%,-50%);background:#0d1220;border:1px solid var(--line);border-radius:12px;padding:18px;display:none;max-width:420px;font-size:14px}
 
 

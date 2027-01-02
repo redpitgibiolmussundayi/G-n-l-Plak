@@ -342,7 +342,7 @@ const CUTSCENE=(function(){
  function stopAudio(){for(const s of playing){try{s.stop();}catch(e){}}playing.length=0;}
 
  /* ======================= oynatma ======================= */
- let stepReq=0,skipReq=false,active=false,paused=false,T=0,lastT=0,pendingAuto=!Q.has('nocut'),loading=false,cur=null,ended=false;
+ let iptal=false,stepReq=0,skipReq=false,active=false,paused=false,T=0,lastT=0,pendingAuto=!Q.has('nocut'),loading=false,cur=null,ended=false;
  const _cp=new THREE.Vector3(),_ct=new THREE.Vector3();
  function load(id,cb){loading=true;
   fetch(DIR+id+'.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
@@ -390,10 +390,11 @@ const CUTSCENE=(function(){
 
  // main.js her kare çağırır. true → bu karede oyun mantığı/kamera takibi yapılmasın (ara sahne kontrolde).
  function frame(dt,now){
-  if(pendingAuto){pendingAuto=false;buildUI();ui.root.style.display='block';ui.fade.style.opacity=1;hud(false);
+  if(pendingAuto&&!(document.readyState==='loading'||document.getElementById('mpGiris'))){pendingAuto=false;   // ana menü açıkken bekler
+   buildUI();ui.root.style.display='block';ui.fade.style.opacity=1;hud(false);
    const id=Q.get('cut')||DEFAULT_ID;load(id,j=>start(j,parseFloat(Q.get('t')||'0')));}
   if(loading){crowdBuildSome(2);return true;}
-  if(!active){if(!S&&!loading&&!crowd.npcs.length&&Q.has('nocut')){load(Q.get('cut')||DEFAULT_ID,j=>{S=j;S.anchors=S.anchors||{};setupCrowd();});}
+  if(!active){if(!S&&!loading&&!crowd.npcs.length&&(iptal||Q.has('nocut'))){load(Q.get('cut')||DEFAULT_ID,j=>{S=j;S.anchors=S.anchors||{};setupCrowd();});}
    crowdBuildSome(2);crowdAdvance(dt,T);crowdRender(dt);return false;}
   crowdBuildSome(2);
   let pz=paused;if(stepReq>0){dt=stepReq;stepReq=0;pz=false;}
@@ -432,5 +433,5 @@ const CUTSCENE=(function(){
   skip(){finish(true);},
   get active(){return active;},get duration(){return S?S.duration:0;},get data(){return S;},
   groundH,actorAt:(id,t)=>actorAt(id,t)};
- return {frame,get active(){return active;},groundH,npcPositions(){const o=[];for(const n of crowd.npcs)if(n.x!==undefined)o.push([n.x,n.y]);for(const n of crowd.idle)o.push([n.x,n.y]);return o;}};
+ return {frame,iptal(){if(pendingAuto){pendingAuto=false;iptal=true;}},get active(){return active;},groundH,npcPositions(){const o=[];for(const n of crowd.npcs)if(n.x!==undefined)o.push([n.x,n.y]);for(const n of crowd.idle)o.push([n.x,n.y]);return o;}};
 })();

@@ -49,12 +49,14 @@ oyn.addEventListener('click',()=>odaya(()=>ODA.kur().then(r=>{r.kuran=true;retur
 kodI.addEventListener('keydown',e=>{if(e.key==='Enter'){e.stopPropagation();katil();}});
 async function paylas(){if(!room||!room.kod)return;const url=ODA.link(room.kod),text='Stuttgart Open World odama gel! Oda kodu: '+room.kod;
  try{if(navigator.share&&TOUCH.on){await navigator.share({title:'Stuttgart Open World',text,url});return;}await navigator.clipboard.writeText(text+'\n'+url);satir('Oda','link kopyalandı, arkadaşına yapıştır');}catch(e){if(e&&e.name==='AbortError')return;satir('Oda','kodu arkadaşına söyle: '+room.kod);}}
-for(const ev of ['keydown','keyup'])G.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter'&&!e.isComposing)gir();});
+for(const ev of ['keydown','keyup'])G.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter'&&!e.isComposing&&e.target===inp&&odaK.hidden)gir();});
 bas.addEventListener('click',gir);
 function gir(){if(playing)return;me.n=str(inp.value,16)||'Oyuncu';store.set(me.n);playing=true;G.remove();inp.blur();panel.classList.add('ac');
  // Bağlıyken intro atlanır: herkes hemen aynı dünyada olsun
  if((others().length||room&&room.kod)&&typeof CUTSCENE!=='undefined'&&CUTSCENE.active)dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true,cancelable:true}));
+ if((others().length||room&&room.kod)&&typeof CUTSCENE!=='undefined')CUTSCENE.iptal();
  push(true);ciz();}
+api.gir=gir;api.giris={G,K,inp,bas};   // ana menü: src/ui/ana_menu.js
 me={n:store.get()||'Oyuncu',c:Math.floor(Math.random()*COL.length)};joined=Date.now();
 
 /* ---------- oyun içi panel ---------- */
@@ -137,7 +139,7 @@ function testOda(){const id=Math.random().toString(36).slice(2),bc=new Broadcast
 (async()=>{try{room=/[?&]mptest=1/.test(location.search)?testOda():window.claude&&claude.use?await claude.use('room'):null;}catch(e){room=null;}
  if(room){baglan(room);return;}
  if(typeof ODA==='undefined'||!ODA.var()){ciz();return;}
- odaK.hidden=false;bas.textContent='Tek başına oyna';bas.classList.add('sade');durum.textContent='Oda kur, linki arkadaşına at. Ya da onun kodunu yaz.';
+ odaK.hidden=false;bas.hidden=true;durum.textContent='Oda kur, linki arkadaşına at. Ya da onun kodunu yaz.';
  const k=ODA.temiz(new URLSearchParams(location.search).get('oda'));if(k){kodI.value=k;oyn.hidden=true;durum.textContent='Adını yaz, Katıl\'a bas.';if(inp.value){durum.textContent='Oyun yükleniyor, sonra odaya katılacaksın…';
   const bek=()=>{if(playing||kat.disabled)return;if(window.__g)setTimeout(()=>{if(!playing&&!kat.disabled)katil();},1200);else setTimeout(bek,300);};bek();}}   // yükleme bitmeden bağlanınca yavaş cihazda süre doluyor
  ciz();
