@@ -10,7 +10,9 @@ let zoneName='',last=performance.now(),moved=0;
 const fwd=new THREE.Vector2();
 window.__g={hAt,P,get camPitch(){return camPitch},set camPitch(v){camPitch=v},perf:()=>({...perfStat,time:+__settings.time.toFixed(2),rain:__settings.rain,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,pr:renderer.getPixelRatio()}),ext:EXT_WORLD,get camYaw(){return camYaw},set camYaw(v){camYaw=v},get camDist(){return camDist},set camDist(v){camDist=v},renderer};
 function bolge(){let z=ZONES.find(z=>Math.hypot(P.x-z.p[0],P.y-z.p[1])<z.r)||HARITA.semt(P.x,P.y); if(z.n!==zoneName){zoneName=z.n;$('zname').textContent=z.n;$('zsub').textContent=z.s;}}
-function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;TEL.tik();
+let menuKare=0;
+function frame(now){if(menuKare>=0){if(!document.getElementById('mpGiris'))menuKare=document.readyState==='complete'?-1:0;else if(++menuKare>240&&now-last<450){perfStat.last=0;requestAnimationFrame(frame);return;}}   // ana menü her yeri kaplıyor: 4 sn ısındıktan sonra oyun seyrek çizilir, menü akıcı kalır
+ const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;TEL.tik();
  if(HARITA.dur()){requestAnimationFrame(frame);return;}   // harita menüsü açık, tek oyuncu: oyun durur
  if(typeof CUTSCENE!=='undefined'&&CUTSCENE.frame(dt,t)){updJets(t);NIGHT.update(dt,true);renderFrame();requestAnimationFrame(frame);return;}   // ara sahne: kontrol ve kamera sinematikte; saat durur (sahne __settings.time'ı kendisi ayarlayabilir)
  {const OZ=window.MOD&&MOD.kam?MOD:window.ZUG&&ZUG.ici?ZUG:window.SUR&&SUR.ici?SUR:null;if(OZ){OZ.kare(dt);bolge();EXT_WORLD.update(dt);NIGHT.update(dt,false);updateSun(camTarget);updJets(t);renderFrame();drawMini();requestAnimationFrame(frame);return;}}   // kamera modu (modlar.js) ya da araba (surus.js)
