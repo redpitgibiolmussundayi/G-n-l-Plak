@@ -2,8 +2,8 @@
 // Zorla aç: ?yilbasi=1 · kapat: ?noyilbasi · konsol: YILBASI.ac(true/false)
 (function(){
 'use strict';
-const Q=new URLSearchParams(location.search),g=new Date(),mm=g.getMonth(),dd=g.getDate(),gun=mm===11&&dd===31||mm===0&&dd<=2;
-const T=window.YILBASI={on:!Q.has('noyilbasi')&&(gun||Q.has('yilbasi')),ac(v){T.on=!!v;},yazi:'2027 bi gelemedin yarma'};
+const Q=new URLSearchParams(location.search),g=new Date(),mm=g.getMonth(),dd=g.getDate();   // Eren: kendiliğinden açılmaz, yalnız ?yilbasi=1
+const T=window.YILBASI={on:!Q.has('noyilbasi')&&Q.has('yilbasi'),ac(v){T.on=!!v;},yazi:'2027 bi gelemedin yarma'};
 if(T.on&&!Q.has('time')){__settings.time=23.9;if(!Q.has('timescale'))__settings.timeScale=12;}
 const dok=typeof TOUCH!=='undefined'&&TOUCH.on,KOVAN=dok?18:34,NP=dok?361:901,TOP=KOVAN*NP,PI2=Math.PI*2;
 /* ---------- havai fişek: her kovan sabit bir dilim; hareketi ekran kartı hesaplar ---------- */
