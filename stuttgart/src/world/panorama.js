@@ -21,7 +21,7 @@ let D=null;const cells=api.cells;
 function BIRAK(){this.array=null;}   // dışarıda: build içindeki geçici listeleri (90 MB) hayatta tutmasın
 function build(cell){   // bir küme: arazi + binalar, karo başına indeks aralıkları
  const tp=[],tu=[],ti=[],bp=[],bn=[],bc=[];cell.parts=[];
- for(const id of cell.ids){const e=ENT.get(id),d=D[id];if(!d)continue;const b0=e.bounds,T=i16(d.t),N=16,v0=tp.length/3,s0=ti.length;
+ for(const id of cell.ids){const e=ENT.get(id),d=D[id];if(!d)continue;const b0=e.bounds,T=i16(d.t),N=d.g||16,v0=tp.length/3,s0=ti.length;
   for(let r=0;r<=N;r++)for(let c=0;c<=N;c++){const x=b0[0]+c*EC/N,y=b0[3]-r*EC/N;tp.push(x,T[r*(N+1)+c]/10,-y);tu.push((x-B[0])/(B[1]-B[0]),(y-B[2])/(B[3]-B[2]));}
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const a=v0+r*(N+1)+c;ti.push(a,a+N+1,a+1,a+1,a+N+1,a+N+2);}
   const oran=TEL.on?[.6,.3,0][TEL.sev]:1,S=oran?i16(d.b):new Int16Array(0),pt={id,t0:s0,t1:ti.length,b0:bp.length/3,ends:[]};let q=0,k=0;
@@ -50,8 +50,8 @@ function sync(cell){   // hangi karolar sade çizilecek, uzaklığa göre kaç b
  const J=cell.bm.geometry.index;let m=0;cell.parts.forEach((p,i)=>{if(st[i][1])for(let v=p.b0;v<p.ends[lv];v++)J.array[m++]=v;});cell.bm.geometry.setDrawRange(0,m);J.needsUpdate=true;cell.bm.visible=m>0;}
 fetch('data/panorama.json').then(r=>r.json()).then(j=>{D=j.chunks;const M=new Map();for(const e of MAP_EXT.chunks){const k=Math.floor((e.i+1)/3)+'_'+Math.floor((e.j+7)/3);let c=M.get(k);if(!c)M.set(k,c={ids:[],b:[1e9,-1e9,1e9,-1e9]});c.ids.push(e.id);const b=e.bounds;c.b=[Math.min(c.b[0],b[0]),Math.max(c.b[1],b[1]),Math.min(c.b[2],b[2]),Math.max(c.b[3],b[3])];}
  cells.push(...M.values());api.on=true;}).catch(e=>console.warn('panorama',e));
-const doku=t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(4,maxAniso);tMat.map=t;tMat.needsUpdate=true;};
-if(touch()&&window.createImageBitmap){const w=TEL.on&&TEL.sev?768:1536,h=TEL.on&&TEL.sev?1216:2432;
+const B_H=(B[3]-B[2])/(B[1]-B[0]);const doku=t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(4,maxAniso);tMat.map=t;tMat.needsUpdate=true;};
+if(touch()&&window.createImageBitmap){const w=TEL.on&&TEL.sev?768:1536,h=Math.round(w*B_H);
  // telefonda doku sınırı 1024: ham piksel olarak verilince sınır uygulanmaz, uzak zemin bulanık kalmaz; kopya yüklenince bırakılır
  fetch('assets/aerial/ext_overview.jpg').then(r=>r.blob()).then(b=>createImageBitmap(b,{resizeWidth:w,resizeHeight:h,imageOrientation:'flipY'})).then(b=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);b.close&&b.close();const im=g.getImageData(0,0,w,h);c.width=c.height=1;
   const t=new THREE.DataTexture(new Uint8Array(im.data.buffer),w,h,THREE.RGBAFormat);t.canli=true;t.flipY=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;t.image={data:null,width:w,height:h};};doku(t);}).catch(()=>loader.load('assets/aerial/ext_overview.jpg',doku));}
@@ -78,5 +78,5 @@ function turmIsik(nt){if(!api.isik)return;api.cam.emissive.setRGB(1,.66,.30);api
 let bi=0,ts=0;
 (function loop(){requestAnimationFrame(loop);const on=api.on&&!!__settings.ext&&!(typeof UBAHN_STATION!=='undefined'&&UBAHN_STATION.underground);root.visible=on;if(api.turm)api.turm.visible=!!__settings.ext;if(!on)return;
  const nt=(typeof NIGHT!=='undefined'&&NIGHT.U&&NIGHT.U.uNight)?NIGHT.U.uNight.value:0;api.U.value=nt;turmIsik(nt);
- if(bi<cells.length){if(TEL.on){const n=performance.now();if(n<ts||typeof P==='undefined')return;ts=n+350;const uz=c=>Math.hypot((c.b[0]+c.b[1])/2-P.x,(c.b[2]+c.b[3])/2-P.y);let e=bi;for(let i=bi;i<cells.length;i++)if(uz(cells[i])<uz(cells[e]))e=i;[cells[bi],cells[e]]=[cells[e],cells[bi]];build(cells[bi++]);for(let i=0;i<bi;i++)sync(cells[i]);return;}build(cells[bi++]);ts=0;return;}const n=performance.now();if(n<ts)return;ts=n+400;for(const c of cells)sync(c);})();
+ if(bi<cells.length){if(TEL.on){const n=performance.now();if(n<ts||typeof P==='undefined')return;ts=n+350;const uz=c=>Math.hypot((c.b[0]+c.b[1])/2-P.x,(c.b[2]+c.b[3])/2-P.y);let e=bi;for(let i=bi;i<cells.length;i++)if(uz(cells[i])<uz(cells[e]))e=i;if(uz(cells[e])>4200){for(let i=0;i<bi;i++)sync(cells[i]);return;}[cells[bi],cells[e]]=[cells[e],cells[bi]];build(cells[bi++]);for(let i=0;i<bi;i++)sync(cells[i]);return;}build(cells[bi++]);ts=0;return;}const n=performance.now();if(n<ts)return;ts=n+400;for(const c of cells)sync(c);})();
 return api;})();

@@ -104,7 +104,9 @@ function FACADE_VARIANT(b){
  const m=facMetrics(b);const {E,flat,area}=m;
  const seed=facHash(b.n+'|'+(b.fp&&b.fp[0]?b.fp[0].slice(0,4).join(','):'')+'|'+b.h);const r=facRng(seed);
  const known=FAC_KNOWN[b.n];let style,tint,glass=null;
- if(known){style=known.s;tint=known.c;glass=known.g||null;}
+ const dis=b.cls!==undefined&&window.BINA_DIS?BINA_DIS.stil(b,m,r):null;   // dış mahalle: türe göre (bina_dis.js)
+ if(dis){style=dis.style;tint=dis.tint;}
+ else if(known){style=known.s;tint=known.c;glass=known.g||null;}
  else{
   const kg=FAC_AUTO_RE.konig.test(b.n),vk=FAC_AUTO_RE.verkehr.test(b.n);
   let opts;
@@ -121,7 +123,7 @@ function FACADE_VARIANT(b){
   tint=facPick(r,S===3||S===12?FAC_PAL.modern:S===4||S===13?FAC_PAL.stone:S===5||S===15?FAC_PAL.sand:S===10||S===11?FAC_PAL.concrete:FAC_PAL.plaster);
  }
  if(!glass)glass=(style===4||style===3||style===11||style===12)?facPick(r,['#34424f','#2e3843','#39362f','#2a3338']):facPick(r,FAC_PAL.glass);
- return {style,tint,glass,era:FAC_ERA[style],label:FAC_STYLES[style].id};
+ return {style,tint,glass,era:FAC_ERA[style],label:FAC_STYLES[style].id,dis};
 }
 window.FACADE_VARIANT=FACADE_VARIANT;
 
@@ -134,13 +136,14 @@ function facadeBuilding(b){
  const hist=FAC_HIST.has(style);
  let shop=hist?1:(FAC_SHOP_RE.test(b.n)?(r()<0.9?1:0):(r()<0.3?1:0));
  if(style===7&&!/Schillerplatz|Marktplatz/.test(b.n))shop=r()<0.5?1:0;
+ const D=V.dis;if(D)shop=D.shop||0;
  const co=st.co*(0.9+0.2*r());
  let gr=shop?st.gr*jit():0.6;                              // vitrin yoksa 0.6 m süpürgelik, katlar onun üstünden başlar
- const avail=E-gr-co;let fl=st.fl*jit(),n=Math.round(avail/fl);
+ const avail=E-gr-co;let fl=(D&&b.cls<2?2.8:st.fl)*jit(),n=Math.round(avail/fl);
  if(n<1){n=0;shop=1;gr=Math.max(2.4,Math.min(st.gr,E-co));}
- else{fl=avail/n;const lo=2.9,hi=hist?6.2:4.2;if(fl<lo){n=Math.max(1,Math.floor(avail/lo));fl=avail/n;}if(fl>hi){n=Math.ceil(avail/hi);fl=avail/n;}}
+ else{fl=avail/n;const lo=D?2.55:2.9,hi=hist?6.2:4.2;if(fl<lo){n=Math.max(1,Math.floor(avail/lo));fl=avail/n;}if(fl>hi){n=Math.ceil(avail/hi);fl=avail/n;}}
  return {seed:(seed%9973)/9973*97,style,bay:st.bay*jit(),fl:n?fl:3.3,gr,co,shop,bl:st.bl&&r()<0.85?1:0,rf:st.rf,
-  tint:facHex(tint),glass:facHex(glass)};
+  tint:facHex(tint),glass:facHex(glass),n,blind:D&&D.blind?1:0,alt:D&&D.alt,fw:D&&D.alt&&r()<0.24};
 }
 
 /* ---------- duvar parametreleri ---------- */
@@ -148,7 +151,7 @@ function facadeWall(pts,h,zo,bp){
  let pmin=1e9,pmax=-1e9,zmin=1e9;for(const p of pts){const q=p.x*h.x+p.y*h.y;pmin=Math.min(pmin,q);pmax=Math.max(pmax,q);zmin=Math.min(zmin,p.z);}
  let top=1e9;for(const p of pts)if(p.z>zmin+0.5)top=Math.min(top,p.z);if(top===1e9)top=zmin+0.01;
  const L=pmax-pmin;const n=Math.max(1,Math.round(L/bp.bay));
- const noWin=L<1.4||(top-zmin)<1.0?1:0;
+ const noWin=bp.blind||L<1.4||(top-zmin)<1.0?1:0;
  const flags=bp.shop+2*noWin+4*bp.bl+8*bp.rf;
  return {pmin,h,bayW:L/n,top:top-zo,bp,flags};
 }

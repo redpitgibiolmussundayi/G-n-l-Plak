@@ -130,8 +130,12 @@ function duzle(f){if(/[?&]noduz/.test(location.search))return;const n=TXN,R=3,m=
   const D=ps?DZ1:DZ2;for(let c=0;c<n;c++){let s=0;for(let k=-R;k<=R;k++)s+=B[Math.max(0,Math.min(n-1,k))*n+c];for(let r=0;r<n;r++){D[r*n+c]=s/m;s+=B[Math.min(n-1,r+R+1)*n+c]-B[Math.max(0,r-R)*n+c];}}
   A=D;B=ps?DZ1:new Float32Array(n*n);}
  for(let r=1;r<n-1;r++)for(let c=1;c<n-1;c++){const o=r*n+c,d=A[o]-f[o],a=Math.abs(d);if(a>.6)continue;const k=Math.min(1,Math.min(r,c,n-1-r,n-1-c)/4),w=a<.25?1:(.6-a)/.35;f[o]+=d*w*k*.9;}}
-function decodeH(C){const bin=atob(C.d.terrain.cm),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
- const a=new Int16Array(u.buffer);let f;const n0=C.d.terrain.nx;
+// dış mahalle karosu: sıkı ağaç listesi ve fark kodlu arazi (tools/buyuk/karo.py)
+function acDis(C){const d=C.d,b=C.e.bounds;if(d.tq){const q=d.tq,T=[];for(let i=0;i<q.length;i+=3)T.push([q[i]/10+b[0],q[i+1]/10+b[2],q[i+2]/10]);d.trees=T;d.tq=null;let t='';for(let i=0;i<d.tk.length;i++)t+=d.tp[d.tk.charCodeAt(i)-48];d.tc=t;}
+ if(d.B&&!d.buildings){d.buildings=d.B.map(e=>BINA_DIS.ac(e,b));d.B=null;}}
+function decodeD(C){const t=C.d.terrain,bin=atob(t.q),n=t.nx,a=new Int16Array(n*n);for(let r=0;r<n;r++)for(let c=0;c<n;c++){const k=r*n+c,p=c?a[k-1]:r?a[k-n]:t.h0;let v=bin.charCodeAt(k);if(v>127)v-=256;a[k]=p+v*t.s;}return a;}
+function decodeH(C){if(C.d.terrain.q){C.d.terrain.a=decodeD(C);}const bin=C.d.terrain.a?'':atob(C.d.terrain.cm),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ const a=C.d.terrain.a||new Int16Array(u.buffer);let f;const n0=C.d.terrain.nx;
  if(n0===TXN){f=new Float32Array(a.length);for(let i=0;i<a.length;i++)f[i]=a[i]/100;}
  else{f=new Float32Array(TXN*TXN);const q=NG/(n0-1);   // hafif karo: seyrek ızgara, çift doğrusal
   for(let r=0;r<TXN;r++)for(let c=0;c<TXN;c++){const x=c/q,y=r/q,i=Math.min(n0-2,x|0),j=Math.min(n0-2,y|0),u=x-i,v=y-j,k=j*n0+i;f[r*TXN+c]=((a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+n0]*(1-u)+a[k+n0+1]*u)*v)/100;}}
@@ -153,7 +157,7 @@ function loadTex(path,res,cb,e){
  const fin=t=>{if(!t)return cb(null);t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(8,maxAniso);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;cb(t);};
  const viaLoader=()=>loader.load(path,fin,undefined,()=>cb(null));
  if(res>=1024||!window.createImageBitmap||!window.fetch){viaLoader();return;}
- (pk?YOLLAR.packBlob('assets/aerial/ext/lite_r'+e.j+'.json',e.id,'image/jpeg'):fetch(path).then(r=>{if(!r.ok)throw 0;return r.blob();}))
+ (pk?YOLLAR.packBlob('assets/aerial/ext/lite_'+(e.pk||'r'+e.j)+'.json',e.id,'image/jpeg'):fetch(path).then(r=>{if(!r.ok)throw 0;return r.blob();}))
   .then(b=>createImageBitmap(b,{resizeWidth:res,resizeHeight:res,resizeQuality:'medium',imageOrientation:'flipY'}))
   .then(bm=>{const t=new THREE.Texture(bm);t.flipY=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
    t.onUpdate=()=>{try{bm.close();}catch(e){}t.canli=true;t.onUpdate=null;};t.needsUpdate=true;fin(t);})
@@ -203,24 +207,31 @@ const hex3=(s,i)=>{const v=parseInt(s.substr(i*6,6),16);return v===v?[(v>>16)/25
 function bboxOf(fp){let a=1e9,c=1e9,d=-1e9,e=-1e9;for(const f of fp)for(let k=0;k<f.length;k+=2){if(f[k]<a)a=f[k];if(f[k]>d)d=f[k];if(f[k+1]<c)c=f[k+1];if(f[k+1]>e)e=f[k+1];}return [a,c,d,e];}
 function resetFAC(){FAC.a=[];FAC.b=[];FAC.c=[];FAC.d=[];}
 function* buildBuildings(C){
- if(!C.d.buildings)C.d.buildings=(C.d.L||[]).map(e=>liteB(e,C.e.bounds));
+ acDis(C);if(!C.d.buildings)C.d.buildings=(C.d.L||[]).map(e=>liteB(e,C.e.bounds));
  const L=C.d.buildings,rs=C.d.rc,rc=rs?{colors:{get:1}}:ROOFC&&ROOFC[C.id];
  const wp=[],wn=[],wu=[],rp=[],rn=[],rt=[],bl=[];resetFAC();
  for(let bi=0;bi<L.length;bi++){const b=L[bi];
-  try{const bp=facadeBuilding(b);for(const f of b.w)addWallX(f,bp,b.z,wp,wn,wu);const tint=rs?hex3(rs,bi):roofTintX(rc,bi);for(const f of b.r)addRoofX(f,b.z,rp,rn,rt,tint);}catch(e){}
-  if(b.fp&&b.fp.length)bl.push({bb:bboxOf(b.fp),fp:b.fp});
+  try{const bp=b.bp=facadeBuilding(b);for(const f of b.w)addWallX(f,bp,b.z,wp,wn,wu);const tint=rs?hex3(rs,bi):roofTintX(rc,bi);for(const f of b.r)addRoofX(f,b.z,rp,rn,rt,tint);b.rt=tint;}catch(e){}
+  if(b.fp&&b.fp.length){b.bb=bboxOf(b.fp);bl.push({bb:b.bb,fp:b.fp});}
   if((bi&3)===3&&now()>DL){yield;if(C.dead){resetFAC();return;}}}
  const wg=mkGeo(wp,wn,wu);facadeAttach(wg);
  const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));rg.setAttribute('normal',new THREE.Float32BufferAttribute(rn,3));rg.setAttribute('roofTint',new THREE.Float32BufferAttribute(rt,3));
  C.wm=new THREE.Mesh(wg,wallMat);C.rm=new THREE.Mesh(rg,roofMatX);
  for(const m of [C.wm,C.rm]){m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);}
- C.bl=bl;C.has.bld=true;C.tris=(wp.length+rp.length)/9;applyFlags(C);}
-function dropBuildings(C){for(const k of ['wm','rm']){const m=C[k];if(m){scene.remove(m);m.geometry.dispose();C[k]=null;}}unregColl(C);C.bl=null;C.has.bld=false;C.tris=0;}
+ C.bl=bl;C.dl=L.length&&L[0].cls!==undefined?L:null;C.has.bld=true;C.tris=(wp.length+rp.length)/9;applyFlags(C);}
+function dropBuildings(C){for(const k of ['wm','rm']){const m=C[k];if(m){scene.remove(m);m.geometry.dispose();C[k]=null;}}unregColl(C);C.bl=null;C.dl=null;dropSus(C);C.has.bld=false;C.tris=0;}
+/* ---------- yakın detaylar (oluk, baca, Gaube, balkon, kapı …; src/engine/bina_dis.js) ---------- */
+const susMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});patchNight(susMat);
+function* buildSus(C){const G=new BINA_DIS.Ag(),L=C.dl;for(let i=0;i<L.length;i++){try{BINA_DIS.sus(L[i],G,L,false);}catch(e){}if((i&7)===7&&now()>DL){yield;if(C.dead||!C.dl)return;}}
+ C.has.sus=true;if(!G.p.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.p,3));g.setAttribute('normal',new THREE.Int8BufferAttribute(G.n.map(v=>Math.round(v*127)),3,true));g.setAttribute('color',new THREE.Uint8BufferAttribute(G.c.map(v=>Math.round(Math.max(0,Math.min(1,v))*255)),3,true));
+ C.sm=new THREE.Mesh(g,susMat);C.sm.matrixAutoUpdate=false;C.sm.castShadow=C.sm.receiveShadow=true;C.sm.name='bina-detay';scene.add(C.sm);C.stris=G.p.length/9;}
+function dropSus(C){if(C.sm){scene.remove(C.sm);C.sm.geometry.dispose();C.sm=null;}C.has.sus=false;C.stris=0;}
+const wantSus=C=>C.tier===0&&!!C.dl;
 
 /* ---------- ağaçlar (InstancedMesh) ---------- */
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_p=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Color(),_up=new THREE.Vector3(0,1,0);
 function buildTrees(C){
- const cut=(window.YOLLAR&&YOLLAR.treeCut(C.id));const keep=[],T=(C.d.trees||[]).filter((t,i)=>{if(cut&&cut.has(i))return false;keep.push(i);return true;}),tc=TREEC&&TREEC[C.id]&&TREEC[C.id].colors,n=T.length,ts=C.d.tc;
+ acDis(C);const cut=(window.YOLLAR&&YOLLAR.treeCut(C.id));const keep=[],T=(C.d.trees||[]).filter((t,i)=>{if(cut&&cut.has(i))return false;keep.push(i);return true;}),tc=TREEC&&TREEC[C.id]&&TREEC[C.id].colors,n=T.length,ts=C.d.tc;
  C.tl=T;C.has.trees=true;if(!n)return;
  const im=new THREE.InstancedMesh(TREE_MID,treeMat,n);im.instanceMatrix.setUsage(THREE.StaticDrawUsage);
  if(window.EXT_TREE_CUT)C.tl=T.filter(t=>!EXT_TREE_CUT(t[0],t[1]));
@@ -259,17 +270,17 @@ function applyFlags(C){const t=C.tier,near=t<=1,cast=t===0&&C.d_<250;
  if(C.rm){C.rm.castShadow=cast;C.rm.receiveShadow=near;}
  if(C.im){C.im.geometry=t===0?TREE_HI:t===1?TREE_MID:TREE_LO;C.im.receiveShadow=near;}}
 function needsWork(C){if(C.dead||C.failAt&&now()-C.failAt<8000)return false;const D=DES[C.tier],H=C.has;
- return !C.h||H.step!==D.step||(H.tex<D.tex&&!C.texBusy)||H.bld!==D.bld||H.trees!==D.trees;}
+ return !C.h||H.step!==D.step||(H.tex<D.tex&&!C.texBusy)||H.bld!==D.bld||H.trees!==D.trees||(wantSus(C)?!H.sus:H.sus&&C.tier>1);}
 function needsRaw(C){const D=DES[C.tier],H=C.has;return !C.h||(D.bld&&!H.bld)||(D.trees&&!H.trees);}
 
 /* ---------- iş (generator) ---------- */
 function* work(C){
- if(RD_ON&&!C.rdU)C.rdU=YOLLAR.chunkU(C.e);
+ if(RD_ON&&!C.rdU&&(!C.e.dis||C.e.sdf))C.rdU=YOLLAR.chunkU(C.e);
  const D=DES[C.tier];
  if(!C.h){decodeH(C);yield;if(C.dead)return;}
  if(C.has.step!==D.step||!C.tm){
   const g=buildTerrain(C,D.step);
-  if(!C.tm){const mat=new THREE.MeshLambertMaterial({color:0xffffff,map:phTex,side:THREE.DoubleSide});mat.onBeforeCompile=sh=>{terrOnCompile(sh);if(RD_ON)YOLLAR.patch(sh,C.rdU);};mat.customProgramCacheKey=()=>'extterr1'+(RD_ON?'|yol2':'');patchNight(mat);C.mat=mat;
+  if(!C.tm){const mat=new THREE.MeshLambertMaterial({color:0xffffff,map:phTex,side:THREE.DoubleSide});mat.onBeforeCompile=sh=>{terrOnCompile(sh);if(RD_ON&&C.rdU)YOLLAR.patch(sh,C.rdU);};mat.customProgramCacheKey=()=>'extterr1'+(RD_ON&&C.rdU?'|yol2':'');patchNight(mat);C.mat=mat;
    C.tm=new THREE.Mesh(g,mat);C.tm.renderOrder=0.5;C.tm.matrixAutoUpdate=false;C.tm.updateMatrix();scene.add(C.tm);}
   else{C.tm.geometry.dispose();C.tm.geometry=g;}
   C.has.step=D.step;C.ttris=(g.index.count)/3;applyFlags(C);yield;if(C.dead)return;}
@@ -280,13 +291,14 @@ function* work(C){
  else if(!D.bld&&C.has.bld)dropBuildings(C);
  if(D.trees&&!C.has.trees&&C.d){buildTrees(C);applyFlags(C);yield;if(C.dead)return;}
  else if(!D.trees&&C.has.trees)dropTrees(C);
+ if(wantSus(C)&&!C.has.sus){yield*buildSus(C);if(C.dead)return;yield;}else if(C.has.sus&&!wantSus(C)&&C.tier>1)dropSus(C);
  if(!D.bld&&!D.trees&&C.d)freeRaw(C);}
 
 /* ---------- yaşam döngüsü ---------- */
 function mkChunk(e){return {id:e.id,e,tier:3,d_:1e9,has:{step:0,tex:0,bld:false,trees:false},h:null,d:null,tm:null,wm:null,rm:null,im:null,mat:null,tex:null,bl:null,tl:null,box:null,
  collB:false,collT:false,dead:false,texBusy:false,loading:false,script:null,failAt:0,tris:0,ttris:0};}
 function unload(C){C.dead=true;if(curJob&&curJob.C===C){curJob=null;resetFAC();}
- unregColl(C);
+ unregColl(C);dropSus(C);C.dl=null;
  for(const k of ['tm','wm','rm','im']){const m=C[k];if(m){scene.remove(m);if(m.geometry&&m.geometry!==TREE_HI&&m.geometry!==TREE_MID&&m.geometry!==TREE_LO)m.geometry.dispose();if(m.dispose)m.dispose();C[k]=null;}}
  dropHi(C);if(C.mat){C.mat.dispose();C.mat=null;}if(C.tex){C.tex.dispose();C.tex=null;}
  if(C.rdU){YOLLAR.freeU(C.rdU);C.rdU=null;}if(!C.loading)freeRaw(C);C.h=null;C.bl=C.tl=null;CH.delete(C.id);}
@@ -320,6 +332,8 @@ function evaluate(){
   // çarpışma kayıtları (yalnız çok yakın)
   if(C.d_<150)regColl(C);else if(C.d_>260)unregColl(C);
   if(C.im)C.im.visible=t<=2;}
+ // paketle gelip hiç kullanılmayan uzak karoların ham verisi bellekte kalmasın
+ if(EXT.pack&&window.MAP_EXT_CHUNKS)for(const id in MAP_EXT_CHUNKS){if(CH.has(id))continue;const e=ENT.get(id);if(!e||boxDist(px,py,e.bounds)>radius()+1700)delete MAP_EXT_CHUNKS[id];}
  hiUpdate();
  lastX=px;lastY=py;lastEval=now();}
 const _fr=new THREE.Frustum(),_pm=new THREE.Matrix4();

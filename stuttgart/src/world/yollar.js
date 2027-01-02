@@ -19,9 +19,9 @@ const PK=new Map();Y.packBlob=function(url,id,type){let p=PK.get(url);if(!p){p=f
  return p.then(j=>{const b=atob(j[id]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type});});};
 function sdfU(url,x0,y1,size,px,pk){const U={ydS:{value:none},ydB:{value:new THREE.Vector4(x0,y1,size,px)},t:null,dead:false};
  const done=t=>{if(U.dead){t.dispose();return;}t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.flipY=false;t.anisotropy=1;t.needsUpdate=true;U.t=t;U.img=t.image;U.px=px;REG.add(U);U.ydS.value=t;};
- if(pk&&EXT.pack)Y.packBlob('assets/roads/sdf_r'+pk[1]+'.json',pk[0],'image/png').then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'})).then(bm=>done(new THREE.Texture(bm))).catch(e=>console.warn('sdf',pk[0],e));
+ if(pk&&EXT.pack)Y.packBlob('assets/roads/sdf_'+pk[1]+'.json',pk[0],'image/png').then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'})).then(bm=>done(new THREE.Texture(bm))).catch(e=>console.warn('sdf',pk[0],e));
  else TL.load(url,done,undefined,()=>{});return U;}
-Y.chunkU=e=>sdfU('assets/roads/sdf_'+e.id+'.png',e.bounds[0],e.bounds[3],EC,512,[e.id,e.j]);
+Y.chunkU=e=>sdfU('assets/roads/sdf_'+e.id+'.png',e.bounds[0],e.bounds[3],EC,512,[e.id,e.pk||'r'+e.j]);
 Y.freeU=U=>{U.dead=true;REG.delete(U);U.ydS.value=none;if(U.t)U.t.dispose();U.t=null;};
 const PARS=`
 uniform vec3 ydCam;uniform sampler2D zmT;uniform sampler2D ydS,ydA,ydP;uniform vec4 ydB;uniform vec3 ydM,ydPM;uniform float ydWet;
@@ -91,20 +91,25 @@ Y.seritIc=(x,y)=>SERIT&&(window.SERIT_ALAN||[]).some(q=>{const X=x-q[0],Y_=y-q[1
 const serit=()=>SER||(SER=SERIT?fetch('data/serit.json').then(r=>r.ok?r.json():{}).then(j=>{HARF=j._harf||{};return j;}).catch(()=>({})):Promise.resolve({}));
 const DAT=new Map();   // id -> {d,cut}
 const coreIds=['3_3','4_3','3_4','4_4'];
-const ENT=new Map();for(const e of EXT.chunks)if(!e.lite)ENT.set(e.id,e.bounds);
+const ENT=new Map();for(const e of EXT.chunks)if(!e.lite||e.yol)ENT.set(e.id,e.bounds);const YPK=new Map();for(const e of EXT.chunks)if(e.dis&&e.yol)YPK.set(e.id,e.pk);const YPD=new Map();
 for(const id of coreIds){const [i,j]=id.split('_').map(Number),x0=X0+(i-3)*EC,y1=Y1-(j-3)*EC;ENT.set(id,[x0,x0+EC,y1-EC,y1]);}
 function get(id){let o=DAT.get(id);if(o)return o;o={d:null,cut:null};DAT.set(id,o);if(!ENT.has(id))return o;
- (EXT.pack?(YALL||(YALL=fetch('data/yol.json').then(r=>r.json()))).then(a=>a[id]):fetch('data/ext/yol_'+id+'.json').then(r=>r.ok?r.json():null)).then(j=>serit().then(S=>S[id]?Object.assign({},j,S[id]):j)).then(j=>{o.d=j||{};if(j&&j.tx)o.cut=new Set(j.tx);}).catch(()=>{o.d={};});return o;}
+ (EXT.pack&&YPK.has(id)?(u=>{let p=YPD.get(u);if(!p)YPD.set(u,p=fetch(u).then(r=>r.json()));return p;})('data/ext/yol_'+YPK.get(id)+'.json').then(a=>a[id]):EXT.pack?(YALL||(YALL=fetch('data/yol.json').then(r=>r.json()))).then(a=>a[id]):fetch('data/ext/yol_'+id+'.json').then(r=>r.ok?r.json():null)).then(j=>serit().then(S=>S[id]?Object.assign({},j,S[id]):j)).then(j=>{o.d=j||{};if(j&&j.tx)o.cut=new Set(j.tx);}).catch(()=>{o.d={};});return o;}
 Y.treeCut=id=>get(id).cut;
 
 /* ---------- köprüler ---------- */
 let BR=null;const BG=new Map(),BC=6;
 Y.deckH=function(x,y,zr){const l=BG.get(Math.floor(x/BC)+','+Math.floor(y/BC));if(!l)return null;let b=null;
  for(const t of l){const d=(t[4]-t[7])*(t[0]-t[6])+(t[6]-t[3])*(t[1]-t[7]);if(Math.abs(d)<1e-9)continue;const u=((t[4]-t[7])*(x-t[6])+(t[6]-t[3])*(y-t[7]))/d,v=((t[7]-t[1])*(x-t[6])+(t[0]-t[6])*(y-t[7]))/d,w=1-u-v;if(u<-.02||v<-.02||w<-.02)continue;const z=u*t[2]+v*t[5]+w*t[8];if((zr==null||z<zr+1.5)&&(b===null||z>b))b=z;}return b;};
-fetch('data/bridges.json').then(r=>r.json()).then(j=>{BR=j;for(const T of j.top)for(let i=0;i<T.length;i+=9){const t=T.slice(i,i+9);for(let gx=Math.floor(Math.min(t[0],t[3],t[6])/BC);gx<=Math.floor(Math.max(t[0],t[3],t[6])/BC);gx++)for(let gy=Math.floor(Math.min(t[1],t[4],t[7])/BC);gy<=Math.floor(Math.max(t[1],t[4],t[7])/BC);gy++){const k=gx+','+gy;let l=BG.get(k);if(!l)BG.set(k,l=[]);l.push(t);}}
- buildBridges();}).catch(e=>console.warn('bridges.json',e));
-function buildBridges(){
- const mk=(P,N,C,U,m,key)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));if(C)g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));if(U)g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));m.customProgramCacheKey=()=>key;const o=new THREE.Mesh(g,m);o.name='kopruler';o.receiveShadow=true;o.frustumCulled=false;o.matrixAutoUpdate=false;try{NIGHT.patchMat(m);}catch(e){}scene.add(o);return o;};
+const koprEkle=(j,KS)=>{for(const T of j.top)for(let i=0;i<T.length;i+=9){const t=T.slice(i,i+9);for(let gx=Math.floor(Math.min(t[0],t[3],t[6])/BC);gx<=Math.floor(Math.max(t[0],t[3],t[6])/BC);gx++)for(let gy=Math.floor(Math.min(t[1],t[4],t[7])/BC);gy<=Math.floor(Math.max(t[1],t[4],t[7])/BC);gy++){const k=gx+','+gy;let l=BG.get(k);if(!l)BG.set(k,l=[]);l.push(t);if(KS){t.dis=1;KS.add(k);}}}};
+fetch('data/bridges.json').then(r=>r.json()).then(j=>{koprEkle(j);BR=j;buildBridges(j);}).catch(e=>console.warn('bridges.json',e));
+// dış mahalle köprüleri: 4×4 karoluk paketler, yaklaşınca yüklenir, uzaklaşınca bırakılır
+const KP=new Map();if(EXT.kopru)setInterval(()=>{if(typeof P==='undefined'||!__settings.ext)return;for(const [pk,x0,x1,y0,y1] of EXT.kopru){const d=Math.hypot(Math.max(x0-P.x,0,P.x-x1),Math.max(y0-P.y,0,P.y-y1)),o=KP.get(pk);
+  if(d<900&&!o){const q={m:[],ks:new Set()};KP.set(pk,q);fetch('data/ext/kopru_'+pk+'.json').then(r=>r.json()).then(j=>{if(KP.get(pk)!==q)return;koprEkle(j,q.ks);q.m=buildBridges(j,true);}).catch(()=>KP.delete(pk));}
+  else if(d>1500&&o){KP.delete(pk);for(const m of o.m){scene.remove(m);m.geometry.dispose();}for(const k of o.ks){const l=BG.get(k);if(!l)continue;const n=l.filter(t=>!t.dis);if(n.length)BG.set(k,n);else BG.delete(k);}}}},700);
+const KM={};
+function buildBridges(BR,dis){const ms=[];
+ const mk=(P,N,C,U,m,key)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));if(C)g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));if(U)g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));m.customProgramCacheKey=()=>key;if(dis){if(KM[key])m=KM[key];else KM[key]=m;}const o=new THREE.Mesh(g,m);ms.push(o);o.name='kopruler';o.receiveShadow=true;o.frustumCulled=!!dis;o.matrixAutoUpdate=false;if(!m.userData.np){m.userData.np=1;try{NIGHT.patchMat(m);}catch(e){}}scene.add(o);return o;};
  const top=(T,uv)=>{const P=[],N=[],U=[];for(let i=0;i<T.length;i+=3){P.push(T[i],T[i+2],-T[i+1]);N.push(0,1,0);U.push(T[i]/uv,T[i+1]/uv);}return[P,N,U];};
  const mA=new THREE.MeshLambertMaterial({color:new THREE.Color(1.22,1.24,1.26)}),mW=new THREE.MeshLambertMaterial({color:new THREE.Color(.8,.78,.75)});
  setTimeout(()=>{try{mA.map=TEX_HBF.asphalt.map;mA.needsUpdate=true;mW.map=TEX_HBF.granit.map;mW.needsUpdate=true;}catch(e){}},1500);
@@ -116,7 +121,7 @@ function buildBridges(){
  for(const R of BR.rails)for(let i=0;i+5<R.length;i+=3){const a=[R[i],R[i+1],R[i+2]],b=[R[i+3],R[i+4],R[i+5]],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<.05)continue;const nn=[dy/L,-dx/L,.35];
   const bar=(z,w)=>{q([a[0],a[1],a[2]+z],[b[0],b[1],b[2]+z],[b[0],b[1],b[2]+z+w],[a[0],a[1],a[2]+z+w],nn,ST);};bar(1.0,.08);bar(.68,.03);bar(.4,.03);bar(0,.22);
   const m=Math.max(1,Math.round(L/2));for(let k=0;k<m;k++){const t=k/m,x=a[0]+dx*t,y=a[1]+dy*t,z=a[2]+(b[2]-a[2])*t,ux=dx/L*.035,uy=dy/L*.035;q([x-ux,y-uy,z],[x+ux,y+uy,z],[x+ux,y+uy,z+1.02],[x-ux,y-uy,z+1.02],nn,ST);}}
- Y.bridgeMesh=mk(P,N,C,null,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),'yolkopr1');P.length=C.length=N.length=0;}
+ const bm=mk(P,N,C,null,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),'yolkopr1');if(!dis)Y.bridgeMesh=bm;P.length=C.length=N.length=0;return ms;}
 
 /* ---------- işaret mesh'i ---------- */
 const U2={hsPx:{value:.001}};

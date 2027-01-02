@@ -34,13 +34,13 @@ let agI=0;const agYukle=()=>{if(agI)return;agI=1;fetch('data/harita/yol_agi.json
 R.semt=(x,y)=>{let b=null,bd=1e9,s=null,sd=1e9;for(const o of ORT){const d=Math.hypot(o[2]-x,o[3]-y);if(o[0]===2){if(d<75&&d<bd){bd=d;b=o;}}else if(o[0]<2&&d<sd){sd=d;s=o;}}const m=s?s[1]:'Stuttgart';return b?{n:b[1],s:m}:{n:m,s:'Stuttgart'};};
 /* ---------- karolar ---------- */
 const genel=new Image();genel.onload=()=>{if(R.acik)ciz();};genel.src=TEL.on?'assets/map/genel_k.webp':'assets/map/genel.webp';
-const satir=new Map(),karo=new Map();const MAXK=TEL.on?5:14;
-function al(i,j){const id=i+'_'+j;let k=karo.get(id);if(k){karo.delete(id);karo.set(id,k);return k.b;}if(i<0||j<0||i>5||j>9)return null;k={b:null};karo.set(id,k);
+const NI=Math.ceil(BW/KA-.01),NJ=Math.ceil(BH/KA-.01);const satir=new Map(),karo=new Map();const MAXK=TEL.on?5:14;
+function al(i,j){const id=i+'_'+j;let k=karo.get(id);if(k){karo.delete(id);karo.set(id,k);return k.b;}if(i<0||j<0||i>=NI||j>=NJ)return null;k={b:null};karo.set(id,k);
  let s=satir.get(j);if(!s){s=fetch('assets/map/r'+j+'.json').then(r=>{if(!r.ok)throw r.status;return r.json();});s.catch(()=>satir.delete(j));satir.set(j,s);}
  s.then(d=>{const im=new Image();im.onload=()=>{k.b=im;while(karo.size>MAXK)karo.delete(karo.keys().next().value);if(R.acik)iste();};im.src='data:image/webp;base64,'+d[id];}).catch(()=>karo.delete(id));return null;}
 // c: bağlam, (cx,cy) merkez, s px/m, w/h; bağlam merkez=0,0'a taşınmış olmalı
 function zemin(c,cx,cy,s,w,h){if(genel.naturalWidth)c.drawImage(genel,(X0m-cx)*s,(cy-Y1m)*s,BW*s,BH*s);if(s<.42)return;const i0=Math.floor((cx-w/2/s-X0m)/KA),i1=Math.floor((cx+w/2/s-X0m)/KA),j0=Math.floor((Y1m-cy-h/2/s)/KA),j1=Math.floor((Y1m-cy+h/2/s)/KA);
- for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const b=al(i,j);if(b){const x=(X0m+i*KA-cx)*s,y=(cy-Y1m+j*KA)*s;c.drawImage(b,0,0,1024,1024,x,y,KA*s+.6,(j===9?KA*s:KA*s+.6));}}}
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const b=al(i,j);if(b){const x=(X0m+i*KA-cx)*s,y=(cy-Y1m+j*KA)*s;c.drawImage(b,0,0,1024,1024,x,y,KA*s+.6,(j===NJ-1?KA*s:KA*s+.6));}}}
 /* ---------- rota ---------- */
 function ag(d){const N=d.n,E=[],A=Array.from({length:N.length/2},()=>[]);d.e.forEach((e,k)=>{const p=[N[e[0]*2],N[e[0]*2+1],...e.slice(3),N[e[1]*2],N[e[1]*2+1]];let l=0;for(let i=2;i<p.length;i+=2)l+=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]);const o={a:e[0],b:e[1],t:e[2]&3,v:e[2]>>2,p,l};E.push(o);A[e[0]].push([k,1]);A[e[1]].push([k,-1]);});
  // kopuk parçalar (ör. çevrili avlu) rotaya katılmaz: en büyük bağlı parça
