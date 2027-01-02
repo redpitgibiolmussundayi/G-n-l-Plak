@@ -98,7 +98,7 @@ el.innerHTML=`<div class="ust"><nav>${[['harita','Harita'],['ilerleme','İlerlem
 <section data-p="ilerleme"><div class="ic"><h2>Keşif noktaları</h2><div id="hmKes"></div></div></section>
 <section data-p="ayar"><div class="ic"><h2>Ayarlar</h2><div class="sat"><span>Grafik</span><div data-a="quality"><button data-v="low">Düşük</button><button data-v="medium">Orta</button><button data-v="high">Yüksek</button></div></div><div class="sat"><span>Mini harita</span><div data-a="don"><button data-v="1">Bakışa göre döner</button><button data-v="0">Kuzey hep yukarı</button></div></div><div class="sat"><span>Ekran</span><div data-a="hud"><button data-v="tam">Hepsi açık</button><button data-v="sade">Sade, yalnız rota varken harita</button></div></div></div></section>
 <section data-p="kontrol"><div class="ic" id="hmKon"></div></section>
-<div class="alt"><div class="atif">Harita: © OpenStreetMap contributors (ODbL) · Binalar: LGL, www.lgl-bw.de · dl-de/by-2-0</div><div id="hmTus"><span><kbd>Tık</kbd> yer seç</span><span><kbd>Çift tık</kbd> rota çiz</span><span><kbd>Tekerlek</kbd> yakınlaştır</span><span><kbd>M</kbd> kapat</span></div></div>`;
+<div class="alt"><div class="atif">Harita: © OpenStreetMap contributors (ODbL) · © basemap.de / BKG, © GeoBasis-DE (CC BY 4.0) · Binalar: LGL, www.lgl-bw.de · dl-de/by-2-0</div><div id="hmTus"><span><kbd>Tık</kbd> yer seç</span><span><kbd>Çift tık</kbd> rota çiz</span><span><kbd>Tekerlek</kbd> yakınlaştır</span><span><kbd>M</kbd> kapat</span></div></div>`;
 document.body.appendChild(el);const q=s=>el.querySelector(s),cv=q('#hmC'),cx=cv.getContext('2d');
 {const k=$('help').querySelector('.card');q('#hmKon').append(...k.childNodes);}
 let W=0,H=0,dp=1,V={x:0,y:0,s:.8},secim=null,tur=null,sekme='harita',bek=0,ustu=[];

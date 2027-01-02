@@ -359,7 +359,7 @@ function update(dt){
    if(!best)break;curJob={C:best,gen:work(best)};}
   const r=curJob.gen.next();if(r.done){const C=curJob.C;curJob=null;if(!C.dead)applyFlags(C);}}
  // 2) komut dosyası yükleme (aynı anda 1)
- for(let q=0;loadingN<(BWO&&(BW.bekle||BW.dis(P.x,P.y))?6:1)&&q<6;q++){let best=null;for(const C of CH.values()){if(C.dead||C.loading||C.d||!needsRaw(C))continue;if(C.failAt&&now()-C.failAt<8000)continue;if(!best||C.key<best.key)best=C;}
+ for(let q=0;loadingN<(BWO&&(BW.bekle||BW.dis(P.x,P.y))?(BW.tel?2:6):1)&&q<6;q++){let best=null;for(const C of CH.values()){if(C.dead||C.loading||C.d||!needsRaw(C))continue;if(C.failAt&&now()-C.failAt<8000)continue;if(!best||C.key<best.key)best=C;}
   if(!best)break;loadScript(best);}}
 
 /* ---------- dış API ---------- */
