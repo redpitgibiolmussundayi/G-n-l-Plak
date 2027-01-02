@@ -575,7 +575,7 @@ function stepTrog(S){
    // iki halka: orta (rim at 0,62R) + üst
    for(let k=0;k<24;k++){const a0=k/24*PI*2,a1=(k+1)/24*PI*2;bar(pl,[x+Math.cos(a0)*R*.62,y+Math.sin(a0)*R*.62,z0+2.8],[x+Math.cos(a1)*R*.62,y+Math.sin(a1)*R*.62,z0+2.8],.07,hex('#5f6368'));}}};
  const LA=[];
- for(const p of LA_STD){dome(p[0],p[1],10.5,false);LA.push({x:p[0],y:p[1],r:10.5,flat:false});}
+ for(const p of LA_STD){if(/[?&]nos21/.test(location.search))dome(p[0],p[1],10.5,false);   /* yenisi: s21_dach.js */LA.push({x:p[0],y:p[1],r:10.5,flat:false});}
  for(const p of LA_FLAT){dome(p[0],p[1],8.75,true);LA.push({x:p[0],y:p[1],r:8.75,flat:true});}
  HBF.lichtaugen=LA;
  // oval cam çatı (DOP20: elips ≈ 44×28, eksen Trog yönünde) — Annahme: alçak elipsoid cam

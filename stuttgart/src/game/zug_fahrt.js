@@ -4,7 +4,7 @@
 window.ZUG=(function(){
 'use strict';
 const Z={ici:false,T:null,i:0,x:0,z:0,o:0,sitz:null},F=()=>window.FERNBAHN,film=()=>typeof CUTSCENE!=='undefined'&&CUTSCENE.active,yaziyor=()=>/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''),dok=()=>typeof TOUCH!=='undefined'&&TOUCH.on;
-const IN={},inn=c=>IN[c.m]||(IN[c.m]=BAHN_MODELLE.innen(c.art,c.cab)),O={},m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),k=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);
+const IN={},inn=c=>{const o=Z.T&&Z.T.tur>.6?1:0,k=c.m+o;return IN[k]||(IN[k]=BAHN_MODELLE.innen(c.art,c.cab,!!o));},O={},m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),k=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);
 const mat=new THREE.MeshBasicMaterial({vertexColors:true,fog:false}),grp=new THREE.Group();grp.visible=false;grp.name='zug-innen';scene.add(grp);const ic=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),mat);m.matrixAutoUpdate=false;m.frustumCulled=false;m.userData.noAO=true;grp.add(m);return m;});
 // vagon içi gösterge
 const ec=document.createElement('canvas');ec.width=640;ec.height=112;const et=new THREE.CanvasTexture(ec);et.encoding=THREE.sRGBEncoding;const em=new THREE.MeshBasicMaterial({map:et,toneMapped:false,fog:false}),ek=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.92,.161),em);m.matrixAutoUpdate=false;grp.add(m);return m;});

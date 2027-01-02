@@ -7,7 +7,7 @@
 'use strict';
 if(typeof scene==='undefined'||!window.BAHN_MODELLE)return;
 const F=window.FERNBAHN={ready:false,zuege:[],wege:{},blocked(){return false;},info(){return null;},gizle:null},SET=window.__settings;
-const U=(m,l)=>[m,l],TYP={KX:{ad:'KX',art:'kx',autos:[U('kxU',26.4),U('kxM',24.8),U('kxM',24.8),U('kxM',24.8),U('kxU',26.4)],fern:[.9,.9,.89]},RE:{ad:'RE',art:'re',autos:[U('reU',26.8),U('reM',26),U('reM',26),U('reU',26.8)],fern:[.3,.45,.44]},RB:{ad:'RB',art:'rk',autos:[U('rkU',20),U('rkM',17.8),U('rkM',17.8),U('rkU',20)],fern:[.9,.9,.88]}};
+const U=(m,l)=>[m,l],TYP={KX:{ad:'KX',art:'kx',autos:[U('kxU',26.4),U('kxM',24.8),U('kxM',24.8),U('kxM',24.8),U('kxU',26.4)],fern:[.9,.9,.89]},RE:{ad:'RE',art:'re',autos:[U('reU',26.8),U('reM',26),U('reM',26),U('reU',26.8)],fern:[.3,.45,.44]},RB:{ad:'RB',art:'rk',autos:[U('rkU',20),U('rkM',17.8),U('rkM',17.8),U('rkU',20)],fern:[.9,.9,.88]},RX:{ad:'RB',art:'rx',autos:[U('rxU',20),U('rxM',17.8),U('rxM',17.8),U('rxU',20)],fern:[.42,.05,.08]}};
 for(const t of Object.values(TYP)){let a=0;t.k=t.autos.map(([m,l],i)=>{const c={m,l,s:a+l/2,um:i===0,art:t.art,cab:m.endsWith('U')};a+=l;return c;});t.L=a;}   // um: burun tampona bakar
 F.TYP=TYP;
 const P0=9,MUND=430,Z1=1720,HOLD=1750,V1=11,VN=22,VC=31;
@@ -31,7 +31,8 @@ function start(NETZ,PLAN){
  const uhr=()=>((SET.time%24+24)%24)*60;
  const naechste=g=>{const L=plan[g];if(!L)return SONST[g]||['RB','Stuttgart'];const m=uhr()%60;let b=L[0],d=99;for(const z of L){const q=(z.min-m+60)%60;if(q<d){d=q;b=z;}}return [b.zug.replace('IC','KX'),b.ziel];};
  const benenn=T=>{const n=naechste(T.g);T.linie=n[0];T.ziel=n[1];};
- const neu=(g,st)=>{const T={g,C:istC(g),W:istC(g)?(st==='ein'?CE[g]:CA[g]):WG[g],a:P0,v:0,st,warte:20+Math.random()*50,wunsch:false,zone:false,halt:null,dwell:0};benenn(T);T.t=TYP[typ(T.linie)];if(st==='ein'){T.linie=T.t.ad;T.ziel='Stuttgart Hbf';T.a=T.W.L-(T.C?0:T.t.L*.2);T.v=T.C?10:14;}if(T.C)stopps(T);F.zuege.push(T);return T;};
+ const neu=(g,st)=>{const T={g,C:istC(g),W:istC(g)?(st==='ein'?CE[g]:CA[g]):WG[g],a:P0,v:0,st,warte:20+Math.random()*50,wunsch:false,zone:false,halt:null,dwell:0};benenn(T);T.t=TYP[typ(T.linie)];if(T.t===TYP.RB&&g%2===0)T.t=TYP.RX;   // çift Gleis'lerde kırmızı bölge treni (ANNAHME)
+  if(st==='ein'){T.linie=T.t.ad;T.ziel='Stuttgart Hbf';T.a=T.W.L-(T.C?0:T.t.L*.2);T.v=T.C?10:14;}if(T.C)stopps(T);F.zuege.push(T);return T;};
  const stopps=T=>{T.hc=T.st==='ein'?T.W.bei(2556):T.W.bei(2752)-T.t.L;};
  const leer={};for(const g of GL){if(plan[g]||[4,7,11].includes(g))neu(g,'steht');else leer[g]=60+Math.random()*200;}
  const frei=(g,aus,ich)=>{const G=F.zuege.find(t=>t.gast&&!t.zone&&(t.st==='steht'?t.wunsch:t.st==='ein'&&t.C&&t.a<HOLD+700));   // oyuncunun treni önce gider
@@ -48,6 +49,7 @@ function start(NETZ,PLAN){
   const ec=F.zuege.filter(t=>t.st==='ein'&&t.C);
   for(const g of Object.keys(leer).sort((a,b)=>leer[a]-leer[b])){const c=istC(g);if(c){if((leer[g]<0||(nahC&&!ec.length))&&ec.length<2&&ec.every(t=>t.a<t.W.L-650)){delete leer[g];ec.push(neu(+g,'ein'));}}else if(leer[g]<0&&frei(+g,false)){delete leer[g];neu(+g,'ein').zone=true;}}}
  function schritt(dt){if((tik-=dt)<0){tik=.5;takt();}
+  for(const T of F.zuege){const auf=T.v<.05&&(T.st==='steht'?!(T.wunsch&&T.warte<1.6):T.dwell>1.6);T.tur=Math.max(0,Math.min(1,(T.tur||0)+(auf?.8:-.9)*dt));}
   for(let i=F.zuege.length-1;i>=0;i--){const T=F.zuege[i];if(T.st==='steht')continue;
    if(T.dwell>0){T.dwell-=dt;T.v=0;if(T.dwell<=0){if(T.gast&&T.st==='aus'&&F.letzter)F.letzter(T);T.halt=1;}continue;}
    const aus=T.st==='aus';let lim=(aus?T.a:T.a)<MUND+(aus?120:260)?V1:T.C?(T.a<Z1?VN:VC):VN;
@@ -57,24 +59,30 @@ function start(NETZ,PLAN){
     if(T.a<=P0+.05){T.a=P0;T.v=0;T.st='steht';T.zone=false;T.halt=null;T.warte=25+Math.random()*20;benenn(T);if(T.C){T.W=CA[T.g];stopps(T);}}}}}
  // ---- çizim
  const BM=BAHN_MODELLE,mk=(g,n,m)=>{const o=new THREE.InstancedMesh(g,m,n);o.name='yayalar';o.frustumCulled=false;o.count=0;o.receiveShadow=false;   /* ad: hizlandirma.js + lighting.js bunları hareketli sayar */scene.add(o);return o;};
- const M={kxU:mk(BM.kx(true),8,BM.mats),kxM:mk(BM.kx(false),14,BM.mats),reU:mk(BM.dosto(true),12,BM.mats),reM:mk(BM.dosto(false),12,BM.mats),rkU:mk(BM.regioKopf(),20,BM.mats),rkM:mk(BM.regioMitte(),20,BM.mats)},fern=mk(new THREE.BoxGeometry(1,1,1),120,new THREE.MeshStandardMaterial({roughness:.6,metalness:.1}));
+ const M={kxU:mk(BM.kx(true),8,BM.mats),kxM:mk(BM.kx(false),14,BM.mats),reU:mk(BM.dosto(true),12,BM.mats),reM:mk(BM.dosto(false),12,BM.mats),rkU:mk(BM.regioKopf(),20,BM.mats),rkM:mk(BM.regioMitte(),20,BM.mats),rxU:mk(BM.rxKopf(),12,BM.mats),rxM:mk(BM.rxMitte(),12,BM.mats)},fern=mk(new THREE.BoxGeometry(1,1,1),120,new THREE.MeshStandardMaterial({roughness:.6,metalness:.1}));
  for(const m of Object.values(M))m.castShadow=true;
  const A={},B={},m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),one=new THREE.Vector3(1,1,1),sc=new THREE.Vector3(),col=new THREE.Color();
- const DREH={rkU:6.4,rkM:8.4,kxU:7.7,kxM:8.9,reU:9.8,reM:9.7},HOCH={kx:3.5,re:4.2,rk:3.4};
+ const DREH={rkU:6.4,rkM:8.4,rxU:6.4,rxM:8.4,kxU:7.7,kxM:8.9,reU:9.8,reM:9.7},HOCH={kx:3.5,re:4.2,rk:3.4,rx:3.4};
  // vagon duruşu: x,y,z (ray üstü), w (yerel +x'in plan açısı), p (eğim)
  F.auto=function(T,c,o){const s=T.a+c.s,d=DREH[c.m];pos(T.W,s+d,A);pos(T.W,s-d,B);o.x=(A.x+B.x)/2;o.y=(A.y+B.y)/2;o.z=(A.z+B.z)/2;o.w=Math.atan2(A.y-B.y,A.x-B.x);o.p=Math.atan2(A.z-B.z,2*d);if(c.um){o.w+=Math.PI;o.p=-o.p;}return o;};
  // yan yön levhaları
  const TX=new Map(),lev=[],pg=new THREE.PlaneGeometry(1.5,.24);const text=t=>{let m=TX.get(t);if(!m){const c=document.createElement('canvas');c.width=384;c.height=62;const g=c.getContext('2d');g.fillStyle='#0b0d0c';g.fillRect(0,0,384,62);g.fillStyle='#ffb43a';g.font='600 34px HbfText, Arial';g.textBaseline='middle';g.fillText(t,10,33,364);const x=new THREE.CanvasTexture(c);x.encoding=THREE.sRGBEncoding;m=new THREE.MeshBasicMaterial({map:x,toneMapped:false});if(TX.size>60){for(const o of TX.values()){o.map.dispose();o.dispose();}TX.clear();for(const l of lev)l.visible=false;}TX.set(t,m);}return m;};
  for(let i=0;i<30;i++){const m=new THREE.Mesh(pg);m.visible=false;m.matrixAutoUpdate=false;scene.add(m);lev.push(m);}
- const LV={kx:[2.98,1.475,-13.1],re:[2.03,1.43,-3.6],rk:[3.03,1.53,-2.2]},ly=new THREE.Matrix4(),lr=new THREE.Quaternion(),UPV=new THREE.Vector3(0,1,0);LV.kx[2]=-9.6;const VORN={re:[12.54,3.63],rk:[9.035,3.05]};   // öndeki gösterge (sürücü camının üstü): yerel x, y
- function zeichne(){const cx=camera.position.x,cy=-camera.position.z,n={},L=[];for(const k in M)n[k]=0;let nf=0,nl=0;F.kasten=[];
+ const LV={kx:[2.98,1.475,-13.1],re:[2.03,1.43,-3.6],rk:[3.03,1.53,-2.2]},ly=new THREE.Matrix4(),lr=new THREE.Quaternion(),UPV=new THREE.Vector3(0,1,0);LV.kx[2]=-9.6;LV.rx=LV.rk;const VORN={re:[12.54,3.63],rk:[9.035,3.05]};VORN.rx=VORN.rk;   // öndeki gösterge (sürücü camının üstü): yerel x, y
+ // ---- yakın tren: kapılar kayarak açılır, içi görünür. Parçalar ilk gerektiğinde kurulur
+ const OF={},OMAX=8,mIn=new THREE.MeshBasicMaterial({vertexColors:true}),kanatMat=m=>{const c=m.clone();c.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aKay;attribute float aAc;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=aKay*aAc*.94;transformed.z+=sign(position.z)*.035*min(1.0,aAc*6.0);');};c.customProgramCacheKey=()=>'kanat1';return c;},mKan=[kanatMat(BM.mats[0]),kanatMat(BM.mats[1]),BM.mats[2]];
+ const of=k=>{if(OF[k])return OF[k];const g=BM.kanat(k),ac=new THREE.InstancedBufferAttribute(new Float32Array(OMAX),1);ac.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aAc',ac);const o=OF[k]={g:mk(BM.offen(k),OMAX,BM.mats),i:mk(BM.innen(k.slice(0,2),k[2]==='U',true).geo,OMAX,mIn),k:mk(g,OMAX,mKan),ac,n:0};o.i.userData.noAO=true;alle.push(o.g,o.i,o.k);return o;};
+ const YAK=typeof TEL!=='undefined'&&TEL.on?34:75;
+ function zeichne(){for(const k in OF)OF[k].n=0;const cx=camera.position.x,cy=-camera.position.z,n={},L=[];for(const k in M)n[k]=0;let nf=0,nl=0;F.kasten=[];
   for(const T of F.zuege){const G=F.gizle&&F.gizle.T===T?F.gizle.i:-9;T.t.k.forEach((c,i)=>{const s=T.a+c.s;if(s+c.l*.5>T.W.L)return;const o=F.auto(T,c,{}),D=Math.hypot(o.x-cx,o.y-cy);if(D<40)F.kasten.push([o.x,o.y,o.z,Math.cos(o.w),Math.sin(o.w),c.l/2]);if(D>1300||Math.abs(i-G)<=1)return;L.push([D,c,o,T]);});}
   L.sort((a,b)=>a[0]-b[0]);
-  for(const [D,c,o,T] of L){e.set(0,o.w,o.p,'YZX');q.setFromEuler(e);v.set(o.x,o.z,-o.y);const m=M[c.m];
-   if(D<320&&n[c.m]<m.instanceMatrix.count){m4.compose(v,q,one);m.setMatrixAt(n[c.m]++,m4);
+  for(const [D,c,o,T] of L){e.set(0,o.w,o.p,'YZX');q.setFromEuler(e);v.set(o.x,o.z,-o.y);let m=M[c.m];
+   if(D<YAK&&T.tur>.001){const q0=of(c.m);if(q0.n<OMAX){m4.compose(v,q,one);for(const x of [q0.g,q0.i,q0.k])x.setMatrixAt(q0.n,m4);q0.ac.setX(q0.n++,T.tur*T.tur*(3-2*T.tur));m=null;}}
+   if(!m||D<320&&n[c.m]<m.instanceMatrix.count){m4.compose(v,q,one);if(m)m.setMatrixAt(n[c.m]++,m4);
     if(D<75&&nl<lev.length-3){const l=LV[c.art],mt=text(T.linie+'  '+T.ziel);for(const s of [1,-1]){const h=lev[nl++];h.material=mt;ly.makeRotationY(s>0?0:Math.PI);ly.setPosition(l[2],l[0],s*l[1]);h.matrix.multiplyMatrices(m4,ly);h.visible=true;}
      const f=c.cab&&VORN[c.art];if(f){const h=lev[nl++];h.material=mt;ly.makeRotationY(Math.PI/2);ly.setPosition(f[0],f[1],0);h.matrix.multiplyMatrices(m4,ly);h.visible=true;}}}
    else if(nf<120){v.y+=HOCH[c.art]/2+.5;sc.set(c.l-.4,HOCH[c.art],2.85);m4.compose(v,q,sc);fern.setMatrixAt(nf,m4);const f=T.t.fern;fern.setColorAt(nf++,col.setRGB(f[0],f[1],f[2]));}}
+  for(const k in OF){const o=OF[k];for(const x of [o.g,o.i,o.k]){x.count=o.n;x.instanceMatrix.needsUpdate=true;}o.ac.needsUpdate=true;}
   while(nl<lev.length)lev[nl++].visible=false;
   for(const k in M){M[k].count=n[k];M[k].instanceMatrix.needsUpdate=true;}fern.count=nf;fern.instanceMatrix.needsUpdate=true;if(fern.instanceColor)fern.instanceColor.needsUpdate=true;}
  F.kasten=[];F.blocked=(x,y,z)=>{if(z==null||!SET.trains)return false;for(const k of F.kasten){if(z<k[2]-1.8||z>k[2]+4)continue;const dx=x-k[0],dy=y-k[1];if(Math.abs(dx*k[3]+dy*k[4])<k[5]&&Math.abs(-dx*k[4]+dy*k[3])<1.72)return true;}return false;};

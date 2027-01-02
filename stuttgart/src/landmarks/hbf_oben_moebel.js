@@ -32,7 +32,7 @@ S.yer=function(){if(Y0)return Y0;Y0={engel:[],schild:[],lcd:[],kaydi:0};const M=
 // istasyon levhası ve LCD yerleri çatı kolonları belli olunca seçilir
 S.yer2=function(){const Y=S.yer();if(Y.fertig||!O.D.moebel)return Y;Y.fertig=true;const K=HBF_DACH.yer();
  for(let k=0;k<8;k++){const e1=HBF_DACH.ende(k),e=O.D.perone[k].p.reduce((a,p)=>Math.max(a,p[0]),0);
-  for(const u0 of k===4?[59.6,170,310]:e>400?[165,310]:[165])for(let d=0;d<14;d+=.5){const u=[u0+d,u0-d].find(u=>[-1.6,-.8,0,.8,1.6].every(a=>HBF_DACH.frei(k,u+a,mitte(k,u),.15))&&!K.mast.concat(K.tm).some(m=>m[0]===k&&Math.abs(m[1]-u)<1.9)&&!HBF_SALON.yer().engel.some(q=>Math.abs(q[0]-u)<1.9&&Math.abs(q[1]-mitte(k,u))<.5));if(u!=null){const v=mitte(k,u);Y.schild.push([k,u,v]);for(const a of [-1,1])Y.engel.push([u+a-.06,u+a+.06,v-.06,v+.06]);break;}}
+  for(const u0 of k===4?[59.6,170,310]:e>400?[165,310]:[165])for(let d=0;d<14;d+=.5){const u=[u0+d,u0-d].find(u=>[-1.6,-.8,0,.8,1.6].every(a=>HBF_DACH.frei(k,u,mitte(k,u)+a,.15))&&!K.mast.concat(K.tm).some(m=>m[0]===k&&Math.abs(m[1]-u)<1.9)&&!HBF_SALON.yer().engel.some(q=>Math.abs(q[0]-u)<1.9&&Math.abs(q[1]-mitte(k,u))<.5));if(u!=null){const v=mitte(k,u);Y.schild.push([k,u,v]);for(const a of [-1,1])Y.engel.push([u-.06,u+.06,v+a-.06,v+a+.06]);break;}}
   for(const u of e1>200?[129,e1-1.5]:[e1-1.5]){const q=HBF_DACH.kenar(k,u);Y.lcd.push([k,u,q[0]+1.75,0],[k,u,q[1]-1.75,1]);}}
  return Y;};
 
@@ -90,8 +90,11 @@ function bauen(){const D=O.D,M=D.moebel,PT=D.kot.peron,N=S.yer2(),yuz=O.yuz,rnd=
    for(const u of [a+(b-a)*.25,a+(b-a)*.75])stell('bank',u,m,u<(a+b)/2?1:3);}}
  // hizmet kabini: açık gri metal kap, küçük pencere (ANNAHME)
  for(const [k,a,b,c,d] of M.dienst){blok(a,b,c,d,.08,2.7,'#b4b8b7');blok(a-.07,b+.07,c-.07,d+.07,2.7,2.82,'#d9dcda');blok(a+.1,b-.1,c+.1,d-.1,0,.1,'#5c5f60');for(let u=a+.7;u<b-.2;u+=.7)for(const v of [c-.006,d+.006])kir([u,v,.1],[u,v,2.68],.02,.02,'#959a99');for(const s of [1,3])tafel(glas,(a+b)/2+.9,s===1?d+.02:c-.02,s,.55,1.2,2.1,A.glas);}
- // ---- istasyon levhası (foto 350): raya paralel, iki yüz; çatı ucunda LCD (foto 357, 1021)
- for(const [k,u,v] of N.schild){for(const s of [-1,1])kir([u+s,v,0],[u+s,v,2.2],.09,.09,'#9a9ea0');blok(u-1.55,u+1.55,v-.05,v+.05,2.15,3.0,'#2465a8');for(const s of [1,3])tafel(dek,u,v+RI[s][1]*.056,s,1.55,2.15,3.0,UVs(k));}
+ // ---- istasyon levhası (foto 350, 7912): peron boyunca yürüyene bakar (raya dik), iki yüz; çatı ucunda LCD (foto 357, 1021)
+ // Gleis numarası hep kendi rayının tarafında: kuzey yüzünde alttaki iki numara yer değiştirir
+ for(const [k,u,v] of N.schild){for(const s of [-1,1])kir([u,v+s,0],[u,v+s,2.42],.09,.09,'#9a9ea0');blok(u-.05,u+.05,v-1.55,v+1.55,2.35,3.2,'#2465a8');kir([u,v-1.5,2.31],[u,v+1.5,2.31],.1,.08,'#3c3f42');const q=UVs(k);tafel(dek,u-.056,v,0,1.55,2.35,3.2,q);
+  const zs=3.2-.85*80/140,ax=x=>q[0]+(q[2]-q[0])*x/512,ys=q[3]-(q[3]-q[1])*80/140;tafel(dek,u+.056,v,2,1.55,zs,3.2,[q[0],ys,q[2],q[3]]);
+  for(const [x0,x1,t] of [[0,12,0],[12,70,430],[70,442,0],[442,500,-430],[500,512,0]])tafel(dek,u+.056,v+1.55-3.1*(x0+x1)/1024,2,3.1*(x1-x0)/1024,2.35,zs,[ax(x0+t),q[1],ax(x1+t),ys]);}
  for(const [k,u,v,j] of N.lcd){blok(u-.09,u+.09,v-1,v+1,2.7,3.36,'#11174a');for(const d of [0,2]){const su=RI[d][1],sv=-RI[d][0],uu=u+RI[d][0]*.096;O.anzeigen.push({g:[2*k+j+1],p:[[-1,2.72],[1,2.72],[1,3.34],[-1,3.34]].map(([a,z])=>{const q=V(uu+su*.98*a,v+sv*.98*a,z);return [q[0],q[2],-q[1]];})});}for(const s of [-.7,.7])kir([u,v+s,3.36],[u,v+s,3.9],.04,.04,'#5f5d5a');}
  // sarı üçgen: kolonlarda, raya bakar (her üçüncü çerçeve: ANNAHME)
  HBF_DACH.yer().saeule.forEach(([k,u,v],i)=>{if((i>>1)%3)return;const s=i%2?1:3;tafel(dek,u,v+RI[s][1]*.137,s,.17,2.1,2.44,A.warn);});

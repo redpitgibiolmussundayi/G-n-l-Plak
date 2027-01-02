@@ -92,11 +92,12 @@ function updateSun(target){
  if(!sunShadowLive)return;
  // yakın kademe: kapsam kamera mesafesine göre (yakında net), bakış yönünde öne kaydırılmış, texel'e oturtulmuş (titreme yok)
  const dist=camera.position.distanceTo(target);
- const H=Math.round(Math.max(24,Math.min(S.shadows===1?140:95,12+dist*1.3))/8)*8;
+ const zug=!!(window.ZUG&&ZUG.ici),hizli=zug&&ZUG.T&&ZUG.T.v>5;   // trende: geniş kapsam, telefonda hareket hâlinde duran gölgeler yenilenmez (22 m/s'de saniyede 4 yenileme takılma yapıyordu)
+ const H=Math.round(Math.max(zug?72:24,Math.min(S.shadows===1?140:95,12+dist*1.3))/8)*8;
  _f.subVectors(target,camera.position);_f.y=0;if(_f.lengthSq()>1e-6)_f.normalize();
  _c.copy(target).addScaledVector(_f,H*0.35);
  // saklanan statik gölge (NEAR_CACHE): merkez/yön ancak belirgin değişince yenilenir, arada harita sabit kalır
- if(NEAR_CACHE.on){const K=NEAR_CACHE;if(!K.valid||H!==_nearH||K.size!==sun.shadow.mapSize.x||K.want.distanceTo(_c)>H*0.22||K.dir.dot(SUN_DIR)<0.99985){K.want.copy(_c);K.dir.copy(SUN_DIR);K.size=sun.shadow.mapSize.x;K.valid=false;}else _c.copy(K.want);}
+ if(NEAR_CACHE.on){const K=NEAR_CACHE;if(!K.valid||H!==_nearH||K.size!==sun.shadow.mapSize.x||K.want.distanceTo(_c)>(hizli&&typeof TEL!=='undefined'&&TEL.on?400:H*(hizli?.4:0.22))||K.dir.dot(SUN_DIR)<0.99985){K.want.copy(_c);K.dir.copy(SUN_DIR);K.size=sun.shadow.mapSize.x;K.valid=false;}else _c.copy(K.want);}
  _snap(_c,2*H/sun.shadow.mapSize.x,_c);
  if(H!==_nearH){_nearH=H;const SC=sun.shadow.camera;SC.left=SC.bottom=-H;SC.right=SC.top=H;SC.updateProjectionMatrix();}
  sun.target.position.copy(_c);sun.position.copy(_c).addScaledVector(NEAR_CACHE.on?NEAR_CACHE.dir:SUN_DIR,220);
@@ -112,6 +113,8 @@ function updateSun(target){
 // yalnızca gölge geçişi çalışır (r128'de shadowMap.render render() dışında çağrılamıyor).
 const _nullCam=new THREE.OrthographicCamera(-0.01,0.01,0.01,-0.01,0.1,0.2);_nullCam.position.set(0,-1e5,0);_nullCam.updateMatrixWorld();
 const _nullRT=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false,stencilBuffer:false});
+// boş kamera hiçbir şey görmez, ama frustumCulled=false objeler yine de çizime gidiyordu (gölge başına ~450 bin üçgen boşa)
+{const R=renderer.renderBufferDirect;renderer.renderBufferDirect=function(cam){if(cam!==_nullCam)return R.apply(renderer,arguments);};}
 function renderFarShadow(){
  const hid=[];
  if(typeof hero!=='undefined'&&!SHADOW_DYNAMIC.includes(hero))SHADOW_DYNAMIC.push(hero);
