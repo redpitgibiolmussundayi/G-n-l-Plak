@@ -31,7 +31,7 @@
   <div class="ui" id="load"><div><b>STUTTGART</b><span id="lmsg">Şehir kuruluyor…</span><div class="bar"><i id="lbar"></i></div></div></div>
   <div class="ui" id="err"></div>
 </div>
-<script>/* sürüm: tarayıcı eski dosyayla açılmasın */window.SURUM="02.01. 05:25";(function(){var V="917c5634",J={"data/yol.json":"4433cbec","data/cannstatt_neckar.json":"d0567ed0","data/panorama.json":"a3f3dc63","data/wegweiser.json":"041ba3bf","data/eckensee.json":"17651556","data/tree_colors.json":"6dcd36ff","data/bridges.json":"a4394129","data/roads.json":"5b4038e9","data/roof_colors.json":"b584f5f5","data/marken.json":"2f8d7713","data/tabelalar.json":"d6250dba","data/serit.json":"ce036622","data/hbf_strasse.json":"712a2ce8","data/cannstatt.json":"691826b9","data/koenigstrasse.json":"189a1ed0","data/harita/yerler.json":"8a9c5895","data/harita/yol_agi.json":"082ef33d","data/story/cutscenes/kapidan_cikis.json":"6520cdfe","data/transit/stops.json":"f751f425","data/transit/lines.json":"dea41d2e","data/bahn/gleise_netz.json":"e62d147a","data/bahn/gleise_hbf.json":"9d4da71f","data/bahn/hbf_abfahrt.json":"35fe724b","data/bahn/hbf_oben.json":"7a1b99ad"},f=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&J[u])u+="?v="+J[u];return f.call(this,u,o);};function bak(){f("surum.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){var k="yen_"+j.v;try{if(j.v===V||sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);}catch(e){return;}var u=new URL(location.href);u.searchParams.set("s",j.v);location.replace(u);}).catch(function(){});}bak();addEventListener("pageshow",function(e){if(e.persisted)bak();});})();</script>
+<script>/* sürüm: tarayıcı eski dosyayla açılmasın */window.SURUM="02.01. 07:27";(function(){var V="823055a4",J={"data/yol.json":"4433cbec","data/cannstatt_neckar.json":"d0567ed0","data/panorama.json":"a3f3dc63","data/wegweiser.json":"041ba3bf","data/eckensee.json":"17651556","data/tree_colors.json":"6dcd36ff","data/bridges.json":"a4394129","data/roads.json":"5b4038e9","data/roof_colors.json":"b584f5f5","data/marken.json":"2f8d7713","data/tabelalar.json":"d6250dba","data/serit.json":"ce036622","data/hbf_strasse.json":"712a2ce8","data/cannstatt.json":"691826b9","data/koenigstrasse.json":"189a1ed0","data/harita/yerler.json":"8a9c5895","data/harita/yol_agi.json":"082ef33d","data/story/cutscenes/kapidan_cikis.json":"6520cdfe","data/transit/stops.json":"f751f425","data/transit/lines.json":"dea41d2e","data/bahn/gleise_netz.json":"e62d147a","data/bahn/gleise_hbf.json":"9d4da71f","data/bahn/hbf_abfahrt.json":"35fe724b","data/bahn/hbf_oben.json":"7a1b99ad"},f=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&J[u])u+="?v="+J[u];return f.call(this,u,o);};function bak(){f("surum.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){var k="yen_"+j.v;try{if(j.v===V||sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);}catch(e){return;}var u=new URL(location.href);u.searchParams.set("s",j.v);location.replace(u);}).catch(function(){});}bak();addEventListener("pageshow",function(e){if(e.persisted)bak();});})();</script>
 <script src="lib/three.min.js?v=eb854986"></script>
 <script src="lib/GLTFLoader.js?v=34a424e0"></script>
 <script src="data/map.js?v=24f274bc"></script>
@@ -56,10 +56,11 @@
 <script src="src/textures/zemin_v2.js?v=6bdaa778"></script>
 <script src="src/textures/hbf_zemin.js?v=4036a3f8"></script>
 <script src="data/serit_alan.js?v=915fcb6f"></script>
-<script src="src/world/yollar.js?v=f9ee64e2"></script>
+<script src="src/world/yollar.js?v=56c2e53e"></script>
 <script src="src/engine/terrain.js?v=476484fb"></script>
-<script src="src/engine/bina_dis.js?v=a52aa71e"></script>
-<script src="src/engine/ext_world.js?v=3d1e5a4e"></script>
+<script src="src/engine/bina_dis.js?v=676a2b39"></script>
+<script src="src/bw/akis.js?v=bcb982ea"></script>
+<script src="src/engine/ext_world.js?v=a2e8fccc"></script>
 <script src="data/cannstatt_on.js?v=d7c30bed"></script>
 <script src="data/cannstatt_su.js?v=60e788d1"></script>
 <script src="src/world/koenig_on.js?v=54f47a57"></script>
@@ -95,9 +96,9 @@
 <script src="src/game/collision.js?v=d5f87405"></script>
 <script src="src/game/discovery.js?v=d036c261"></script>
 <script src="src/game/camera.js?v=d6e97c6d"></script>
-<script src="src/ui/minimap.js?v=45b079b8"></script>
+<script src="src/ui/minimap.js?v=36278b15"></script>
 <script src="src/engine/post.js?v=d9f67759"></script>
-<script src="src/engine/render_plus.js?v=4badcbc1"></script>
+<script src="src/engine/render_plus.js?v=bf8ce7e9"></script>
 <script src="src/cinematics/cutscene.js?v=ceaa8c0a"></script>
 <script src="data/transit/transit.js?v=bb99f82d"></script>
 <script src="src/world/araba_modelleri.js?v=bfda4e1f"></script>
@@ -114,9 +115,9 @@
 <script src="src/world/hbf_leben.js?v=7c45cdd3"></script>
 <script src="src/animation/gercek_karakter.js?v=db2a21b6"></script>
 <script src="src/main.js?v=537e9e55"></script>
-<script src="src/game/admin.js?v=91104291"></script>
+<script src="src/game/admin.js?v=d13edf97"></script>
 <script src="src/ui/touch.js?v=c0ad3192"></script>
-<script src="src/game/modlar.js?v=3b1e4231"></script>
+<script src="src/game/modlar.js?v=efc3a293"></script>
 <script src="src/game/surus.js?v=2adda5b9"></script>
 <script src="src/game/zug_fahrt.js?v=334aa07b"></script>
 <script src="src/game/oda.js?v=e629d858"></script>

@@ -31,7 +31,7 @@ const pinler=()=>R.pins.map((p,i)=>({t:'isaret',n:p[2]||'İşaret '+(i+1),x:p[0]
 fetch('data/harita/yerler.json').then(r=>r.json()).then(d=>{YER=d.yer.map(p=>({t:p[0],n:p[1],x:p[2],y:p[3],a:p[0]==='bahn'?(p[4]==='S'?'S-Bahn / tren':'Stadtbahn / tarihî hat'):/^\d/.test(p[4])?'':p[4],s:p[4]}));STR=d.str;ORT=d.orte;if(R.acik)ciz();}).catch(e=>console.warn('harita yerleri',e));
 let agI=0;const agYukle=()=>{if(agI)return;agI=1;fetch('data/harita/yol_agi.json').then(r=>r.json()).then(ag).catch(e=>{agI=0;console.warn('yol ağı',e);});};   // harita ilk açılınca
 /* bulunduğun semt/meydan */
-R.semt=(x,y)=>{let b=null,bd=1e9,s=null,sd=1e9;for(const o of ORT){const d=Math.hypot(o[2]-x,o[3]-y);if(o[0]===2){if(d<75&&d<bd){bd=d;b=o;}}else if(o[0]<2&&d<sd){sd=d;s=o;}}const m=s?s[1]:'Stuttgart';return b?{n:b[1],s:m}:{n:m,s:'Stuttgart'};};
+R.semt=(x,y)=>{if(AK&&AK.dis(x,y))return {n:AK.ort(x,y)||'Baden-Württemberg',s:'Baden-Württemberg'};let b=null,bd=1e9,s=null,sd=1e9;for(const o of ORT){const d=Math.hypot(o[2]-x,o[3]-y);if(o[0]===2){if(d<75&&d<bd){bd=d;b=o;}}else if(o[0]<2&&d<sd){sd=d;s=o;}}const m=s?s[1]:'Stuttgart';return b?{n:b[1],s:m}:{n:m,s:'Stuttgart'};};
 /* ---------- karolar ---------- */
 const genel=new Image();genel.onload=()=>{if(R.acik)ciz();};genel.src=TEL.on?'assets/map/genel_k.webp':'assets/map/genel.webp';
 const NI=Math.ceil(BW/KA-.01),NJ=Math.ceil(BH/KA-.01);const satir=new Map(),karo=new Map();const MAXK=TEL.on?5:14;
@@ -39,7 +39,8 @@ function al(i,j){const id=i+'_'+j;let k=karo.get(id);if(k){karo.delete(id);karo.
  let s=satir.get(j);if(!s){s=fetch('assets/map/r'+j+'.json').then(r=>{if(!r.ok)throw r.status;return r.json();});s.catch(()=>satir.delete(j));satir.set(j,s);}
  s.then(d=>{const im=new Image();im.onload=()=>{k.b=im;while(karo.size>MAXK)karo.delete(karo.keys().next().value);if(R.acik)iste();};im.src='data:image/webp;base64,'+d[id];}).catch(()=>karo.delete(id));return null;}
 // c: bağlam, (cx,cy) merkez, s px/m, w/h; bağlam merkez=0,0'a taşınmış olmalı
-function zemin(c,cx,cy,s,w,h){if(genel.naturalWidth)c.drawImage(genel,(X0m-cx)*s,(cy-Y1m)*s,BW*s,BH*s);if(s<.42)return;const i0=Math.floor((cx-w/2/s-X0m)/KA),i1=Math.floor((cx+w/2/s-X0m)/KA),j0=Math.floor((Y1m-cy-h/2/s)/KA),j1=Math.floor((Y1m-cy+h/2/s)/KA);
+const AK=window.BW&&window.BW.on?window.BW:null,SB=AK?AK.B:[X0m,X0m+BW,Y1m-BH,Y1m];
+function zemin(c,cx,cy,s,w,h){if(AK)AK.harita(c,cx,cy,s,w,h,()=>{if(R.acik)iste();});if(genel.naturalWidth)c.drawImage(genel,(X0m-cx)*s,(cy-Y1m)*s,BW*s,BH*s);if(s<.42)return;const i0=Math.floor((cx-w/2/s-X0m)/KA),i1=Math.floor((cx+w/2/s-X0m)/KA),j0=Math.floor((Y1m-cy-h/2/s)/KA),j1=Math.floor((Y1m-cy+h/2/s)/KA);
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const b=al(i,j);if(b){const x=(X0m+i*KA-cx)*s,y=(cy-Y1m+j*KA)*s;c.drawImage(b,0,0,1024,1024,x,y,KA*s+.6,(j===NJ-1?KA*s:KA*s+.6));}}}
 /* ---------- rota ---------- */
 function ag(d){const N=d.n,E=[],A=Array.from({length:N.length/2},()=>[]);d.e.forEach((e,k)=>{const p=[N[e[0]*2],N[e[0]*2+1],...e.slice(3),N[e[1]*2],N[e[1]*2+1]];let l=0;for(let i=2;i<p.length;i+=2)l+=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]);const o={a:e[0],b:e[1],t:e[2]&3,v:e[2]>>2,p,l};E.push(o);A[e[0]].push([k,1]);A[e[1]].push([k,-1]);});
@@ -102,7 +103,7 @@ document.body.appendChild(el);const q=s=>el.querySelector(s),cv=q('#hmC'),cx=cv.
 {const k=$('help').querySelector('.card');q('#hmKon').append(...k.childNodes);}
 let W=0,H=0,dp=1,V={x:0,y:0,s:.8},secim=null,tur=null,sekme='harita',bek=0,ustu=[];
 const px=(x,y)=>[(x-V.x)*V.s+W/2,(V.y-y)*V.s+H/2],dn=(a,b)=>[V.x+(a-W/2)/V.s,V.y-(b-H/2)/V.s],iste=()=>{if(!bek)bek=requestAnimationFrame(()=>{bek=0;ciz();});};
-function sinir(){V.s=Math.max(Math.min(W/BW,H/BH)*.96,Math.min(4.5,V.s));const a=Math.max(0,W/2/V.s-170/V.s),b=Math.max(0,H/2/V.s-90/V.s);V.x=2*a>BW?X0m+BW/2:Math.max(X0m+a,Math.min(X0m+BW-a,V.x));V.y=2*b>BH?Y1m-BH/2:Math.max(Y1m-BH+b,Math.min(Y1m-b,V.y));}
+function sinir(){const X0m=SB[0],Y1m=SB[3],BW=SB[1]-SB[0],BH=SB[3]-SB[2];V.s=Math.max(Math.min(W/BW,H/BH)*.96,Math.min(4.5,V.s));const a=Math.max(0,W/2/V.s-170/V.s),b=Math.max(0,H/2/V.s-90/V.s);V.x=2*a>BW?X0m+BW/2:Math.max(X0m+a,Math.min(X0m+BW-a,V.x));V.y=2*b>BH?Y1m-BH/2:Math.max(Y1m-BH+b,Math.min(Y1m-b,V.y));}
 const hepsi=()=>kesif().concat(pinler(),YER);
 const ON={kesif:0,isaret:0,polizei:.5,hastane:.55,park:.32,alisveris:.6,gezi:.55,kultur:.8,spor:.6,benzin:.6};
 function ciz(){if(!R.acik||sekme!=='harita')return;const r=cv.getBoundingClientRect();if(!r.width)return;W=r.width;H=r.height;dp=Math.min(2,devicePixelRatio||1);const a=Math.round(W*dp),b=Math.round(H*dp);if(cv.width!==a||cv.height!==b){cv.width=a;cv.height=b;}sinir();
@@ -143,7 +144,7 @@ const zum=(f,a,b)=>{const w=dn(a,b);V.s*=f;sinir();const n=dn(a,b);V.x+=w[0]-n[0
  cv.addEventListener('pointermove',e=>{const o=pt.get(e.pointerId),n=yer(e);if(!o){const u=ustu.some(([,p])=>Math.hypot(p[0]-n[0],p[1]-n[1])<13);cv.style.cursor=u?'pointer':'crosshair';return;}if(pt.size===1){V.x-=(n[0]-o[0])/V.s;V.y+=(n[1]-o[1])/V.s;mv+=Math.hypot(n[0]-o[0],n[1]-o[1]);iste();}pt.set(e.pointerId,n);
   if(pt.size===2){mv=99;const [a,b]=[...pt.values()],l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zum(l/pd,(a[0]+b[0])/2,(a[1]+b[1])/2);pd=l;}});
  const up=e=>{const v=pt.delete(e.pointerId);pd=0;if(!v||pt.size||mv>8||e.type!=='pointerup')return;const n=yer(e),t=performance.now();if(t-sonT<350&&Math.hypot(n[0]-sx,n[1]-sy)<20&&secim){sonT=0;R.git(secim.x,secim.y,q('#hmKart h2').textContent);sec(secim);return;}sonT=t;sx=n[0];sy=n[1];
-  let b=null,bd=e.pointerType==='touch'?26:16;for(const [o,p] of ustu){const d=Math.hypot(p[0]-n[0],p[1]-n[1]);if(d<bd){bd=d;b=o;}}if(!b){const w=dn(...n),B=MAP_EXT.bounds;if(w[0]<B[0]||w[0]>B[1]||w[1]<B[2]||w[1]>B[3]){sec(null);return;}b={x:w[0],y:w[1]};}sec(b);};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  let b=null,bd=e.pointerType==='touch'?26:16;for(const [o,p] of ustu){const d=Math.hypot(p[0]-n[0],p[1]-n[1]);if(d<bd){bd=d;b=o;}}if(!b){const w=dn(...n),B=SB;if(w[0]<B[0]||w[0]>B[1]||w[1]<B[2]||w[1]>B[3]){sec(null);return;}b={x:w[0],y:w[1]};}sec(b);};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{e.preventDefault();zum(Math.exp(-e.deltaY*.0014),...yer(e));},{passive:false});}
 q('#hmZum').onclick=e=>{const z=e.target.dataset.z;if(z===undefined)return;if(+z)zum(+z,W/2,H/2);else{V.x=P.x;V.y=P.y;V.s=Math.max(V.s,1.1);ciz();}};
 /* diğer sekmeler */

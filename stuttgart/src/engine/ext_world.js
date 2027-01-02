@@ -34,7 +34,8 @@ function radius(){const R=+SET.drawDist||800;return touchOn()?Math.min(R,420):R;
 function thresholds(){const R=radius();return [Math.min(220,R*0.3),Math.min(520,R*0.65),R,R+(touchOn()?300:600)];}
 
 /* ---------- koordinat / yükseklik ---------- */
-function idAt(x,y){let i=Math.floor((x-GX0)/EC),j=Math.floor((GY1-y)/EC);i=i<0?0:i>=NC?NC-1:i;j=j<0?0:j>=NR?NR-1:j;return (i+GI)+'_'+(j+GJ);}
+const BWO=!!(window.BW&&BW.on);
+function idAt(x,y){if(BWO)return (Math.floor((x-GX0)/EC)+GI)+'_'+(Math.floor((GY1-y)/EC)+GJ);let i=Math.floor((x-GX0)/EC),j=Math.floor((GY1-y)/EC);i=i<0?0:i>=NC?NC-1:i;j=j<0?0:j>=NR?NR-1:j;return (i+GI)+'_'+(j+GJ);}
 function sampleC(C,x,y){const b=C.e.bounds;let fx=(x-b[0])/EC*NG,fy=(b[3]-y)/EC*NG;
  fx=fx<0?0:fx>NG?NG:fx;fy=fy<0?0:fy>NG?NG:fy;let i=fx|0,j=fy|0;if(i>NG-1)i=NG-1;if(j>NG-1)j=NG-1;
  const u=fx-i,v=fy-j,h=C.h,k=j*TXN+i;
@@ -43,6 +44,7 @@ function sampleC(C,x,y){const b=C.e.bounds;let fx=(x-b[0])/EC*NG,fy=(b[3]-y)/EC*
 window.extH=function(x,y){
  if(!(x===x&&y===y))return lastH;
  if(!active()){const c=hAtCore(x,y);return c===c?c:lastH;}
+ if(BWO&&BW.dis(x,y)){const C=CH.get(idAt(x,y));if(C&&C.h){const v=sampleC(C,x,y);if(v===v){lastH=v;return v;}}const t=BW.tahmin(x,y);return t===null?lastH:t;}
  if(x<EB[0])x=EB[0];else if(x>EB[1])x=EB[1];if(y<EB[2])y=EB[2];else if(y>EB[3])y=EB[3];
  const id=idAt(x,y),C=CH.get(id);
  if(C&&C.h){const v=sampleC(C,x,y);if(v===v){lastH=v;return v;}}
@@ -113,12 +115,12 @@ const WALL=(()=>{
 const OUT_Y0=(typeof outer!=='undefined')?outer.position.y:0;
 // kamera far: ızgara köşegeni uzun; sis duvarı far düzlemine takılıp çapraz kesilmesin (ext kapalıyken eski 2000)
 const FAR0=camera.far;
-function syncOuter(on){if(typeof outer!=='undefined')outer.position.y=on?-40:OUT_Y0;WALL.visible=on;camera.far=on?(window.PANO_OFF?3600:7000):FAR0;camera.updateProjectionMatrix();}
+function syncOuter(on){if(typeof outer!=='undefined')outer.position.y=on?-40:OUT_Y0;WALL.visible=on&&!BWO;camera.far=on?(window.PANO_OFF?3600:7000):FAR0;camera.updateProjectionMatrix();}
 
 /* ---------- veri yükleme ---------- */
 fetch('data/ext/roof_colors_ext.json').then(r=>r.json()).then(j=>{ROOFC=j.chunks||{};}).catch(()=>{ROOFC={};});
 fetch('data/ext/tree_colors_ext.json').then(r=>r.json()).then(j=>{TREEC=j.chunks||{};}).catch(()=>{TREEC={};});
-function loadScript(C){if(window.MAP_EXT_CHUNKS&&window.MAP_EXT_CHUNKS[C.id]){C.d=window.MAP_EXT_CHUNKS[C.id];if(window.EXT_CHUNK_FIX)EXT_CHUNK_FIX(C.id,C.d);return;}C.loading=true;loadingN++;const s=document.createElement('script');s.src=C.e.file;s.async=true;C.script=s;
+function loadScript(C){if(C.e.bw){C.loading=true;loadingN++;BW.yukle(C).then(d=>{C.loading=false;loadingN--;if(C.dead)return;C.d=d;}).catch(e=>{C.loading=false;loadingN--;C.failAt=now();console.warn('BW karo',C.id,e);});return;}if(window.MAP_EXT_CHUNKS&&window.MAP_EXT_CHUNKS[C.id]){C.d=window.MAP_EXT_CHUNKS[C.id];if(window.EXT_CHUNK_FIX)EXT_CHUNK_FIX(C.id,C.d);return;}C.loading=true;loadingN++;const s=document.createElement('script');s.src=C.e.file;s.async=true;C.script=s;
  s.onload=()=>{C.loading=false;loadingN--;C.d=(window.MAP_EXT_CHUNKS&&window.MAP_EXT_CHUNKS[C.id])||null;if(!C.d)C.failAt=now();else if(window.EXT_CHUNK_FIX)EXT_CHUNK_FIX(C.id,C.d);if(C.dead)freeRaw(C);};
  s.onerror=()=>{C.loading=false;loadingN--;C.failAt=now();};
  document.head.appendChild(s);}
@@ -132,9 +134,9 @@ function duzle(f){if(/[?&]noduz/.test(location.search))return;const n=TXN,R=3,m=
  for(let r=1;r<n-1;r++)for(let c=1;c<n-1;c++){const o=r*n+c,d=A[o]-f[o],a=Math.abs(d);if(a>.6)continue;const k=Math.min(1,Math.min(r,c,n-1-r,n-1-c)/4),w=a<.25?1:(.6-a)/.35;f[o]+=d*w*k*.9;}}
 // dış mahalle karosu: sıkı ağaç listesi ve fark kodlu arazi (tools/buyuk/karo.py)
 function acDis(C){const d=C.d,b=C.e.bounds;if(d.tq){const q=d.tq,T=[];for(let i=0;i<q.length;i+=3)T.push([q[i]/10+b[0],q[i+1]/10+b[2],q[i+2]/10]);d.trees=T;d.tq=null;let t='';for(let i=0;i<d.tk.length;i++)t+=d.tp[d.tk.charCodeAt(i)-48];d.tc=t;}
- if(d.B&&!d.buildings){d.buildings=d.B.map(e=>BINA_DIS.ac(e,b));d.B=null;}}
+ if(d.B&&!d.buildings){if(d.bw)for(const e of d.B)e[0]='';d.buildings=d.B.map(e=>BINA_DIS.ac(e,b));d.B=null;}}
 function decodeD(C){const t=C.d.terrain,bin=atob(t.q),n=t.nx,a=new Int16Array(n*n);for(let r=0;r<n;r++)for(let c=0;c<n;c++){const k=r*n+c,p=c?a[k-1]:r?a[k-n]:t.h0;let v=bin.charCodeAt(k);if(v>127)v-=256;a[k]=p+v*t.s;}return a;}
-function decodeH(C){if(C.d.terrain.q){C.d.terrain.a=decodeD(C);}const bin=C.d.terrain.a?'':atob(C.d.terrain.cm),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+function decodeH(C){if(C.d.terrain.q){C.d.terrain.a=decodeD(C);}if(C.d.terrain.a5){const q=C.d.terrain.a5,a=new Int32Array(q.length);for(let i=0;i<a.length;i++)a[i]=q[i]*5;C.d.terrain.a=a;}const bin=C.d.terrain.a?'':atob(C.d.terrain.cm),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
  const a=C.d.terrain.a||new Int16Array(u.buffer);let f;const n0=C.d.terrain.nx;
  if(n0===TXN){f=new Float32Array(a.length);for(let i=0;i<a.length;i++)f[i]=a[i]/100;}
  else{f=new Float32Array(TXN*TXN);const q=NG/(n0-1);   // hafif karo: seyrek ızgara, çift doğrusal
@@ -171,7 +173,7 @@ function buildTerrain(C,step){
  const nv=n*n,pos=new Float32Array((nv+4*n)*3),nor=new Float32Array((nv+4*n)*3),uv=new Float32Array((nv+4*n)*2);
  const H=(c,r)=>h[(r<0?0:r>NG?NG:r)*TXN+(c<0?0:c>NG?NG:c)];
  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const k=r*n+c,cc=c*step,rr=r*step;
-  pos[k*3]=x0+cc*ds;pos[k*3+1]=h[rr*TXN+cc]-(window.EXT_SINK?EXT_SINK(x0+cc*ds,y1-rr*ds,step,h[rr*TXN+cc]):0);pos[k*3+2]=-(y1-rr*ds);
+  pos[k*3]=x0+cc*ds-C.ox;pos[k*3+1]=h[rr*TXN+cc]-(window.EXT_SINK?EXT_SINK(x0+cc*ds,y1-rr*ds,step,h[rr*TXN+cc]):0);pos[k*3+2]=-(y1-rr*ds-C.oy);
   const gx=(H(cc+step,rr)-H(cc-step,rr))/(2*step*ds),gy=(H(cc,rr-step)-H(cc,rr+step))/(2*step*ds);   // gy: kuzeye doğru eğim
   let nx=-gx,ny=1,nz=gy;const l=Math.hypot(nx,ny,nz);nor[k*3]=nx/l;nor[k*3+1]=ny/l;nor[k*3+2]=nz/l;
   uv[k*2]=cc/NG;uv[k*2+1]=1-rr/NG;}
@@ -191,15 +193,17 @@ function buildTerrain(C,step){
  g.setIndex(new THREE.BufferAttribute(I_,1));g.computeBoundingSphere();g.computeBoundingBox();return g;}
 
 /* ---------- binalar ---------- */
+let OXc=0,OYc=0;
+const yer=(m,C)=>{m.position.set(C.ox,0,-C.oy);m.updateMatrix();};
 function addWallX(f,bp,zo,P_,N_,U_){const pts=[];for(let k=0;k<f.length;k+=3)pts.push(new THREE.Vector3(f[k],f[k+1],f[k+2]+zo));
  const {n,tris}=triangulate(pts);const hh=new THREE.Vector3(-n.y,n.x,0);if(hh.lengthSq()<1e-6)hh.set(1,0,0);hh.normalize();
  const fw=facadeWall(pts,hh,zo,bp);
  for(const t0 of tris){const A=pts[t0[0]],Bv=pts[t0[1]],Cv=pts[t0[2]];const cr=new THREE.Vector3().subVectors(Bv,A).cross(new THREE.Vector3().subVectors(Cv,A));const t=cr.dot(n)>=0?t0:[t0[0],t0[2],t0[1]];
-  for(const i of t){const p=pts[i];P_.push(p.x,p.z,-p.y);N_.push(n.x,n.z,-n.y);facadeVertex(p,zo,fw,U_);}}}
+  for(const i of t){const p=pts[i];P_.push(p.x-OXc,p.z,OYc-p.y);N_.push(n.x,n.z,-n.y);facadeVertex(p,zo,fw,U_);}}}
 function addRoofX(f,zo,P_,N_,T_,tint){const pts=[];for(let k=0;k<f.length;k+=3)pts.push(new THREE.Vector3(f[k],f[k+1],f[k+2]+zo));
  const {n,tris}=triangulate(pts);const nn=n.clone();if(nn.z<0)nn.negate();
  for(const t of tris){const tri=t.map(i=>pts[i]);const e1=tri[1].clone().sub(tri[0]),e2=tri[2].clone().sub(tri[0]);const fz=e1.x*e2.y-e1.y*e2.x;const ord=fz>=0?[0,1,2]:[0,2,1];
-  for(const i of ord){const p=tri[i];P_.push(p.x,p.z,-p.y);N_.push(nn.x,nn.z,-nn.y);T_.push(tint[0],tint[1],tint[2]);}}}
+  for(const i of ord){const p=tri[i];P_.push(p.x-OXc,p.z,OYc-p.y);N_.push(nn.x,nn.z,-nn.y);T_.push(tint[0],tint[1],tint[2]);}}}
 const ROOF_DEF=[0.42,0.36,0.33];
 function roofTintX(rc,bi){let c=rc&&rc.colors&&rc.colors[bi];if(!c&&rc&&rc.shaded_only)c=rc.shaded_only[bi];if(!c||c.length<3)return ROOF_DEF;
  const k=Math.max(c[0],c[1],c[2])>1.5?1/255:1;return [c[0]*k,c[1]*k,c[2]*k];}
@@ -210,21 +214,21 @@ function* buildBuildings(C){
  acDis(C);if(!C.d.buildings)C.d.buildings=(C.d.L||[]).map(e=>liteB(e,C.e.bounds));
  const L=C.d.buildings,rs=C.d.rc,rc=rs?{colors:{get:1}}:ROOFC&&ROOFC[C.id];
  const wp=[],wn=[],wu=[],rp=[],rn=[],rt=[],bl=[];resetFAC();
- for(let bi=0;bi<L.length;bi++){const b=L[bi];
+ OXc=C.ox;OYc=C.oy;for(let bi=0;bi<L.length;bi++){const b=L[bi];
   try{const bp=b.bp=facadeBuilding(b);for(const f of b.w)addWallX(f,bp,b.z,wp,wn,wu);const tint=rs?hex3(rs,bi):roofTintX(rc,bi);for(const f of b.r)addRoofX(f,b.z,rp,rn,rt,tint);b.rt=tint;}catch(e){}
   if(b.fp&&b.fp.length){b.bb=bboxOf(b.fp);bl.push({bb:b.bb,fp:b.fp});}
-  if((bi&3)===3&&now()>DL){yield;if(C.dead){resetFAC();return;}}}
+  if((bi&3)===3&&now()>DL){yield;if(C.dead){resetFAC();return;}OXc=C.ox;OYc=C.oy;}}
  const wg=mkGeo(wp,wn,wu);facadeAttach(wg);
  const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));rg.setAttribute('normal',new THREE.Float32BufferAttribute(rn,3));rg.setAttribute('roofTint',new THREE.Float32BufferAttribute(rt,3));
  C.wm=new THREE.Mesh(wg,wallMat);C.rm=new THREE.Mesh(rg,roofMatX);
- for(const m of [C.wm,C.rm]){m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);}
+ for(const m of [C.wm,C.rm]){m.matrixAutoUpdate=false;yer(m,C);scene.add(m);}
  C.bl=bl;C.dl=L.length&&L[0].cls!==undefined?L:null;C.has.bld=true;C.tris=(wp.length+rp.length)/9;applyFlags(C);}
 function dropBuildings(C){for(const k of ['wm','rm']){const m=C[k];if(m){scene.remove(m);m.geometry.dispose();C[k]=null;}}unregColl(C);C.bl=null;C.dl=null;dropSus(C);C.has.bld=false;C.tris=0;}
 /* ---------- yakın detaylar (oluk, baca, Gaube, balkon, kapı …; src/engine/bina_dis.js) ---------- */
 const susMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});patchNight(susMat);
-function* buildSus(C){const G=new BINA_DIS.Ag(),L=C.dl;for(let i=0;i<L.length;i++){try{BINA_DIS.sus(L[i],G,L,false);}catch(e){}if((i&7)===7&&now()>DL){yield;if(C.dead||!C.dl)return;}}
+function* buildSus(C){const G=new BINA_DIS.Ag(C.ox,C.oy),L=C.dl;for(let i=0;i<L.length;i++){try{BINA_DIS.sus(L[i],G,L,false);}catch(e){}if((i&7)===7&&now()>DL){yield;if(C.dead||!C.dl)return;}}
  C.has.sus=true;if(!G.p.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.p,3));g.setAttribute('normal',new THREE.Int8BufferAttribute(G.n.map(v=>Math.round(v*127)),3,true));g.setAttribute('color',new THREE.Uint8BufferAttribute(G.c.map(v=>Math.round(Math.max(0,Math.min(1,v))*255)),3,true));
- C.sm=new THREE.Mesh(g,susMat);C.sm.matrixAutoUpdate=false;C.sm.castShadow=C.sm.receiveShadow=true;C.sm.name='bina-detay';scene.add(C.sm);C.stris=G.p.length/9;}
+ C.sm=new THREE.Mesh(g,susMat);C.sm.matrixAutoUpdate=false;yer(C.sm,C);C.sm.castShadow=C.sm.receiveShadow=true;C.sm.name='bina-detay';scene.add(C.sm);C.stris=G.p.length/9;}
 function dropSus(C){if(C.sm){scene.remove(C.sm);C.sm.geometry.dispose();C.sm=null;}C.has.sus=false;C.stris=0;}
 const wantSus=C=>C.tier===0&&!!C.dl;
 
@@ -237,11 +241,11 @@ function buildTrees(C){
  if(window.EXT_TREE_CUT)C.tl=T.filter(t=>!EXT_TREE_CUT(t[0],t[1]));
  for(let i=0;i<n;i++){const t=T[i],r=window.EXT_TREE_CUT&&EXT_TREE_CUT(t[0],t[1])?0.0001:Math.max(1.6,t[2]),hs=Math.abs(Math.sin(i*12.9898+t[0]*0.37))*1;
   _q.setFromAxisAngle(_up,hs*6.283);const sx=r*(0.9+0.2*hs),sy=r*(0.85+0.3*((hs*7.3)%1));
-  _p.set(t[0],sampleC(C,t[0],t[1])-0.1,-t[1]);_s.set(sx,sy,sx);_m.compose(_p,_q,_s);im.setMatrixAt(i,_m);
+  _p.set(t[0]-C.ox,sampleC(C,t[0],t[1])-0.1,C.oy-t[1]);_s.set(sx,sy,sx);_m.compose(_p,_q,_s);im.setMatrixAt(i,_m);
   const c=ts?hex3(ts,keep[i]).map(v=>v*255):tc&&tc[keep[i]];if(c&&c[0]+c[1]+c[2]>12)_c.setRGB(c[0]/255*1.08,c[1]/255*1.08,c[2]/255*1.05);else _c.setRGB(0.36,0.46,0.25);
   im.setColorAt(i,_c);}
  im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;
- im.frustumCulled=false;im.matrixAutoUpdate=false;im.updateMatrix();scene.add(im);C.im=im;
+ im.frustumCulled=false;im.matrixAutoUpdate=false;yer(im,C);scene.add(im);C.im=im;
  C.box=new THREE.Box3(new THREE.Vector3(C.e.bounds[0]-6,C.e.hmin-8,-C.e.bounds[3]-6),new THREE.Vector3(C.e.bounds[1]+6,C.e.hmax+45,-C.e.bounds[2]+6));}
 function dropTrees(C){if(C.im){scene.remove(C.im);if(C.im.dispose)C.im.dispose();C.im=null;}C.tl=null;C.has.trees=false;unregColl(C);}
 
@@ -257,7 +261,7 @@ window.extInBld=function(x,y){const l=XG.get(Math.floor(x/GC_)+','+Math.floor(y/
  for(let i=0;i<l.length;i++){const b=l[i],bb=b.bb;if(x<bb[0]||x>bb[2]||y<bb[1]||y>bb[3])continue;for(const f of b.fp)if(pip(f,x,y))return true;}return false;};
 window.extTreeBlocked=function(x,y){const l=TXG.get(Math.floor(x/TGC)+','+Math.floor(y/TGC));if(!l)return false;for(const t of l)if(Math.hypot(x-t[0],y-t[1])<0.55)return true;return false;};
 // çekirdek dışı oyun alanı sınırı: ext sınırından 12 m içeride yumuşak engel; arazisi yüklenmemiş chunk'a girilmez
-window.extBlockedOut=function(x,y){if(x>=X0&&x<=X1&&y>=Y0&&y<=Y1)return false;if(!active())return true;if(x<EB[0]+12||x>EB[1]-12||y<EB[2]+12||y>EB[3]-12)return true;const C=CH.get(idAt(x,y));return !(C&&C.h);};
+window.extBlockedOut=function(x,y){if(x>=X0&&x<=X1&&y>=Y0&&y<=Y1)return false;if(!active())return true;{const K=BWO?BW.B:EB;if(x<K[0]+12||x>K[1]-12||y<K[2]+12||y>K[3]-12)return true;}const C=CH.get(idAt(x,y));return !(C&&C.h);};
 
 /* ---------- kademe / istenen durum ---------- */
 function boxDist(x,y,b){const dx=x<b[0]?b[0]-x:x>b[1]?x-b[1]:0,dy=y<b[2]?b[2]-y:y>b[3]?y-b[3]:0;return Math.hypot(dx,dy);}
@@ -275,16 +279,17 @@ function needsRaw(C){const D=DES[C.tier],H=C.has;return !C.h||(D.bld&&!H.bld)||(
 
 /* ---------- iş (generator) ---------- */
 function* work(C){
- if(RD_ON&&!C.rdU&&(!C.e.dis||C.e.sdf))C.rdU=YOLLAR.chunkU(C.e);
+ if(C.e.bw){if(!C.rdU&&C.d&&C.d.sdf&&RD_ON)C.rdU=BW.sdf(C,C.d);}else if(RD_ON&&!C.rdU&&(!C.e.dis||C.e.sdf))C.rdU=YOLLAR.chunkU(C.e);
  const D=DES[C.tier];
  if(!C.h){decodeH(C);yield;if(C.dead)return;}
  if(C.has.step!==D.step||!C.tm){
   const g=buildTerrain(C,D.step);
   if(!C.tm){const mat=new THREE.MeshLambertMaterial({color:0xffffff,map:phTex,side:THREE.DoubleSide});mat.onBeforeCompile=sh=>{terrOnCompile(sh);if(RD_ON&&C.rdU)YOLLAR.patch(sh,C.rdU);};mat.customProgramCacheKey=()=>'extterr1'+(RD_ON&&C.rdU?'|yol2':'');patchNight(mat);C.mat=mat;
-   C.tm=new THREE.Mesh(g,mat);C.tm.renderOrder=0.5;C.tm.matrixAutoUpdate=false;C.tm.updateMatrix();scene.add(C.tm);}
+   C.tm=new THREE.Mesh(g,mat);C.tm.renderOrder=0.5;C.tm.matrixAutoUpdate=false;yer(C.tm,C);scene.add(C.tm);}
   else{C.tm.geometry.dispose();C.tm.geometry=g;}
   C.has.step=D.step;C.ttris=(g.index.count)/3;applyFlags(C);yield;if(C.dead)return;}
- if(C.has.tex<D.tex&&!C.texBusy){C.texBusy=true;const want=D.tex;
+ if(C.e.bw){if(!C.su&&C.d&&C.d.wasser){C.su=BW.su(C,C.d.wasser);if(C.su)scene.add(C.su);}if(!C.kp&&C.d&&C.d.kopru&&window.YOLLAR&&YOLLAR.koprKoy)C.kp=YOLLAR.koprKoy(C.d.kopru);if(!C.has.tex&&!C.texBusy){C.texBusy=true;C.has.tex=9999;BW.doku(C).then(t=>{C.texBusy=false;if(!t)return;if(C.dead||!C.mat){t.dispose();return;}t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(8,maxAniso);C.tex=t;C.mat.map=t;});}}
+ else if(C.has.tex<D.tex&&!C.texBusy){C.texBusy=true;const want=D.tex;
   loadTex(C.e.aerial,want,t=>{C.texBusy=false;if(C.dead||!t){if(t)t.dispose();if(!C.dead)C.has.tex=want;return;}
    const old=C.tex;C.tex=t;if(!C.hiTex)C.mat.map=t;C.has.tex=want;if(old)old.dispose();},C.e);}
  if(D.bld&&!C.has.bld&&C.d){yield*buildBuildings(C);if(C.dead)return;yield;}
@@ -292,15 +297,15 @@ function* work(C){
  if(D.trees&&!C.has.trees&&C.d){buildTrees(C);applyFlags(C);yield;if(C.dead)return;}
  else if(!D.trees&&C.has.trees)dropTrees(C);
  if(wantSus(C)&&!C.has.sus){yield*buildSus(C);if(C.dead)return;yield;}else if(C.has.sus&&!wantSus(C)&&C.tier>1)dropSus(C);
- if(!D.bld&&!D.trees&&C.d)freeRaw(C);}
+ if(!D.bld&&!D.trees&&C.d&&!C.e.bw)freeRaw(C);}
 
 /* ---------- yaşam döngüsü ---------- */
-function mkChunk(e){return {id:e.id,e,tier:3,d_:1e9,has:{step:0,tex:0,bld:false,trees:false},h:null,d:null,tm:null,wm:null,rm:null,im:null,mat:null,tex:null,bl:null,tl:null,box:null,
+function mkChunk(e){return {id:e.id,e,tier:3,d_:1e9,has:{step:0,tex:0,bld:false,trees:false},h:null,d:null,tm:null,wm:null,rm:null,im:null,mat:null,tex:null,bl:null,tl:null,box:null,ox:e.bw?e.bounds[0]:0,oy:e.bw?e.bounds[2]:0,su:null,blob:null,
  collB:false,collT:false,dead:false,texBusy:false,loading:false,script:null,failAt:0,tris:0,ttris:0};}
 function unload(C){C.dead=true;if(curJob&&curJob.C===C){curJob=null;resetFAC();}
  unregColl(C);dropSus(C);C.dl=null;
  for(const k of ['tm','wm','rm','im']){const m=C[k];if(m){scene.remove(m);if(m.geometry&&m.geometry!==TREE_HI&&m.geometry!==TREE_MID&&m.geometry!==TREE_LO)m.geometry.dispose();if(m.dispose)m.dispose();C[k]=null;}}
- dropHi(C);if(C.mat){C.mat.dispose();C.mat=null;}if(C.tex){C.tex.dispose();C.tex=null;}
+ if(C.su){scene.remove(C.su);C.su.geometry.dispose();C.su=null;}C.blob=null;if(C.kp){YOLLAR.koprAl(C.kp);C.kp=null;}dropHi(C);if(C.mat){C.mat.dispose();C.mat=null;}if(C.tex){C.tex.dispose();C.tex=null;}
  if(C.rdU){YOLLAR.freeU(C.rdU);C.rdU=null;}if(!C.loading)freeRaw(C);C.h=null;C.bl=C.tl=null;CH.delete(C.id);}
 /* ---------- hi-res zemin dokusu (aerialHi): yakınken 0,2 m/px, en çok 2 adet, yüklenince swap ---------- */
 const HI_IN=300,HI_OUT=380,HI_MAX=2;let hiLoadMs=0,hiLoads=0;
@@ -318,10 +323,11 @@ function hiUpdate(){
    // bu arada 2'den fazla olduysa en uzağı bırak
    const have=all.filter(o=>o.hiTex);if(have.length>=HI_MAX){have.sort((a,b)=>b.d_-a.d_);dropHi(have[0]);}
    C.hiTex=t;C.hiBusy=false;C.mat.map=t;hiLoadMs=now()-t0;hiLoads++;},undefined,()=>{C.hiBusy=false;C.failHi=now();});}}
-let lastEval=0,lastX=1e9,lastY=1e9;
+let acik=false;let lastEval=0,lastX=1e9,lastY=1e9;
 function evaluate(){
  const px=P.x,py=P.y,list=[];
- for(const e of EXT.chunks){const d=boxDist(px,py,e.bounds);let C=CH.get(e.id);
+ const BL=BWO?BW.liste(px,py,radius()+700):[];if(BWO)for(const C of [...CH.values()])if(C.e.bw&&boxDist(px,py,C.e.bounds)>radius()+700)unload(C);
+ for(const e of BL.length?EXT.chunks.concat(BL):EXT.chunks){const d=boxDist(px,py,e.bounds);let C=CH.get(e.id);
   const t=tierOf(d,C?C.tier:null);
   if(t>3){if(C)unload(C);continue;}
   if(!C){C=mkChunk(e);CH.set(e.id,C);}
@@ -338,8 +344,8 @@ function evaluate(){
  lastX=px;lastY=py;lastEval=now();}
 const _fr=new THREE.Frustum(),_pm=new THREE.Matrix4();
 function update(dt){
- if(!active()){if(WALL.visible)syncOuter(false);if(CH.size){for(const C of [...CH.values()])unload(C);}return;}
- if(!WALL.visible)syncOuter(true);
+ if(!active()){if(WALL.visible||acik){acik=false;syncOuter(false);}if(CH.size){for(const C of [...CH.values()])unload(C);}return;}
+ if(!WALL.visible&&!BWO||BWO&&!acik){acik=true;syncOuter(true);}if(BWO){BW.kare(P.x,P.y,radius()+600);const d=BW.dis(P.x,P.y);if(typeof outer!=='undefined'){const y=d?-900:-40;if(outer.position.y!==y){outer.position.y=y;outer.updateMatrix();outer.updateMatrixWorld(true);}}}
  if(ROOFC===null||TREEC===null)return;
  fc++;
  if(fc===1||now()-lastEval>300||Math.hypot(P.x-lastX,P.y-lastY)>20)evaluate();
@@ -353,8 +359,8 @@ function update(dt){
    if(!best)break;curJob={C:best,gen:work(best)};}
   const r=curJob.gen.next();if(r.done){const C=curJob.C;curJob=null;if(!C.dead)applyFlags(C);}}
  // 2) komut dosyası yükleme (aynı anda 1)
- if(loadingN===0){let best=null;for(const C of CH.values()){if(C.dead||C.loading||C.d||!needsRaw(C))continue;if(C.failAt&&now()-C.failAt<8000)continue;if(!best||C.key<best.key)best=C;}
-  if(best)loadScript(best);}}
+ for(let q=0;loadingN<(BWO&&(BW.bekle||BW.dis(P.x,P.y))?6:1)&&q<6;q++){let best=null;for(const C of CH.values()){if(C.dead||C.loading||C.d||!needsRaw(C))continue;if(C.failAt&&now()-C.failAt<8000)continue;if(!best||C.key<best.key)best=C;}
+  if(!best)break;loadScript(best);}}
 
 /* ---------- dış API ---------- */
 // Kamera ışını için yakın chunk mesh'leri

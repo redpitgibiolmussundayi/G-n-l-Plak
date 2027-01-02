@@ -101,12 +101,14 @@ Y.treeCut=id=>get(id).cut;
 let BR=null;const BG=new Map(),BC=6;
 Y.deckH=function(x,y,zr){const l=BG.get(Math.floor(x/BC)+','+Math.floor(y/BC));if(!l)return null;let b=null;
  for(const t of l){const d=(t[4]-t[7])*(t[0]-t[6])+(t[6]-t[3])*(t[1]-t[7]);if(Math.abs(d)<1e-9)continue;const u=((t[4]-t[7])*(x-t[6])+(t[6]-t[3])*(y-t[7]))/d,v=((t[7]-t[1])*(x-t[6])+(t[0]-t[6])*(y-t[7]))/d,w=1-u-v;if(u<-.02||v<-.02||w<-.02)continue;const z=u*t[2]+v*t[5]+w*t[8];if((zr==null||z<zr+1.5)&&(b===null||z>b))b=z;}return b;};
-const koprEkle=(j,KS)=>{for(const T of j.top)for(let i=0;i<T.length;i+=9){const t=T.slice(i,i+9);for(let gx=Math.floor(Math.min(t[0],t[3],t[6])/BC);gx<=Math.floor(Math.max(t[0],t[3],t[6])/BC);gx++)for(let gy=Math.floor(Math.min(t[1],t[4],t[7])/BC);gy<=Math.floor(Math.max(t[1],t[4],t[7])/BC);gy++){const k=gx+','+gy;let l=BG.get(k);if(!l)BG.set(k,l=[]);l.push(t);if(KS){t.dis=1;KS.add(k);}}}};
+const koprEkle=(j,KS)=>{for(const T of j.top)for(let i=0;i<T.length;i+=9){const t=T.slice(i,i+9);for(let gx=Math.floor(Math.min(t[0],t[3],t[6])/BC);gx<=Math.floor(Math.max(t[0],t[3],t[6])/BC);gx++)for(let gy=Math.floor(Math.min(t[1],t[4],t[7])/BC);gy<=Math.floor(Math.max(t[1],t[4],t[7])/BC);gy++){const k=gx+','+gy;let l=BG.get(k);if(!l)BG.set(k,l=[]);l.push(t);if(KS){t.dis=KS;KS.add(k);}}}};
 fetch('data/bridges.json').then(r=>r.json()).then(j=>{koprEkle(j);BR=j;buildBridges(j);}).catch(e=>console.warn('bridges.json',e));
 // dış mahalle köprüleri: 4×4 karoluk paketler, yaklaşınca yüklenir, uzaklaşınca bırakılır
 const KP=new Map();if(EXT.kopru)setInterval(()=>{if(typeof P==='undefined'||!__settings.ext)return;for(const [pk,x0,x1,y0,y1] of EXT.kopru){const d=Math.hypot(Math.max(x0-P.x,0,P.x-x1),Math.max(y0-P.y,0,P.y-y1)),o=KP.get(pk);
   if(d<900&&!o){const q={m:[],ks:new Set()};KP.set(pk,q);fetch('data/ext/kopru_'+pk+'.json').then(r=>r.json()).then(j=>{if(KP.get(pk)!==q)return;koprEkle(j,q.ks);q.m=buildBridges(j,true);}).catch(()=>KP.delete(pk));}
-  else if(d>1500&&o){KP.delete(pk);for(const m of o.m){scene.remove(m);m.geometry.dispose();}for(const k of o.ks){const l=BG.get(k);if(!l)continue;const n=l.filter(t=>!t.dis);if(n.length)BG.set(k,n);else BG.delete(k);}}}},700);
+  else if(d>1500&&o){KP.delete(pk);koprAl(o);}}},700);
+function koprAl(o){for(const m of o.m){scene.remove(m);m.geometry.dispose();}for(const k of o.ks){const l=BG.get(k);if(!l)continue;const n=l.filter(t=>t.dis!==o.ks);if(n.length)BG.set(k,n);else BG.delete(k);}}
+Y.koprAl=koprAl;Y.koprKoy=j=>{const q={m:[],ks:new Set()};koprEkle(j,q.ks);q.m=buildBridges(j,true);return q;};   // BW akışı (src/bw)
 const KM={};
 function buildBridges(BR,dis){const ms=[];
  const mk=(P,N,C,U,m,key)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));if(C)g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));if(U)g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));m.customProgramCacheKey=()=>key;if(dis){if(KM[key])m=KM[key];else KM[key]=m;}const o=new THREE.Mesh(g,m);ms.push(o);o.name='kopruler';o.receiveShadow=true;o.frustumCulled=!!dis;o.matrixAutoUpdate=false;if(!m.userData.np){m.userData.np=1;try{NIGHT.patchMat(m);}catch(e){}}scene.add(o);return o;};

@@ -4,7 +4,7 @@
 window.MOD=(function(){
 const mk=(id,txt,fn)=>{const b=document.createElement('button');b.id=id;b.className='tb modB';b.type='button';b.textContent=txt;if(fn)b.addEventListener('click',e=>{e.stopPropagation();fn();b.blur();});document.body.appendChild(b);return b;};
 const M={kam:false,fps:false,don:false,z:null,vz:0,yer:true,cati:false},dok=()=>typeof TOUCH!=='undefined'&&TOUCH.on,film=()=>typeof CUTSCENE!=='undefined'&&CUTSCENE.active,yaziyor=()=>/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
-let bak=0,hiz=22,eskiPitch=null,eskiFov=camera.fov,eskiNear=camera.near,yuk=0;const K=new THREE.Vector3(),yon=new THREE.Vector3(),G9=12.5,GOZ=1.66,B=MAP_EXT.bounds;
+let bak=0,hiz=22,eskiPitch=null,eskiFov=camera.fov,eskiNear=camera.near,yuk=0;const K=new THREE.Vector3(),yon=new THREE.Vector3(),G9=12.5,GOZ=1.66,B=window.BW&&BW.on?BW.B:MAP_EXT.bounds;
 const cekirdek=(x,y)=>x>X0&&x<X1&&y>Y0&&y<Y1,karo=(x,y)=>{const g=MAP_EXT.grid;return EXT_WORLD.chunks&&EXT_WORLD.chunks.get((Math.floor((x-g.x0)/g.cell)+(g.i0||0))+'_'+(Math.floor((g.y1-y)/g.cell)+(g.j0||0)));};
 const hazir=(x,y)=>{if(cekirdek(x,y))return true;const C=karo(x,y);return !!(C&&C.h&&C.tm&&C.has.bld);};
 /* ---------- çatı yüksekliği ---------- */

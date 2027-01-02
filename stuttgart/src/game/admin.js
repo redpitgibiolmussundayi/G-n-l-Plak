@@ -14,6 +14,7 @@ const SPOTS={
  'Neckar':[['Baraj (Wehr)',2076,2562,null,.75,-.66,9],['Schleuse',2160,2560,null,.6,-.8,9],['Neckarsteg',2060,2676.4,-24.6,1,.01,8],['Behelfsbrücke',2224,3026,-24.6,-.75,.66,8],['Wilhelmsbrücke (kapalı)',2262,3189,null,.75,-.66,9],['Mühlsteg',2560,3528,-25.9,.74,-.67,8]],
  'Ana yollar':[['Olgastraße',179.1,-622.4,null,0.53,0.85,9],['Österreichischer Platz',-566.8,-953.6,null,-0.47,-0.88,9],['Marienplatz',-858.8,-1498.4,null,0.09,-1.0,9],['Neue Weinsteige',62.6,-2029.3,null,-0.37,0.93,9],['Degerloch',-807.2,-3130.8,null,-0.72,-0.7,9],['Neckartor (B14)',804.9,1231.1,null,0.62,0.78,9],['Neckar köprüsü',2211.4,2471.7,null,-0.83,-0.56,9],['Bad Cannstatt',2629.5,2899.1,null,-0.64,-0.77,9],['Heilbronner Straße',25.0,1700.4,null,-0.34,-0.94,9],['Pragsattel',199.1,3506.4,null,0.63,-0.77,9],['Feuerbach',-1503.5,3818.6,null,-0.96,0.28,9],['Theodor-Heuss-Straße',-401.2,63.4,null,0.63,0.78,9]]};
 {const b=MAP_EXT.bounds;for(const k in SPOTS)SPOTS[k]=SPOTS[k].filter(s=>s[1]>b[0]&&s[1]<b[1]&&s[2]>b[2]&&s[2]<b[3]);}
+if(window.BW&&BW.on)SPOTS['Baden-Württemberg (deneme)']=BW.sehir.map((s,k)=>[s[0],'bw',k]);
 const ALL=Object.values(SPOTS).flat();
 const css=`#adm{position:fixed;top:70px;right:16px;width:290px;max-height:calc(100% - 90px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;z-index:60;background:rgba(14,16,14,.95);color:#e9ecdf;
 font:13px/1.35 system-ui,sans-serif;border:1px solid #ffd02e55;border-radius:12px;padding:12px;display:none}
@@ -57,7 +58,7 @@ let hold=null;
 function snap(z){for(let r=0;r<=9;r+=.6)for(let k=0;k<(r?14:1);k++){const a=k/14*6.2832,x=hold.x+Math.cos(a)*r,y=hold.y+Math.sin(a)*r;P.x=x;P.y=y;hero.position.y=z;const g=groundH(x,y);
   if(Math.abs(g-z)<.35&&!origBlocked(x+.02,y)&&!origBlocked(x-.02,y)&&!origBlocked(x,y+.02))return true;}P.x=hold.x;P.y=hold.y;return false;}
 const surfZ=(x,y)=>{const h=hAt(x,y),d=window.YOLLAR&&YOLLAR.deckH?YOLLAR.deckH(x,y,null):null;return d!==null&&d>h?d+.05:h;};   // köprü üstü
-function tp(x,y,z,dx,dy,dist){if(window.MOD&&MOD.isinla(x,y,z,dx,dy))return;P.x=x;P.y=y;P.spd=0;camCur=null;
+function tp(x,y,z,dx,dy,dist){if(x==='bw')return BW.sehirGit(y);if(window.BW&&BW.on&&BW.dis(x,y)){hold=null;return BW.git(x,y,'Harita');}if(window.MOD&&MOD.isinla(x,y,z,dx,dy))return;P.x=x;P.y=y;P.spd=0;camCur=null;
   if(dx||dy){const a=Math.atan2(dy,dx);P.a=a;camYaw=a+Math.PI;camPitch=z!=null?.16:.24;camDist=dist||9;}
   hold={x,y,z:z==null?null:z,t:performance.now()};if(z==null)hero.position.y=surfZ(x,y);
   if(typeof toast==='function'&&Math.hypot(x+80,y-75)>350)toast('Yükleniyor…','Bu bölgenin haritası birkaç saniyede gelir.');}

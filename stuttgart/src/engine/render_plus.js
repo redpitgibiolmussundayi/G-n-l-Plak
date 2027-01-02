@@ -254,9 +254,9 @@ void main(){vec3 c=texture2D(tFb,vUv).rgb;
 float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}
 vec2 wg(vec2 p,float t){float e=0.08;float a=wn(p+t*vec2(0.5,0.3)),b=wn(p+vec2(e,0.0)+t*vec2(0.5,0.3)),c=wn(p+vec2(0.0,e)+t*vec2(0.5,0.3));return vec2(b-a,c-a)/e;}
-void main(){vec2 q=vW.xz;
+void main(){vec2 q=mod(vW.xz,1024.0);
  vec2 g=wg(q*1.7,uT)*0.45+wg(q*4.1+9.0,-uT*1.3)*0.22+wg(q*9.0+3.0,uT*1.9)*0.09;     // iki-üç katman kayan normal
- vec3 n=normalize(vec3(-g.x*0.25,1.0,-g.y*0.25));
+ g*=exp(-max(0.0,distance(cameraPosition,vW)-30.0)/160.0);vec3 n=normalize(vec3(-g.x*0.25,1.0,-g.y*0.25));
  vec3 V=normalize(cameraPosition-vW);vec3 R=reflect(-V,n);
  float fr=0.03+0.97*pow(1.0-max(dot(n,V),0.0),5.0);
  vec3 sky=mix(uHor,uZen,pow(clamp(R.y,0.0,1.0),0.6));
@@ -266,6 +266,7 @@ void main(){vec2 q=vW.xz;
  gl_FragColor=vec4(col,0.92);
 #include <fog_fragment>
 }`});
+ window.SU_MAT=waterMat2;waterMat2.side=THREE.DoubleSide;   // akarsu/göl: src/bw/akis.js
  let waterDone=false;
  function swapWater(){if(waterDone||!S.waterFx)return;let n=0;
   scene.traverse(o=>{const m=o.isMesh&&o.material;if(m&&m.isMeshStandardMaterial&&m.transparent&&m.color.getHex()===0x4f93b4&&Math.abs(m.opacity-0.92)<1e-3){o.material=waterMat2;n++;}});
