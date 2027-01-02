@@ -289,7 +289,7 @@ void main(){vec2 q=vW.xz;
   U.rpShTaps.value=clamp(Math.round(S.shTaps||8),2,16);U.rpShRad.value=clamp(+S.shRad||1,0.4,4);
   setShadowMap(sun,S.shadowMap||2048);
   // telefon ekranı küçük ama çok sık pikselli: CSS pikseline göre 1,25'in altı kare kare görünüyor
-  const tel=typeof TEL!=='undefined'&&TEL.on,pr=Math.min(tel?Math.max(TEL.sev>1?1:1.25,(S.pixelRatio||1.25)*1.5):S.pixelRatio||1.25,devicePixelRatio||1);
+  const tel=typeof TEL!=='undefined'&&TEL.on,pr=Math.min(tel&&TEL.hafif?1.1:tel?Math.max(TEL.sev>1?1:1.25,(S.pixelRatio||1.25)*1.5):S.pixelRatio||1.25,devicePixelRatio||1);
   if(Math.abs(renderer.getPixelRatio()-pr)>1e-3){renderer.setPixelRatio(pr);if(typeof resize==='function')resize();}
   if(!(S.bloom||S.vignette||S.grade))freePost();
   if(S.waterFx&&!waterDone)swapWater();

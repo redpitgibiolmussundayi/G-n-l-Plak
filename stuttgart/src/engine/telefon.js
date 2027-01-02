@@ -18,7 +18,7 @@ const TEL=(function(){
  const LS={al(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},koy(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
  const c0=LS.al('sow_acik'),SV=window.SURUM||'',simdi=Date.now();let e0=LS.al('sow_hafif')||{s:0,t:0};if((e0.v||'')!==SV)e0={s:0,t:0};   // yeni sürüm: eski kapanmalar sayılmaz
  let sev=simdi-e0.t<6*3600e3?e0.s:0,don=null;
- if(c0&&(c0.v||'')===SV&&simdi-c0.t<15*60e3){sev=Math.min(2,sev+1);LS.koy('sow_hafif',{s:sev,t:simdi,v:SV});if(isFinite(c0.x))don=c0;T.son={tur:'sayfa kapandı',...c0};}{const y0=LS.al('sow_yer');if(y0&&(y0.v||'')===SV&&simdi-y0.t<15*60e3)sev=Math.min(2,(y0.s||0)+1);}T.sev=sev;
+ if(c0&&(c0.v||'')===SV&&simdi-c0.t<15*60e3){sev=Math.min(2,sev+1);LS.koy('sow_hafif',{s:sev,t:simdi,v:SV});if(isFinite(c0.x))don=c0;T.son={tur:'sayfa kapandı',...c0};}{const y0=LS.al('sow_yer');if(y0&&(y0.v||'')===SV&&simdi-y0.t<15*60e3)sev=Math.min(2,(y0.s||0)+1);}{const h=/[?&]hafif=([12])/.exec(location.search);if(h){sev=Math.max(sev,+h[1]);T.hafif=true;}}T.sev=sev;   // ?hafif=1: akıcı telefon linki
  const kayit=()=>{if(document.visibilityState!=='visible')return;const v={t:Date.now(),v:SV};if(T.basladi){v.x=Math.round(P.x);v.y=Math.round(P.y);}else if(don){v.x=don.x;v.y=don.y;}v.iz=IZ;v.s=T.sev;if(typeof renderer!=='undefined'){const i=renderer.info;v.g=[i.render.frame,i.render.calls,i.render.triangles,i.programs?i.programs.length:0,i.memory.textures,i.memory.geometries];}LS.koy('sow_acik',v);},sil=()=>LS.koy('sow_acik',null);
  T.yaz=()=>kayit();
  setInterval(kayit,5000);addEventListener('pagehide',sil);document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'?kayit():sil());
